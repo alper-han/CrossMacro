@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>GNOME Uzantısı</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>CrossMacro GNOME uzantısı güncellendi. Yeni sürümü etkinleştirmek için oturumu kapatıp yeniden açın.</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>Güncelleme Mevcut</value>
   </data>
@@ -1864,6 +1867,12 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>Geri Yükleme Uyarıları</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>Bu makrodaki shell komutları engellendi. Komutları inceleyin ve izin vermek için makroyu burada kaydedin.</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>{0} kaydedildi, ancak shell komutlarına bu bilgisayarda izin verilemedi; komutlar engelli kalıyor. Yeniden denemek için tekrar kaydedin.</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>Geri Al</value>
   </data>
@@ -1978,6 +1987,9 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>Oynatma hatası: yüklenen '{0}' makrosunda olay yok</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>Oynatma hatası: '{0}' makrosundaki shell komutları engellendi. İzin vermek için makroyu düzenleyicide inceleyip kaydedin.</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>Wayland Kurulumu Gerekli</value>
   </data>
@@ -1985,7 +1997,7 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
     <value>CrossMacro, Wayland üzerindeki Flatpak içinde ana makinenin giriş aygıtlarına erişemiyor.</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>Hızlı Kurulum, yetkilendirme istemek ve kullanıcı oturumunuz için aygıtlara doğrudan erişimi etkinleştirmek üzere flatpak-spawn ve ana makinenin kimlik doğrulama aracısını kullanır.</value>
+    <value>Hızlı Kurulum, yetkilendirme istemek ve kullanıcı hesabınız için aygıtlara doğrudan erişimi etkinleştirmek üzere flatpak-spawn ve ana makinenin kimlik doğrulama aracısını kullanır.</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>Ayrıntılar: {0}</value>

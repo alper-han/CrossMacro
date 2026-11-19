@@ -29,6 +29,7 @@ namespace CrossMacro.Infrastructure.Serialization;
 [JsonSerializable(typeof(List<ProfileInfo>))]
 [JsonSerializable(typeof(ProfileRegistry))]
 [JsonSerializable(typeof(PersistedLoadedMacroSession))]
+[JsonSerializable(typeof(PersistedTrustedMacroScripts))]
 [JsonSourceGenerationOptions(
     WriteIndented = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

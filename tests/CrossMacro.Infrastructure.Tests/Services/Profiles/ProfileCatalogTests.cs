@@ -36,6 +36,36 @@ public sealed class ProfileCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task InitializeAsync_RestrictsConfigurationToTheOwner()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        File.SetUnixFileMode(_tempPath, (UnixFileMode)0b111_101_101);
+        using var manager = new ProfileCatalog(_tempPath);
+
+        await manager.InitializeAsync();
+        var profile = await manager.CreateProfileAsync("Work");
+
+        var profileDirectory = manager.GetProfileDirectory(profile.Id);
+        string[] directories =
+        [
+            _tempPath,
+            Path.Combine(_tempPath, ConfigFileNames.ProfilesDirectory),
+            manager.GetProfileDirectory(ConfigFileNames.DefaultProfileId),
+            profileDirectory,
+            Path.Combine(profileDirectory, ConfigFileNames.MacrosDirectory),
+        ];
+        _ = directories.Select(File.GetUnixFileMode).Should().OnlyContain(mode => mode == CrossMacro.Infrastructure.Helpers.PrivateDirectory.Mode);
+        _ = Directory.EnumerateFiles(_tempPath, "*", SearchOption.AllDirectories)
+            .Select(File.GetUnixFileMode)
+            .Should().OnlyContain(mode => mode == (UnixFileMode.UserRead | UnixFileMode.UserWrite));
+    }
+
+    [Fact]
     public async Task CreateProfileAsync_UsesInjectedTimeProviderForCreationMetadata()
     {
         var expected = new DateTimeOffset(2030, 2, 3, 4, 5, 6, TimeSpan.Zero);

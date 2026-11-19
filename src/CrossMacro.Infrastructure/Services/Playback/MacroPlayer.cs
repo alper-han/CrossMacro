@@ -553,8 +553,9 @@ public sealed partial class MacroPlayer : IMacroPlayer, IAsyncDisposable, IRunSc
         {
             if (Log.IsEnabled(CoreLogLevel.Debug))
             {
-                Log.Debug("[MacroPlayer] Executing {Current}/{Total}: {Type} | X={X} Y={Y} | Key={Key} Button={Button}",
-                    state.Timeline.EventCount, totalEvents, ev.Type, ev.X, ev.Y, ev.KeyCode, ev.Button);
+                // The key code is left out on purpose: at Debug level it would turn the log file into a keylog.
+                Log.Debug("[MacroPlayer] Executing {Current}/{Total}: {Type} | X={X} Y={Y} | Button={Button}",
+                    state.Timeline.EventCount, totalEvents, ev.Type, ev.X, ev.Y, ev.Button);
             }
 
             bool usesCurrentPosition = MacroPositionSemantics.UsesCurrentPosition(ev, useLegacyCurrentPositionInterpretation);

@@ -269,7 +269,7 @@ public sealed class RecordExecutionService(
         try
         {
             recordedSequence.Name = Path.GetFileNameWithoutExtension(request.OutputFilePath);
-            await _macroFileManager.SaveAsync(recordedSequence, request.OutputFilePath).ConfigureAwait(false);
+            _ = await _macroFileManager.SaveAsync(recordedSequence, request.OutputFilePath).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

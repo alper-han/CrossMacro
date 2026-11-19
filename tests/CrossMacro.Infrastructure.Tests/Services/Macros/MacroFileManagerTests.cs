@@ -965,6 +965,40 @@ public sealed class MacroFileManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAsync_WhenFileIsNew_CreatesItWithOwnerOnlyPermissions()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        var filePath = GetTempFilePath();
+
+        await _manager.SaveAsync(CreateValidMacro(), filePath);
+
+        _ = File.GetUnixFileMode(filePath).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhenDestinationIsWorldReadable_ReplacesItWithOwnerOnlyPermissions()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        var filePath = GetTempFilePath();
+        await File.WriteAllTextAsync(filePath, "old content", TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(filePath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+
+        await _manager.SaveAsync(CreateValidMacro(), filePath);
+
+        _ = File.GetUnixFileMode(filePath).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    [Fact]
     public async Task SaveAsync_WhenImagesPresentAndScriptInvalid_ThrowsAndDoesNotCreateFile()
     {
         var macro = new MacroSequence

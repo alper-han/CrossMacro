@@ -36,6 +36,11 @@ public static class ConfigFileNames
     /// </summary>
     public const string LoadedMacros = "loaded-macros.json";
 
+    /// <summary>
+    /// Fingerprints of macro scripts with shell steps that this computer has vouched for (global, not per profile).
+    /// </summary>
+    public const string TrustedMacroScripts = "trusted-macro-scripts.json";
+
     public const string MacrosDirectory = "macros";
 
     /// <summary>

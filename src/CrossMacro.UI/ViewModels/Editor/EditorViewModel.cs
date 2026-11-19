@@ -329,6 +329,9 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _isDirty;
 
+    /// <summary>True while the document came from a file whose shell steps are not trusted; cleared by a save. The macros built for test and playback inherit it.</summary>
+    internal bool IsSourceScriptUntrusted { get; private set; }
+
     partial void OnIsDirtyChanged(bool value) => Tab.NotifyTitleChanged();
 
     [ObservableProperty]
@@ -514,6 +517,9 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
     public bool CanRedo => _undo.CanRedo;
     public bool HasActions => Actions.Count > 0;
     public bool HasLoadWarnings => LoadWarnings.Count > 0;
+
+    /// <summary>True while the open macro came from a file whose shell steps are not trusted yet and it still has shell actions; saving it trusts them.</summary>
+    public bool HasUntrustedShellNotice => IsSourceScriptUntrusted && Actions.Any(static action => action.Type is EditorActionType.ShellCommand);
 
     // Kept manual: coerces the incoming value against RequiresSkipInitialZeroZero and tracks the pre-force state.
     public bool SkipInitialZeroZero
@@ -733,6 +739,7 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CanRemoveBlock));
         Filters.NotifyChanged();
         OnPropertyChanged(nameof(HasActions));
+        OnPropertyChanged(nameof(HasUntrustedShellNotice));
         OnPropertyChanged(nameof(CanRunTest));
         _selectionController.NormalizeIndices();
         NotifySelectedActionsChanged();
@@ -751,6 +758,7 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
     internal void NotifyActionTypeChanged()
     {
         OnPropertyChanged(nameof(CanRemoveBlock));
+        OnPropertyChanged(nameof(HasUntrustedShellNotice));
         Filters.NotifyChanged();
     }
 
@@ -995,11 +1003,25 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
 
     public Task<bool> LoadMacroFromFileAsync(string filePath) => _files.LoadFromFileAsync(filePath);
 
-    internal void CompleteSave(MacroSequence sequence, string filePath, EditorDocumentSnapshot savedState)
+    internal void CompleteSave(MacroSequence sequence, string filePath, EditorDocumentSnapshot savedState, MacroSaveResult result)
     {
         SourcePath = filePath;
         MarkDocumentClean(savedState);
-        Status = LocalizeFormat("Editor_StatusSaved", Path.GetFileName(filePath));
+        var fileName = Path.GetFileName(filePath);
+        if (result.ScriptTrustNotRecorded)
+        {
+            // The file is written, but this computer does not vouch for its script: keep the notice (and the
+            // refusal in test runs) and say why, after the macro-created handlers that also set a status.
+            IsSourceScriptUntrusted = true;
+            OnPropertyChanged(nameof(HasUntrustedShellNotice));
+            MacroCreated?.Invoke(this, new EditorMacroCreatedEventArgs(sequence, filePath));
+            Status = LocalizeFormat("Editor_StatusSavedWithoutScriptTrust", fileName);
+            return;
+        }
+
+        IsSourceScriptUntrusted = false;
+        OnPropertyChanged(nameof(HasUntrustedShellNotice));
+        Status = LocalizeFormat("Editor_StatusSaved", fileName);
         MacroCreated?.Invoke(this, new EditorMacroCreatedEventArgs(sequence, filePath));
     }
 
@@ -1045,6 +1067,7 @@ public partial class EditorViewModel : ViewModelBase, IDisposable
 
         ClearLoadedMacroSessionLink();
         SourcePath = sourcePath;
+        IsSourceScriptUntrusted = !sequence.IsScriptTrusted;
         ImagePreview.Clear();
         var restoreResult = _converter.FromMacroSequenceWithDiagnostics(sequence);
         var editorActions = restoreResult.Actions;

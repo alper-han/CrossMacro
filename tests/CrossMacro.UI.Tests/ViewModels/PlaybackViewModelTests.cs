@@ -25,6 +25,7 @@ public sealed class PlaybackViewModelTests : IDisposable
             {
                 ["Playback_StatusSequencePlaying"] = "[Playback_StatusSequencePlaying] {0} | {1} | {2} | {3} | {4}",
                 ["Playback_SequenceRepeatProgress"] = "[Playback_SequenceRepeatProgress] {0} | {1}",
+                ["Playback_ErrorUntrustedShell"] = "[Playback_ErrorUntrustedShell] {0}",
                 ["Playback_StatusLoopProgress"] = "[Playback_StatusLoopProgress] {0} | {1}",
             },
             culture: CultureInfo.GetCultureInfo("en"));
@@ -673,6 +674,24 @@ public sealed class PlaybackViewModelTests : IDisposable
         _ = _viewModel.IsPlaying.Should().BeFalse();
         _ = _viewModel.PlaybackStatus.Should().Contain("Broken");
         _ = _viewModel.PlaybackStatus.Should().Contain("[Playback_ErrorMacroHasNoEvents]");
+    }
+
+    [Fact]
+    public async Task PlayMacroAsync_WhenSequentialCycleContainsUntrustedShellLaterMacro_PlaysNoMacroAtAll()
+    {
+        var first = _loadedMacroSession.AddMacro(CreateMacro("First"));
+        var downloaded = CreateMacro("Downloaded");
+        downloaded.ScriptSteps.Add("shell \"printf ok\"");
+        downloaded.IsScriptTrusted = false;
+        _ = _loadedMacroSession.AddMacro(downloaded);
+        _loadedMacroSession.SelectedMacroItem = first;
+        _loadedMacroSession.PlaybackMode = LoadedMacroPlaybackMode.SequentialCycle;
+
+        await _viewModel.PlayMacroAsync();
+
+        await _player.DidNotReceive().PlayAsync(Arg.Any<MacroSequence>(), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>());
+        _ = _viewModel.IsPlaying.Should().BeFalse();
+        _ = _viewModel.PlaybackStatus.Should().Be("[Playback_ErrorUntrustedShell] Downloaded");
     }
 
     [Fact]

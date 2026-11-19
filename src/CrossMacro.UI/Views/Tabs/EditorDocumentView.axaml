@@ -1293,6 +1293,15 @@
                     </StackPanel>
                 </Border>
 
+                <Border IsVisible="{Binding HasUntrustedShellNotice}"
+                        Background="{DynamicResource SurfaceHoverBrush}"
+                        CornerRadius="6"
+                        Padding="10,8">
+                    <TextBlock Text="{localization:Loc Editor_UntrustedShellNotice}"
+                               Foreground="{DynamicResource WarningBrush}"
+                               TextWrapping="Wrap"/>
+                </Border>
+
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <!-- Undo/Redo + Clear -->
                     <StackPanel Grid.Column="0"

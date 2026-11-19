@@ -172,7 +172,8 @@ public sealed class IpcClient : IDisposable, IAsyncDisposable
         var value = wireEvent.Value;
         var timestampMicroseconds = wireEvent.Timestamp;
 
-        Log.Debug("[IpcClient] RX: InputEvent Type={Type} Code={Code} Value={Value}", type, code, value);
+        // Never log the code or value: at Debug level that would turn the log file into a keylog.
+        Log.Debug("[IpcClient] RX: InputEvent Type={Type}", type);
 
         InputReceived?.Invoke(this, new CapturedInputEventArgs(new CapturedInputEvent
         {

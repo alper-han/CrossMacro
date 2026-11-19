@@ -177,12 +177,12 @@ public sealed class MacroEventExecutor(
                 break;
 
             case EventType.KeyPress:
-                LogKeyEvent("KeyPress", ev.KeyCode);
+                LogKeyEvent("KeyPress");
                 EmitKey(ev.KeyCode, pressed: true);
                 break;
 
             case EventType.KeyRelease:
-                LogKeyEvent("KeyRelease", ev.KeyCode);
+                LogKeyEvent("KeyRelease");
                 EmitKey(ev.KeyCode, pressed: false);
                 break;
         }
@@ -323,11 +323,12 @@ public sealed class MacroEventExecutor(
         }
     }
 
-    private static void LogKeyEvent(string action, int keyCode)
+    // The key code is left out on purpose: at Debug level it would turn the log file into a keylog.
+    private static void LogKeyEvent(string action)
     {
         if (Log.IsEnabled(CoreLogLevel.Debug))
         {
-            Log.Debug("[MacroEventExecutor] {Action}: KeyCode={KeyCode}", action, keyCode);
+            Log.Debug("[MacroEventExecutor] {Action}", action);
         }
     }
 

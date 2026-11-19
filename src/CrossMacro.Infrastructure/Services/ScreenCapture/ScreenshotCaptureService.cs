@@ -70,7 +70,7 @@ public sealed class ScreenshotCaptureService(IScreenFrameProvider? screenFramePr
             await AtomicFile.WriteAsync(
                 fullOutputPath,
                 stream => _imageAssetCodec.EncodePngAsync(frame, stream, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
 
             return ScreenshotCaptureResult.Ok(new ScreenshotCaptureData(
                 fullOutputPath,
@@ -205,7 +205,7 @@ public sealed class ScreenshotCaptureService(IScreenFrameProvider? screenFramePr
             await AtomicFile.WriteAsync(
                 fullOutputPath,
                 stream => stream.WriteAsync(pngBytes, cancellationToken).AsTask(),
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             return Step<string>.Ok(fullOutputPath);
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))

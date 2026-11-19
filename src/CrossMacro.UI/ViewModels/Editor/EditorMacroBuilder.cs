@@ -55,6 +55,8 @@ internal sealed class EditorMacroBuilder(
         }
 
         sequence.ReplaceImages(document.ImageAssets);
+        // Test and playback must not run shell steps the user has not vouched for by saving; only a save lifts this.
+        sequence.IsScriptTrusted = !owner.IsSourceScriptUntrusted;
         return sequence;
     }
 

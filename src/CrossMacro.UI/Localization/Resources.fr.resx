@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>Extension GNOME</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>L’extension GNOME de CrossMacro a été mise à jour. Déconnectez-vous puis reconnectez-vous pour activer la nouvelle version.</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>Mise à jour disponible</value>
   </data>
@@ -1836,6 +1839,12 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>Avertissements de restauration</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>Les commandes shell de cette macro sont bloquées. Vérifiez-les et enregistrez la macro ici pour les autoriser.</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>{0} a été enregistré, mais ses commandes shell n'ont pas pu être autorisées sur cet ordinateur et restent bloquées. Enregistrez de nouveau pour réessayer.</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>Annuler</value>
   </data>
@@ -1926,6 +1935,9 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>Erreur de lecture : la macro chargée « {0} » ne contient aucun événement</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>Erreur de lecture : les commandes shell de « {0} » sont bloquées. Vérifiez la macro dans l'éditeur et enregistrez-la pour les autoriser.</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>Configuration Wayland requise</value>
   </data>
@@ -1933,7 +1945,7 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
     <value>CrossMacro ne peut pas accéder aux périphériques d’entrée de l’hôte dans Flatpak sous Wayland.</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>La configuration rapide utilise flatpak-spawn et l’agent d’authentification de l’hôte pour demander l’autorisation et activer l’accès direct aux périphériques pour votre session utilisateur.</value>
+    <value>La configuration rapide utilise flatpak-spawn et l’agent d’authentification de l’hôte pour demander l’autorisation et activer l’accès direct aux périphériques pour votre compte utilisateur.</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>Détails : {0}</value>

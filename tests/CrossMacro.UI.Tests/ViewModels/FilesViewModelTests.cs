@@ -323,6 +323,7 @@ public sealed class FilesViewModelTests : IDisposable
                 savedPath = callInfo.ArgAt<string>(1);
                 _ = saveStarted.TrySetResult();
                 _ = await saveCompletion.Task;
+                return default;
             });
 
         var saveTask = _viewModel.SaveMacroAsync();
@@ -401,7 +402,7 @@ public sealed class FilesViewModelTests : IDisposable
 
         MacroSequence? savedMacro = null;
         _ = _fileManager.SaveAsync(Arg.Do<MacroSequence>(saved => savedMacro = saved), "/path/to/stale.macro")
-            .Returns(Task.CompletedTask);
+            .Returns(default(MacroSaveResult));
 
         await _viewModel.SaveMacroAsync();
 
@@ -443,7 +444,7 @@ public sealed class FilesViewModelTests : IDisposable
 
         MacroSequence? saved = null;
         _ = _fileManager.SaveAsync(Arg.Do<MacroSequence>(m => saved = m), Arg.Any<string>())
-            .Returns(Task.CompletedTask);
+            .Returns(default(MacroSaveResult));
 
         await _viewModel.SaveMacroAsync();
 
@@ -570,7 +571,7 @@ public sealed class FilesViewModelTests : IDisposable
         _ = _dialogService.ShowSaveFileDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
             .Returns(Task.FromResult<string?>("/tmp/fail.macro"));
         _ = _fileManager.SaveAsync(Arg.Any<MacroSequence>(), Arg.Any<string>())
-            .Returns(Task.FromException(new InvalidOperationException("write failed")));
+            .Returns(Task.FromException<MacroSaveResult>(new InvalidOperationException("write failed")));
 
         await _viewModel.SaveMacroAsync();
 

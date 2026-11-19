@@ -1,3 +1,6 @@
+using CrossMacro.Infrastructure.Services.Playback;
+using CrossMacro.Infrastructure.Services.Shell;
+
 namespace CrossMacro.UI.Tests.ViewModels;
 
 public sealed partial class EditorViewModelTests
@@ -32,6 +35,75 @@ public sealed partial class EditorViewModelTests
             Arg.Any<MacroSequence>(),
             Arg.Any<PlaybackOptions>(),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ToggleTestPlaybackAsync_WhenDocumentCameFromUntrustedFile_RefusesShellStepsUntilSaved()
+    {
+        const string sourcePath = "/tmp/downloaded.macro";
+        const string shellStep = "shell \"printf ok\"";
+        var loaded = new MacroSequence { Name = "Downloaded", IsScriptTrusted = false, ScriptSteps = { shellStep } };
+        _ = _converter.FromMacroSequenceWithDiagnostics(loaded)
+            .Returns(new EditorActionRestoreResult(
+                [new EditorAction { Type = EditorActionType.ShellCommand, ShellCommand = "printf ok" }], [], restoredFromScriptSteps: true));
+        _ = _converter.ToMacroSequence(Arg.Any<EditorMacroProjection>())
+            .Returns(_ => new MacroSequence { Name = "Downloaded", ScriptSteps = { shellStep } });
+        _viewModel.LoadMacroSequence(loaded, sourcePath);
+
+        // The player here is the real validator plus a shell runner, the same gate MacroPlayer applies before running anything.
+        var shellRunner = Substitute.For<IShellCommandRunner>();
+        var refusals = new List<string>();
+        var validator = new PlaybackValidator(_keyCodeMapper);
+        _ = _macroPlayer
+            .PlayAsync(Arg.Any<MacroSequence>(), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>())
+            .Returns(call => ValidateThenRunShellAsync(call.Arg<MacroSequence>()));
+
+        async Task ValidateThenRunShellAsync(MacroSequence macro)
+        {
+            var validation = validator.Validate(macro);
+            if (!validation.IsValid)
+            {
+                refusals.AddRange(validation.Errors);
+                throw new InvalidOperationException("Playback validation failed: " + string.Join(", ", validation.Errors));
+            }
+
+            _ = await shellRunner.RunAsync(default!, timeout: null, CancellationToken.None);
+        }
+
+        await _viewModel.ToggleTestPlaybackAsync();
+
+        _ = refusals.Should().Equal(PlaybackValidator.UntrustedShellScriptMessage);
+        _ = shellRunner.ReceivedCalls().Should().BeEmpty();
+        _ = _viewModel.IsRunningTest.Should().BeFalse();
+
+        MacroSequence? saved = null;
+        _ = _fileManager.SaveAsync(Arg.Do<MacroSequence>(sequence => saved = sequence), sourcePath).Returns(default(MacroSaveResult));
+        await _viewModel.SaveMacroAsync();
+        _ = saved.Should().NotBeNull();
+        _ = saved.IsScriptTrusted.Should().BeTrue();
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeFalse();
+
+        refusals.Clear();
+        await _viewModel.ToggleTestPlaybackAsync();
+
+        _ = refusals.Should().BeEmpty();
+        _ = shellRunner.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ToggleTestPlaybackAsync_WhenDocumentIsTrusted_PlaysTrustedMacro()
+    {
+        _viewModel.Actions.Add(new EditorAction { Type = EditorActionType.ShellCommand, ShellCommand = "printf ok" });
+        _ = _converter.ToMacroSequence(Arg.Any<EditorMacroProjection>())
+            .Returns(_ => new MacroSequence { ScriptSteps = { "shell \"printf ok\"" } });
+        MacroSequence? played = null;
+        _ = _macroPlayer
+            .PlayAsync(Arg.Do<MacroSequence>(sequence => played = sequence), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+
+        await _viewModel.ToggleTestPlaybackAsync();
+
+        _ = played!.IsScriptTrusted.Should().BeTrue();
     }
 
     [Fact]

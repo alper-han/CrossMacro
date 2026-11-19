@@ -43,4 +43,60 @@ public sealed class FileBackedJsonStorageTests
             directory.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    public async Task Write_CreatesOwnerOnlyFileInOwnerOnlyDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        var directory = Directory.CreateTempSubdirectory("crossmacro-json-storage-");
+        try
+        {
+            var nested = Path.Combine(directory.FullName, "nested");
+            var syncPath = Path.Combine(nested, "sync.json");
+            var asyncPath = Path.Combine(nested, "async.json");
+
+            FileBackedJsonStorage.Write(syncPath, new HotkeySettings(), CrossMacroJsonContext.Default.HotkeySettings);
+            await FileBackedJsonStorage.WriteAsync(asyncPath, new HotkeySettings(), CrossMacroJsonContext.Default.HotkeySettings, TestContext.Current.CancellationToken);
+            await FileBackedJsonStorage.WriteAsync(asyncPath, new HotkeySettings(), CrossMacroJsonContext.Default.HotkeySettings, TestContext.Current.CancellationToken);
+
+            _ = File.GetUnixFileMode(syncPath).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            _ = File.GetUnixFileMode(asyncPath).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            _ = File.GetUnixFileMode(nested).Should().Be(PrivateDirectory.Mode);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task WriteAsync_WhenFileIsWorldReadable_ReplacesItWithOwnerOnlyPermissions()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+            return;
+        }
+
+        var directory = Directory.CreateTempSubdirectory("crossmacro-json-storage-");
+        try
+        {
+            var filePath = Path.Combine(directory.FullName, "settings.json");
+            await File.WriteAllTextAsync(filePath, "{}", TestContext.Current.CancellationToken);
+            File.SetUnixFileMode(filePath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+
+            await FileBackedJsonStorage.WriteAsync(filePath, new HotkeySettings(), CrossMacroJsonContext.Default.HotkeySettings, TestContext.Current.CancellationToken);
+
+            _ = File.GetUnixFileMode(filePath).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
 }

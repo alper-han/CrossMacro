@@ -49,6 +49,48 @@ public sealed class PlaybackExecutionPlannerTests
     }
 
     [Fact]
+    public void CreatePlan_WhenSequentialCycleContainsUntrustedShellMacroLaterOn_ReportsItInsteadOfPlanningTheList()
+    {
+        var session = new LoadedMacroSession(Substitute.For<ILocalizationService>());
+        var first = session.AddMacro(CreateMacroWithShellStep("First", isScriptTrusted: true));
+        _ = session.AddMacro(CreateMacroWithShellStep("Trusted Shell", isScriptTrusted: true));
+        _ = session.AddMacro(CreateMacroWithShellStep("Downloaded", isScriptTrusted: false));
+        session.SelectedMacroItem = first;
+        session.PlaybackMode = LoadedMacroPlaybackMode.SequentialCycle;
+
+        var plan = PlaybackExecutionPlanner.CreatePlan(session);
+
+        _ = plan.UntrustedShellMacroName.Should().Be("Downloaded");
+        _ = plan.ActiveMacro.Should().BeNull();
+        _ = plan.MacroWithoutEventsName.Should().BeNull();
+    }
+
+    [Fact]
+    public void CreatePlan_WhenUntrustedMacroHasNoShellSteps_PlansTheSequenceNormally()
+    {
+        var session = new LoadedMacroSession(Substitute.For<ILocalizationService>());
+        var first = session.AddMacro(CreateMacroWithShellStep("First", isScriptTrusted: true));
+        var untrustedWithoutShell = new MacroSequence { Name = "No Shell", IsScriptTrusted = false, Events = { new MacroEvent() } };
+        _ = session.AddMacro(untrustedWithoutShell);
+        session.SelectedMacroItem = first;
+        session.PlaybackMode = LoadedMacroPlaybackMode.SequentialCycle;
+
+        var plan = PlaybackExecutionPlanner.CreatePlan(session);
+
+        _ = plan.UntrustedShellMacroName.Should().BeNull();
+        _ = plan.ActiveMacro.Should().NotBeNull();
+        _ = plan.SequenceSnapshot.Should().HaveCount(2);
+    }
+
+    private static MacroSequence CreateMacroWithShellStep(string name, bool isScriptTrusted) => new()
+    {
+        Name = name,
+        IsScriptTrusted = isScriptTrusted,
+        Events = { new MacroEvent() },
+        ScriptSteps = { "shell \"printf ok\"" },
+    };
+
+    [Fact]
     public void GetPreviewMacro_WhenSequentialCycleHasNoSelection_UsesFirstLoadedMacro()
     {
         var session = new LoadedMacroSession(Substitute.For<ILocalizationService>());

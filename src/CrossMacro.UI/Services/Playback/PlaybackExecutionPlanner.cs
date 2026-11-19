@@ -19,10 +19,18 @@ internal static class PlaybackExecutionPlanner
             return CreateSingleMacroPlan(LoadedMacroPlaybackMode.SelectedOnly, loadedMacroSession.SelectedMacro);
         }
 
-        var macroWithoutEventsName = FindMacroWithoutEvents(sequenceSnapshot);
+        var macroWithoutEventsName = FindMacroName(sequenceSnapshot, static macro => !HasPlayableEvents(macro));
         if (macroWithoutEventsName is not null)
         {
             return new PlaybackExecutionPlan(mode, ActiveMacro: null, sequenceSnapshot, macroWithoutEventsName);
+        }
+
+        // Checked for the whole list before anything plays, so an untrusted macro later on never lets the
+        // trusted ones before it run first. PlaybackValidator applies the same MacroSequence rule per macro.
+        var untrustedShellMacroName = FindMacroName(sequenceSnapshot, static macro => macro.HasUntrustedShellScript);
+        if (untrustedShellMacroName is not null)
+        {
+            return new PlaybackExecutionPlan(mode, ActiveMacro: null, sequenceSnapshot, MacroWithoutEventsName: null, untrustedShellMacroName);
         }
 
         return new PlaybackExecutionPlan(mode, sequenceSnapshot[0].Macro, sequenceSnapshot, MacroWithoutEventsName: null);
@@ -64,9 +72,9 @@ internal static class PlaybackExecutionPlanner
             : loadedMacroSession.PlaybackMode;
     }
 
-    private static string? FindMacroWithoutEvents(IReadOnlyList<LoadedMacroListItem> sequenceSnapshot)
+    private static string? FindMacroName(IReadOnlyList<LoadedMacroListItem> sequenceSnapshot, Func<MacroSequence, bool> matches)
     {
-        var item = sequenceSnapshot.FirstOrDefault(candidate => !HasPlayableEvents(candidate.Macro));
+        var item = sequenceSnapshot.FirstOrDefault(candidate => matches(candidate.Macro));
         if (item is null)
         {
             return null;

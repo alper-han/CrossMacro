@@ -336,9 +336,10 @@ public sealed class MacroRecorder(
 
         if (Log.IsEnabled(CoreLogLevel.Debug))
         {
-            Log.Debug("[MacroRecorder] Event #{Count}: {Type} | X={X} Y={Y} | Key={Key} Button={Button} | Delay={Delay}us",
+            // The key code is left out on purpose: at Debug level it would turn the log file into a keylog.
+            Log.Debug("[MacroRecorder] Event #{Count}: {Type} | X={X} Y={Y} | Button={Button} | Delay={Delay}us",
                 _currentSequence.Events.Count, macroEvent.Type, macroEvent.X, macroEvent.Y,
-                macroEvent.KeyCode, macroEvent.Button, macroEvent.DelayMicroseconds);
+                macroEvent.Button, macroEvent.DelayMicroseconds);
         }
 
         return macroEvent;

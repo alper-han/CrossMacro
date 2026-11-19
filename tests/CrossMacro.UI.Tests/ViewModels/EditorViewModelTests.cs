@@ -35,6 +35,7 @@ public sealed partial class EditorViewModelTests : IDisposable
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["Editor_StatusValidationFailed"] = "[Editor_StatusValidationFailed]",
+                ["Editor_StatusSavedWithoutScriptTrust"] = "[Editor_StatusSavedWithoutScriptTrust] {0}",
                 ["Editor_DialogButtonOk"] = "[Editor_DialogButtonOk]",
                 ["Editor_TextInputEscapedControlHint"] = "[Editor_TextInputEscapedControlHint]",
                 ["Editor_Action_TextInput"] = "Type \"{0}\"",

@@ -4,13 +4,26 @@ namespace CrossMacro.Infrastructure.Helpers;
 /// <summary>Writes a file through a temporary sibling so readers never observe a partial file.</summary>
 internal static class AtomicFile
 {
-    public static void Write(string filePath, Action<Stream> write)
+    /// <param name="unixCreateMode">Permissions the new file is created with on Unix (ignored on Windows); null keeps the umask default.</param>
+    public static void Write(string filePath, Action<Stream> write, UnixFileMode? unixCreateMode = null)
     {
         EnsureParentDirectory(filePath);
         var temporaryPath = GetTemporaryPath(filePath);
         try
         {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536))
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                BufferSize = 65536,
+            };
+            if (unixCreateMode is { } mode && !OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = mode;
+            }
+
+            using (var stream = new FileStream(temporaryPath, options))
             {
                 write(stream);
                 stream.Flush(flushToDisk: true);
@@ -24,13 +37,27 @@ internal static class AtomicFile
         }
     }
 
-    public static async Task WriteAsync(string filePath, Func<Stream, Task> write, CancellationToken cancellationToken = default)
+    /// <param name="unixCreateMode">Permissions the new file is created with on Unix (ignored on Windows); null keeps the umask default.</param>
+    public static async Task WriteAsync(string filePath, Func<Stream, Task> write, UnixFileMode? unixCreateMode = null, CancellationToken cancellationToken = default)
     {
         EnsureParentDirectory(filePath);
         var temporaryPath = GetTemporaryPath(filePath);
         try
         {
-            var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                BufferSize = 65536,
+                Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+            };
+            if (unixCreateMode is { } mode && !OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = mode;
+            }
+
+            var stream = new FileStream(temporaryPath, options);
             await using (stream.ConfigureAwait(false))
             {
                 await write(stream).ConfigureAwait(false);

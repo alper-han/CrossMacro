@@ -10,10 +10,7 @@ public sealed class HotkeyConfigurationService : IHotkeyConfigurationService
     {
         ArgumentException.ThrowIfNullOrEmpty(configRootPath);
 
-        if (!Directory.Exists(configRootPath))
-        {
-            _ = Directory.CreateDirectory(configRootPath);
-        }
+        PrivateDirectory.Ensure(configRootPath);
 
         _configPath = Path.Combine(configRootPath, ConfigFileNames.Hotkeys);
     }

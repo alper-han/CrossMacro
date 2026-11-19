@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>امتداد GNOME</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>تم تحديث إضافة CrossMacro لـ GNOME. سجّل الخروج ثم سجّل الدخول مرة أخرى لتفعيل الإصدار الجديد.</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>يتوفر تحديث</value>
   </data>
@@ -1836,6 +1839,12 @@
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>استعادة التحذيرات</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>أوامر shell في هذا الماكرو محظورة. راجعها واحفظ الماكرو هنا للسماح بتشغيلها.</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>تم حفظ {0}، لكن تعذّر السماح بأوامر shell الخاصة به على هذا الكمبيوتر وما زالت محظورة. احفظه مرة أخرى لإعادة المحاولة.</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>تراجع</value>
   </data>
@@ -1926,6 +1935,9 @@
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>خطأ في التشغيل: الماكرو المحمّل '{0}' لا يحتوي على أحداث</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>خطأ في التشغيل: أوامر shell في '{0}' محظورة. راجع الماكرو في المحرر واحفظه للسماح بها.</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>إعداد Wayland مطلوب</value>
   </data>
@@ -1933,7 +1945,7 @@
     <value>لا يستطيع CrossMacro الوصول إلى أجهزة الإدخال في المضيف داخل Flatpak على Wayland.</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>يستخدم الإعداد السريع flatpak-spawn ووكيل المصادقة في المضيف لطلب التفويض وتمكين الوصول المباشر إلى الأجهزة لجلسة المستخدم الخاصة بك.</value>
+    <value>يستخدم الإعداد السريع flatpak-spawn ووكيل المصادقة في المضيف لطلب التفويض وتمكين الوصول المباشر إلى الأجهزة لحساب المستخدم الخاص بك.</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>التفاصيل: {0}</value>

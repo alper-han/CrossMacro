@@ -607,6 +607,15 @@ command channel are not inherited. Native and AppImage builds use the normal
 platform shell. Use `$$NAME` when you want the shell to receive `$NAME` literally
 instead of resolving a CrossMacro variable.
 
+Macro files that contain shell steps only run on the computer that saved them.
+CrossMacro records a fingerprint of each script it saves (editor, recorder) in
+`trusted-macro-scripts.json` in its config directory; a `.macro` file whose shell
+steps are not in that record, such as one downloaded or copied from elsewhere, is
+refused by GUI, CLI `play`, hotkeys, schedules, shortcuts, and triggers before any
+input is sent. Open it in the editor, review the shell commands, and save it to allow
+them. Macros that existed before this record was created are trusted once.
+Inline `run --step` shell steps and `run --file` step files are not affected.
+
 ## Runtime clipboard, window, and screen steps
 
 CrossMacro's screen-reading commands use the active platform capture provider.

@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>Extensão GNOME</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>A extensão do GNOME do CrossMacro foi atualizada. Encerre a sessão e entre novamente para ativar a nova versão.</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>Atualização disponível</value>
   </data>
@@ -1836,6 +1839,12 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>Avisos de restauração</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>Os comandos de shell desta macro estão bloqueados. Revise-os e salve a macro aqui para permiti-los.</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>{0} foi salvo, mas não foi possível permitir seus comandos de shell neste computador e eles continuam bloqueados. Salve novamente para tentar de novo.</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>Desfazer</value>
   </data>
@@ -1926,6 +1935,9 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>Erro de reprodução: a macro carregada '{0}' não tem eventos</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>Erro de reprodução: os comandos de shell de '{0}' estão bloqueados. Revise a macro no editor e salve-a para permiti-los.</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>Configuração do Wayland necessária</value>
   </data>
@@ -1933,7 +1945,7 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
     <value>O CrossMacro não consegue acessar os dispositivos de entrada do host no Flatpak sob Wayland.</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>A Configuração Rápida usa o flatpak-spawn e o agente de autenticação do host para solicitar autorização e habilitar o acesso direto aos dispositivos para a sua sessão de usuário.</value>
+    <value>A Configuração Rápida usa o flatpak-spawn e o agente de autenticação do host para solicitar autorização e habilitar o acesso direto aos dispositivos para a sua conta de usuário.</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>Detalhes: {0}</value>

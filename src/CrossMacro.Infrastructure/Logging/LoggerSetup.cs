@@ -42,7 +42,9 @@ public static class LoggerSetup
             try
             {
                 var logDir = ApplicationPathsEnvironment.CaptureLogDirectory();
-                _ = Directory.CreateDirectory(logDir);
+                // Debug logs can reveal what was typed and run; Serilog creates the files with the umask, so the
+                // owner-only directory is what keeps other local users out.
+                PrivateDirectory.Ensure(logDir);
                 var logPath = Path.Combine(logDir, "log-.txt");
                 config = config.WriteTo.Async(a => a.File(logPath, rollingInterval: RollingInterval.Day, formatProvider: CultureInfo.InvariantCulture));
             }

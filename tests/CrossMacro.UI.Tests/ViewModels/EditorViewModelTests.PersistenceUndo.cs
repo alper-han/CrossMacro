@@ -159,6 +159,149 @@ public sealed partial class EditorViewModelTests
         _ = _viewModel.Actions.Should().HaveCount(4);
     }
 
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public void LoadMacroSequence_ShowsUntrustedShellNoticeOnlyForUntrustedMacroWithShellActions(bool scriptTrusted, bool hasShellAction, bool expectedNotice)
+    {
+        var sequence = new MacroSequence { Name = "Downloaded", IsScriptTrusted = scriptTrusted };
+        var converted = new List<EditorAction> { new() { Type = EditorActionType.MouseMove, X = 1, Y = 1 } };
+        if (hasShellAction)
+        {
+            converted.Add(new EditorAction { Type = EditorActionType.ShellCommand, ShellCommand = "echo hi" });
+        }
+
+        _ = _converter.FromMacroSequenceWithDiagnostics(sequence)
+            .Returns(new EditorActionRestoreResult(converted, new List<EditorActionRestoreWarning>(), restoredFromScriptSteps: false));
+
+        _viewModel.LoadMacroSequence(sequence);
+
+        _ = _viewModel.HasUntrustedShellNotice.Should().Be(expectedNotice);
+    }
+
+    [Fact]
+    public void CompleteSave_ClearsTheUntrustedShellNotice()
+    {
+        var sequence = new MacroSequence { Name = "Downloaded", IsScriptTrusted = false };
+        var converted = new List<EditorAction> { new() { Type = EditorActionType.ShellCommand, ShellCommand = "echo hi" } };
+        _ = _converter.FromMacroSequenceWithDiagnostics(sequence)
+            .Returns(new EditorActionRestoreResult(converted, new List<EditorActionRestoreWarning>(), restoredFromScriptSteps: false));
+        _viewModel.LoadMacroSequence(sequence);
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeTrue();
+
+        _viewModel.CompleteSave(new MacroSequence { Name = "Downloaded" }, "/tmp/downloaded.macro", _viewModel.CaptureDocumentState(), default);
+
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeFalse();
+    }
+
+    private const string UntrustedShellStep = "shell \"printf ok\"";
+
+    private void LoadUntrustedShellDocument(string sourcePath)
+    {
+        var loaded = new MacroSequence { Name = "Downloaded", IsScriptTrusted = false, ScriptSteps = { UntrustedShellStep } };
+        _ = _converter.FromMacroSequenceWithDiagnostics(loaded)
+            .Returns(new EditorActionRestoreResult(
+                [new EditorAction { Type = EditorActionType.ShellCommand, ShellCommand = "printf ok" }], [], restoredFromScriptSteps: true));
+        _ = _converter.ToMacroSequence(Arg.Any<EditorMacroProjection>())
+            .Returns(_ => new MacroSequence { Name = "Downloaded", ScriptSteps = { UntrustedShellStep } });
+        _viewModel.LoadMacroSequence(loaded, sourcePath);
+    }
+
+    [Fact]
+    public async Task SaveMacroAsync_WhenTrustCannotBeRecorded_KeepsTheFileSavedButTheScriptUntrusted()
+    {
+        const string sourcePath = "/tmp/downloaded.macro";
+        LoadUntrustedShellDocument(sourcePath);
+        _viewModel.MacroName = "Renamed";
+        var savedSequences = new List<MacroSequence>();
+        _ = _fileManager.SaveAsync(Arg.Do<MacroSequence>(savedSequences.Add), sourcePath)
+            .Returns(new MacroSaveResult(ScriptTrustNotRecorded: true), default(MacroSaveResult));
+        var created = new List<EditorMacroCreatedEventArgs>();
+        _viewModel.MacroCreated += (_, args) => created.Add(args);
+        MacroSequence? played = null;
+        _ = _macroPlayer
+            .PlayAsync(Arg.Do<MacroSequence>(sequence => played = sequence), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+
+        await _viewModel.SaveMacroAsync();
+
+        _ = _viewModel.IsDirty.Should().BeFalse();
+        _ = _viewModel.SourcePath.Should().Be(sourcePath);
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeTrue();
+        _ = _viewModel.Status.Should().Be("[Editor_StatusSavedWithoutScriptTrust] downloaded.macro");
+        _ = created.Should().ContainSingle().Which.Macro.IsScriptTrusted.Should().BeFalse();
+
+        // The unrecorded script is still refused when the document is test-run.
+        await _viewModel.ToggleTestPlaybackAsync();
+        _ = played!.IsScriptTrusted.Should().BeFalse();
+
+        // A later save retries the trust record; once it persists the notice goes away.
+        await _viewModel.SaveMacroAsync();
+
+        _ = savedSequences.Should().HaveCount(2);
+        _ = savedSequences[1].IsScriptTrusted.Should().BeTrue();
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeFalse();
+        _ = _viewModel.Status.Should().Be("[Editor_StatusSaved] downloaded.macro");
+        _ = created.Should().HaveCount(2);
+        _ = created[1].Macro.IsScriptTrusted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SaveMacroAsync_WhenANewDocumentsTrustCannotBeRecorded_ShowsTheUntrustedNotice()
+    {
+        _viewModel.Actions.Add(new EditorAction { Type = EditorActionType.ShellCommand, ShellCommand = "printf ok" });
+        _ = _converter.ToMacroSequence(Arg.Any<EditorMacroProjection>())
+            .Returns(_ => new MacroSequence { Name = "Mine", ScriptSteps = { UntrustedShellStep } });
+        _ = _dialogService
+            .ShowSaveFileDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
+            .Returns("/tmp/mine.macro");
+        _ = _fileManager.SaveAsync(Arg.Any<MacroSequence>(), "/tmp/mine.macro")
+            .Returns(new MacroSaveResult(ScriptTrustNotRecorded: true));
+
+        await _viewModel.SaveMacroAsync();
+
+        _ = _viewModel.SourcePath.Should().Be("/tmp/mine.macro");
+        _ = _viewModel.IsDirty.Should().BeFalse();
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeTrue();
+        _ = _viewModel.Status.Should().Be("[Editor_StatusSavedWithoutScriptTrust] mine.macro");
+    }
+
+    [Fact]
+    public async Task SaveMacroForCloseAsync_WhenTrustCannotBeRecorded_DoesNotReportAFullSave()
+    {
+        const string sourcePath = "/tmp/downloaded.macro";
+        LoadUntrustedShellDocument(sourcePath);
+        _ = _fileManager.SaveAsync(Arg.Any<MacroSequence>(), sourcePath)
+            .Returns(new MacroSaveResult(ScriptTrustNotRecorded: true), default(MacroSaveResult));
+
+        _ = (await _viewModel.SaveMacroForCloseAsync()).Should().BeFalse();
+        _ = (await _viewModel.SaveMacroForCloseAsync()).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SaveMacroAsAsync_WhenTheDialogIsCancelled_WritesNothingAndKeepsTheScriptUntrusted()
+    {
+        const string sourcePath = "/tmp/downloaded.macro";
+        LoadUntrustedShellDocument(sourcePath);
+        _ = _dialogService
+            .ShowSaveFileDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
+            .Returns(Task.FromResult<string?>(null));
+        MacroSequence? played = null;
+        _ = _macroPlayer
+            .PlayAsync(Arg.Do<MacroSequence>(sequence => played = sequence), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+
+        await _viewModel.SaveMacroAsAsync();
+
+        await _fileManager.DidNotReceive().SaveAsync(Arg.Any<MacroSequence>(), Arg.Any<string>());
+        _ = _viewModel.SourcePath.Should().Be(sourcePath);
+        _ = _viewModel.HasUntrustedShellNotice.Should().BeTrue();
+        _ = _viewModel.Status.Should().Be("[Editor_StatusSaveCancelled]");
+        await _viewModel.ToggleTestPlaybackAsync();
+        _ = played!.IsScriptTrusted.Should().BeFalse();
+    }
+
     [Fact]
     public void RemoveSelectedActions_WhenRemovingThousandsOfRows_PreservesUndoSnapshot()
     {
@@ -729,7 +872,11 @@ public sealed partial class EditorViewModelTests
         var savedSequence = new MacroSequence { Name = "Loaded Macro" };
         _ = _converter.ToMacroSequence(Arg.Any<EditorMacroProjection>()).Returns(savedSequence);
         var saveCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _ = _fileManager.SaveAsync(savedSequence, sourcePath).Returns(saveCompletion.Task);
+        _ = _fileManager.SaveAsync(savedSequence, sourcePath).Returns(async _ =>
+        {
+            await saveCompletion.Task;
+            return default;
+        });
 
         var saveTask = _viewModel.SaveMacroAsync();
         _viewModel.SelectedAction!.X = 42;

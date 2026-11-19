@@ -326,7 +326,7 @@ public partial class FilesViewModel : ViewModelBase, IDisposable
             }
 
             var macroToSave = CreateSaveSnapshot(currentMacro, macroNameToSave);
-            await _fileManager.SaveAsync(macroToSave, filePath).ConfigureAwait(false);
+            _ = await _fileManager.SaveAsync(macroToSave, filePath).ConfigureAwait(false);
             await RunOnUiThreadAsync(() =>
             {
                 currentItem.UpdateSourcePath(filePath);

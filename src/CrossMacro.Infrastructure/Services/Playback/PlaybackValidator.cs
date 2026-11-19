@@ -6,6 +6,11 @@ public class PlaybackValidator : IPlaybackValidator
     private const int LongDelaySeconds = 10;
     private const int LongMacroDurationMs = 300_000;
     private const int LargeMacroEventCount = 10_000;
+
+    /// <summary>Why a macro file with shell steps that was not saved on this computer is not played.</summary>
+    public const string UntrustedShellScriptMessage =
+        "This macro contains shell commands and was not saved on this computer. Open it in the CrossMacro editor and save it to allow its shell commands.";
+
     private readonly IMousePositionProvider? _provider;
     private readonly IScriptValidationService _scriptValidation;
 
@@ -26,6 +31,13 @@ public class PlaybackValidator : IPlaybackValidator
         if (macro is null || (macro.Events.Count is 0 && !HasRuntimeScriptSteps(macro)))
         {
             result.AddError("Macro is empty or null");
+            return result;
+        }
+
+        // Refused up front, before any input or command runs, so a macro from elsewhere never half-plays.
+        if (macro.HasUntrustedShellScript)
+        {
+            result.AddError(UntrustedShellScriptMessage);
             return result;
         }
 

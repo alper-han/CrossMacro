@@ -5,7 +5,8 @@ internal sealed record PlaybackExecutionPlan(
     LoadedMacroPlaybackMode Mode,
     MacroSequence? ActiveMacro,
     IReadOnlyList<LoadedMacroListItem> SequenceSnapshot,
-    string? MacroWithoutEventsName)
+    string? MacroWithoutEventsName,
+    string? UntrustedShellMacroName = null)
 {
     public bool UsesSequence => SequenceSnapshot.Count > 0;
 }

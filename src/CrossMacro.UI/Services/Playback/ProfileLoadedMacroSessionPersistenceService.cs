@@ -327,12 +327,12 @@ internal sealed class ProfileLoadedMacroSessionPersistenceService : IProfileRunt
             if (string.IsNullOrWhiteSpace(sourcePath))
             {
                 sourcePath = Path.Combine(profileMacrosDirectory, $"{item.SessionId:N}{MacroFileFormat.Extension}");
-                await _macroFileManager.SaveAsync(item.Macro, sourcePath).ConfigureAwait(false);
+                _ = await _macroFileManager.SaveAsync(item.Macro, sourcePath).ConfigureAwait(false);
                 generatedPaths.Add((item.SessionId, item.Macro, sourcePath));
             }
             else if (IsProfileMacroPath(sourcePath, profileMacrosDirectory) && File.Exists(sourcePath))
             {
-                await _macroFileManager.SaveAsync(item.Macro, sourcePath).ConfigureAwait(false);
+                _ = await _macroFileManager.SaveAsync(item.Macro, sourcePath).ConfigureAwait(false);
             }
 
             items.Add(item with { SourcePath = sourcePath });

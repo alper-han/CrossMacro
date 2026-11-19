@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>GNOME 扩展</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>CrossMacro 的 GNOME 扩展已更新。请注销并重新登录以启用新版本。</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>有可用更新</value>
   </data>
@@ -1836,6 +1839,12 @@
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>恢复警告</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>此宏中的 shell 命令已被阻止。请检查这些命令，并在此保存宏以允许它们运行。</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>已保存 {0}，但无法在此计算机上允许其 shell 命令，这些命令仍被阻止。请再次保存以重试。</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>撤销</value>
   </data>
@@ -1926,6 +1935,9 @@
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>播放错误：已加载的宏“{0}”没有事件</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>播放错误：“{0}”中的 shell 命令已被阻止。请在编辑器中检查该宏并保存以允许它们运行。</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>需要设置 Wayland</value>
   </data>
@@ -1933,7 +1945,7 @@
     <value>在 Wayland 上的 Flatpak 中，CrossMacro 无法访问主机的输入设备。</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>快速设置会使用 flatpak-spawn 和主机的身份验证代理来请求授权，并为你的用户会话启用对设备的直接访问。</value>
+    <value>快速设置会使用 flatpak-spawn 和主机的身份验证代理来请求授权，并为你的用户帐户启用对设备的直接访问。</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>详细信息：{0}</value>

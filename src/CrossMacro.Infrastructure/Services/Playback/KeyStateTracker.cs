@@ -31,11 +31,11 @@ public class KeyStateTracker : IKeyStateTracker
             try
             {
                 simulator.KeyPress(keyCode, pressed: false);
-                Log.Debug("[KeyStateTracker] Released key: {KeyCode}", keyCode);
+                Log.Debug("[KeyStateTracker] Released a key");
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                Log.LogError(ex, "[KeyStateTracker] Failed to release key: {KeyCode}", keyCode);
+                Log.LogError(ex, "[KeyStateTracker] Failed to release a key");
             }
         }
     }
@@ -50,11 +50,11 @@ public class KeyStateTracker : IKeyStateTracker
             {
                 simulator.KeyPress(keyCode, pressed: true);
                 _pressed.Add(keyCode);
-                Log.Debug("[KeyStateTracker] Re-pressed key: {KeyCode}", keyCode);
+                Log.Debug("[KeyStateTracker] Re-pressed a key");
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                Log.LogError(ex, "[KeyStateTracker] Failed to re-press key: {KeyCode}", keyCode);
+                Log.LogError(ex, "[KeyStateTracker] Failed to re-press a key");
             }
         }
     }

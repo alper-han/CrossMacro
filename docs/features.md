@@ -119,7 +119,9 @@ input injection or shell execution.
   hotkeys, shortcuts, schedules, triggers, text expansions, and loaded macro
   libraries together.
 - Run trusted shell steps with retries, backoff, timeout, stdin, and bounded
-  stdout/stderr capture; Flatpak applies a network-disabled nested sandbox.
+  stdout/stderr capture; Flatpak applies a network-disabled nested sandbox. A
+  macro file with shell steps that was not saved on this computer is refused
+  until you open it in the editor and save it ([details](cli.md#direct-run-examples)).
 
 ## Cross-platform application and integrations
 

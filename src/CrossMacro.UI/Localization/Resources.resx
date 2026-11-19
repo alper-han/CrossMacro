@@ -27,6 +27,9 @@
   <data name="MainWindow_GnomeExtensionTitle" xml:space="preserve">
     <value>GNOME Extension</value>
   </data>
+  <data name="MainWindow_GnomeExtensionUpdatePending" xml:space="preserve">
+    <value>The CrossMacro GNOME extension was updated. Log out and back in to activate the new version.</value>
+  </data>
   <data name="MainWindow_UpdateAvailableTitle" xml:space="preserve">
     <value>Update Available</value>
   </data>
@@ -1831,6 +1834,12 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Editor_RestoreWarnings" xml:space="preserve">
     <value>Restore Warnings</value>
   </data>
+  <data name="Editor_UntrustedShellNotice" xml:space="preserve">
+    <value>Shell commands in this macro are blocked. Review them and save the macro here to allow them.</value>
+  </data>
+  <data name="Editor_StatusSavedWithoutScriptTrust" xml:space="preserve">
+    <value>Saved {0}, but its shell commands could not be allowed on this computer and remain blocked. Save again to retry.</value>
+  </data>
   <data name="Editor_UndoTooltip" xml:space="preserve">
     <value>Undo</value>
   </data>
@@ -1945,6 +1954,9 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Playback_ErrorMacroHasNoEvents" xml:space="preserve">
     <value>Playback error: loaded macro '{0}' has no events</value>
   </data>
+  <data name="Playback_ErrorUntrustedShell" xml:space="preserve">
+    <value>Playback error: shell commands in '{0}' are blocked. Review the macro in the editor and save it to allow them.</value>
+  </data>
   <data name="QuickSetup_FlatpakTitle" xml:space="preserve">
     <value>Wayland Setup Required</value>
   </data>
@@ -1952,7 +1964,7 @@ On records logical desktop-pixel deltas. This option requires access to the glob
     <value>CrossMacro cannot access host input devices in Flatpak on Wayland.</value>
   </data>
   <data name="QuickSetup_FlatpakDetail" xml:space="preserve">
-    <value>Quick Setup uses flatpak-spawn and the host authentication agent to request authorization and enable direct device access for your user session.</value>
+    <value>Quick Setup uses flatpak-spawn and the host authentication agent to request authorization and enable direct device access for your user account.</value>
   </data>
   <data name="QuickSetup_ReasonDetails" xml:space="preserve">
     <value>Details: {0}</value>

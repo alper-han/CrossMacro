@@ -1,4 +1,4 @@
-
+using CrossMacro.Core.Services.Scripting;
 namespace CrossMacro.Core.Models.Macros;
 
 /// <summary>
@@ -26,6 +26,24 @@ public class MacroSequence
     /// Used by the editor to restore structured script actions on reload.
     /// </summary>
     public IList<string> ScriptSteps { get; } = new List<string>();
+
+    /// <summary>
+    /// False when this macro was read from a file whose shell steps this computer has not vouched for, i.e. the
+    /// script was neither saved by CrossMacro here nor present before the trust record existed. Playback refuses
+    /// such a macro. Macros built in memory (editor, recorder, run scripts) are trusted by default, and the flag
+    /// is carried by <see cref="Clone"/> so copying a macro never launders it.
+    /// </summary>
+    public bool IsScriptTrusted { get; set; } = true;
+
+    /// <summary>
+    /// Whether any script step runs a shell command.
+    /// </summary>
+    public bool HasShellScriptSteps() => ScriptSteps.Any(RunScriptSyntax.IsShellStep);
+
+    /// <summary>
+    /// Whether playback must refuse this macro: it has shell steps that this computer has not vouched for.
+    /// </summary>
+    public bool HasUntrustedShellScript => !IsScriptTrusted && HasShellScriptSteps();
 
     /// <summary>
     /// Optional editor metadata that preserves separate TextInput actions after they are expanded to key events.
@@ -237,6 +255,7 @@ public class MacroSequence
             HasTrailingRandomDelay = HasTrailingRandomDelay,
             TrailingDelayMinMs = TrailingDelayMinMs,
             TrailingDelayMaxMs = TrailingDelayMaxMs,
+            IsScriptTrusted = IsScriptTrusted,
         };
 
         foreach (var macroEvent in Events)

@@ -11,6 +11,11 @@ internal sealed class EditorFileOperations(
     IUiDispatcher uiDispatcher,
     CancellationToken lifetimeToken)
 {
+    /// <returns>
+    /// True when the file was written and its shell steps are trusted. False when nothing was written, or when the file
+    /// was written but trust could not be recorded: the document is then saved (clean, linked to the file) while
+    /// the untrusted notice and a specific status stay, and closing the tab is not silently approved.
+    /// </returns>
     internal async Task<bool> SaveAsync(bool saveAs)
     {
         var sequence = await macroBuilder.BuildValidAsync().ConfigureAwait(false);
@@ -36,10 +41,19 @@ internal sealed class EditorFileOperations(
             }
 
             var savedState = await uiDispatcher.InvokeAsync<EditorDocumentSnapshot>(owner.CaptureDocumentState).ConfigureAwait(false);
-            await fileManager.SaveAsync(sequence, filePath).ConfigureAwait(false);
 
-            await uiDispatcher.RunOnUiThreadAsync(() => owner.CompleteSave(sequence, filePath, savedState)).ConfigureAwait(false);
-            return true;
+            // Saving in the editor is the user's explicit act of vouching for this script, given only for the
+            // file chosen here (a cancelled dialog above never gets this far) and withdrawn again below when the
+            // trust record cannot be written.
+            sequence.IsScriptTrusted = true;
+            var result = await fileManager.SaveAsync(sequence, filePath).ConfigureAwait(false);
+            if (result.ScriptTrustNotRecorded)
+            {
+                sequence.IsScriptTrusted = false;
+            }
+
+            await uiDispatcher.RunOnUiThreadAsync(() => owner.CompleteSave(sequence, filePath, savedState, result)).ConfigureAwait(false);
+            return !result.ScriptTrustNotRecorded;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

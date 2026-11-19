@@ -625,8 +625,7 @@ public sealed class TextExpansionService : ITextExpansionService
         if (_inputProcessor.IsKeyPressed(keyCode))
         {
             Log.Debug(
-                "[TextExpansionService] Trigger key release wait timed out (keyCode={KeyCode}, timeoutMs={TimeoutMs})",
-                keyCode,
+                "[TextExpansionService] Trigger key release wait timed out (timeoutMs={TimeoutMs})",
                 TextExpansionExecutionTimings.TriggerKeyReleaseWaitTimeout.TotalMilliseconds);
         }
     }

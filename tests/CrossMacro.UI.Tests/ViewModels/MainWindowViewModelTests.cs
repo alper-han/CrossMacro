@@ -444,7 +444,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         _ = document.LinkedLoadedMacroSessionId.Should().BeNull();
         _ = document.CanAddToPlayback.Should().BeTrue();
         _ = _harness.EditorConverter.ToMacroSequence(Arg.Any<EditorMacroProjection>()).Returns(savedMacro);
-        _ = _harness.FileManager.SaveAsync(savedMacro, sourcePath).Returns(Task.CompletedTask);
+        _ = _harness.FileManager.SaveAsync(savedMacro, sourcePath).Returns(default(MacroSaveResult));
         await document.SaveMacroAsync();
 
         _ = _harness.Files.LoadedMacros.Should().BeEmpty();
@@ -465,7 +465,7 @@ public sealed class MainWindowViewModelTests : IDisposable
                 restoredFromScriptSteps: true));
         _ = _harness.EditorValidator.ValidateAll(Arg.Any<IEnumerable<EditorAction>>()).Returns((true, new List<string>()));
         _ = _harness.EditorConverter.ToMacroSequence(Arg.Any<EditorMacroProjection>()).Returns(savedMacro);
-        _ = _harness.FileManager.SaveAsync(savedMacro, sourcePath).Returns(Task.CompletedTask);
+        _ = _harness.FileManager.SaveAsync(savedMacro, sourcePath).Returns(default(MacroSaveResult));
         var document = _viewModel.Editor.ActiveDocument!;
         document.LoadMacroSequence(loadedMacro, sourcePath);
 
@@ -909,7 +909,7 @@ public sealed class MainWindowViewModelTests : IDisposable
             .Returns(call => converter.FromMacroSequenceWithDiagnostics(call.Arg<MacroSequence>()));
         _ = _harness.EditorValidator.ValidateAll(Arg.Any<IEnumerable<EditorAction>>())
             .Returns(call => validator.ValidateAll(call.Arg<IEnumerable<EditorAction>>()));
-        _ = _harness.FileManager.SaveAsync(Arg.Any<MacroSequence>(), Arg.Any<string>()).Returns(Task.CompletedTask);
+        _ = _harness.FileManager.SaveAsync(Arg.Any<MacroSequence>(), Arg.Any<string>()).Returns(default(MacroSaveResult));
         return converter;
     }
 
@@ -928,7 +928,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         _ = _harness.EditorConverter.ToMacroSequence(Arg.Any<EditorMacroProjection>()).Returns(macro);
         _ = _harness.EditorDialogService.ShowSaveFileDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
             .Returns(sourcePath);
-        _ = _harness.FileManager.SaveAsync(macro, sourcePath).Returns(Task.CompletedTask);
+        _ = _harness.FileManager.SaveAsync(macro, sourcePath).Returns(default(MacroSaveResult));
 
         if (saveAs)
         {

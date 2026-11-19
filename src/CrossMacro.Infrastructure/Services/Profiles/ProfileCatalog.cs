@@ -30,7 +30,7 @@ internal sealed class ProfileCatalog : IProfileCatalog
 
     public IReadOnlyList<ProfileInfo> Profiles { get; private set; } = [];
 
-        public ProfileCatalog(string configRootPath, TimeProvider? timeProvider = null)
+    public ProfileCatalog(string configRootPath, TimeProvider? timeProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configRootPath);
         _configRootPath = configRootPath;
@@ -45,8 +45,8 @@ internal sealed class ProfileCatalog : IProfileCatalog
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            _ = Directory.CreateDirectory(_configRootPath);
-            _ = Directory.CreateDirectory(_profilesRootPath);
+            PrivateDirectory.Ensure(_configRootPath);
+            PrivateDirectory.Ensure(_profilesRootPath);
 
             if (File.Exists(_registryFilePath))
             {
@@ -279,8 +279,8 @@ internal sealed class ProfileCatalog : IProfileCatalog
     private async Task<ProfileRegistry> MigrateFlatConfigurationAsync()
     {
         var defaultProfileDirectory = GetProfileDirectory(ConfigFileNames.DefaultProfileId);
-        _ = Directory.CreateDirectory(defaultProfileDirectory);
-        _ = Directory.CreateDirectory(Path.Combine(defaultProfileDirectory, ConfigFileNames.MacrosDirectory));
+        PrivateDirectory.Ensure(defaultProfileDirectory);
+        PrivateDirectory.Ensure(Path.Combine(defaultProfileDirectory, ConfigFileNames.MacrosDirectory));
 
         var oldSettings = await FileBackedJsonStorage.ReadAsync(
                 GetRootConfigPath(ConfigFileNames.Settings),
@@ -332,8 +332,8 @@ internal sealed class ProfileCatalog : IProfileCatalog
     private async Task EnsureDefaultProfileDirectoryAsync()
     {
         var defaultProfileDirectory = GetProfileDirectory(ConfigFileNames.DefaultProfileId);
-        _ = Directory.CreateDirectory(defaultProfileDirectory);
-        _ = Directory.CreateDirectory(Path.Combine(defaultProfileDirectory, ConfigFileNames.MacrosDirectory));
+        PrivateDirectory.Ensure(defaultProfileDirectory);
+        PrivateDirectory.Ensure(Path.Combine(defaultProfileDirectory, ConfigFileNames.MacrosDirectory));
 
         var defaultSettingsPath = Path.Combine(defaultProfileDirectory, ConfigFileNames.Settings);
         if (!File.Exists(defaultSettingsPath))
@@ -350,8 +350,8 @@ internal sealed class ProfileCatalog : IProfileCatalog
     private async Task CreateProfileFilesAsync(string profileId)
     {
         var profileDirectory = GetProfileDirectory(profileId);
-        _ = Directory.CreateDirectory(profileDirectory);
-        _ = Directory.CreateDirectory(Path.Combine(profileDirectory, ConfigFileNames.MacrosDirectory));
+        PrivateDirectory.Ensure(profileDirectory);
+        PrivateDirectory.Ensure(Path.Combine(profileDirectory, ConfigFileNames.MacrosDirectory));
 
         await WriteInitialFileAsync(profileDirectory, ConfigFileNames.Settings, new PersistedProfileSettings(), CrossMacroJsonContext.Default.PersistedProfileSettings).ConfigureAwait(false);
         await WriteInitialFileAsync(profileDirectory, ConfigFileNames.Hotkeys, new HotkeySettings(), CrossMacroJsonContext.Default.HotkeySettings).ConfigureAwait(false);

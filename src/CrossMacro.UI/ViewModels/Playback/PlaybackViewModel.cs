@@ -236,7 +236,13 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         var executionPlan = PlaybackExecutionPlanner.CreatePlan(_loadedMacroSession);
         if (executionPlan.MacroWithoutEventsName is { } macroWithoutEventsName)
         {
-            await ReportMacroWithoutEventsAsync(macroWithoutEventsName).ConfigureAwait(false);
+            await ReportMacroProblemAsync("Playback_ErrorMacroHasNoEvents", macroWithoutEventsName).ConfigureAwait(false);
+            return;
+        }
+
+        if (executionPlan.UntrustedShellMacroName is { } untrustedShellMacroName)
+        {
+            await ReportMacroProblemAsync("Playback_ErrorUntrustedShell", untrustedShellMacroName).ConfigureAwait(false);
             return;
         }
 
@@ -320,13 +326,13 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         });
     }
 
-    private Task ReportMacroWithoutEventsAsync(string macroName)
+    private Task ReportMacroProblemAsync(string resourceKey, string macroName)
     {
         return UiDispatcher.InvokeAsync(() =>
         {
             PlaybackStatus = string.Format(
                 LocalizationService.CurrentCulture,
-                LocalizationService["Playback_ErrorMacroHasNoEvents"],
+                LocalizationService[resourceKey],
                 macroName);
             return Task.CompletedTask;
         });

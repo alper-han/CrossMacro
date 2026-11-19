@@ -171,6 +171,47 @@ public sealed class MacroExecutionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ExecuteAsync_WhenFileMacroHasUntrustedShellSteps_RefusesBeforePlayerIsCreated()
+    {
+        var tempFile = _directory.WriteFile("downloaded.macro");
+        var macro = CreateValidMacro();
+        macro.ScriptSteps.Add("shell \"touch /tmp/pwned\"");
+        macro.IsScriptTrusted = false;
+        _ = _fileManager.LoadAsync(tempFile).Returns(macro);
+        var playerCreated = false;
+        var service = new MacroExecutionService(
+            _fileManager,
+            () =>
+            {
+                playerCreated = true;
+                return _player;
+            },
+            new PlaybackValidator(_keyCodeMapper, new NullMousePositionProvider("CLI Validation Provider")));
+
+        var result = await service.ExecuteAsync(new MacroExecutionRequest { MacroFilePath = tempFile, CountdownSeconds = 0 }, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal(ExecutionOutcomeCode.ValidationError, result.Outcome);
+        Assert.Contains(PlaybackValidator.UntrustedShellScriptMessage, result.Errors, StringComparer.Ordinal);
+        Assert.False(playerCreated);
+        await _player.DidNotReceive().PlayAsync(Arg.Any<MacroSequence>(), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenFileMacroHasTrustedShellSteps_InvokesPlayer()
+    {
+        var tempFile = _directory.WriteFile("mine.macro");
+        var macro = CreateValidMacro();
+        macro.ScriptSteps.Add("shell \"true\"");
+        _ = _fileManager.LoadAsync(tempFile).Returns(macro);
+
+        var result = await _service.ExecuteAsync(new MacroExecutionRequest { MacroFilePath = tempFile }, CancellationToken.None);
+
+        Assert.True(result.Success);
+        await _player.Received(1).PlayAsync(macro, Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task ExecuteAsync_WhenDryRun_ReturnsSummaryMetadata()
     {
         var tempFile = _directory.WriteFile("macro.macro");

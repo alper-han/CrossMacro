@@ -315,8 +315,8 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
 
         _modifierTracker.OnKeyPressed(e.Code);
         var currentModifiers = _modifierTracker.CurrentModifiers;
-        Log.Debug("[GlobalHotkeyService] Key pressed: Code={Code}, CurrentModifiers=[{Modifiers}]",
-            e.Code, string.Join('+', currentModifiers));
+        // Key codes and names are not logged: at Debug level they would turn the log file into a keylog.
+        Log.Debug("[GlobalHotkeyService] Key pressed, CurrentModifiers=[{Modifiers}]", string.Join('+', currentModifiers));
 
         // A modifier key on its own is never a hotkey.
         if (currentModifiers.Contains(e.Code))
@@ -330,7 +330,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
         }
 
         var hotkeyString = _hotkeyStringBuilder.Build(e.Code, currentModifiers);
-        Log.Debug("[GlobalHotkeyService] Hotkey candidate: {HotkeyString} (Code={Code})", hotkeyString, e.Code);
+        Log.Debug("[GlobalHotkeyService] Hotkey candidate with {ModifierCount} modifier(s)", currentModifiers.Count);
         Dispatch(e.Code, currentModifiers, hotkeyString);
     }
 

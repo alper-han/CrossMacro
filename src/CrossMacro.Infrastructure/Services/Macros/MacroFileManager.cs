@@ -11,19 +11,23 @@ namespace CrossMacro.Infrastructure.Services.Macros;
 public class MacroFileManager(
     Func<IKeyCodeMapper> keyCodeMapperFactory,
     IImageAssetCodec? imageAssetCodec = null,
-    IScriptValidationService? scriptValidationService = null) : IMacroFileManager
+    IScriptValidationService? scriptValidationService = null,
+    MacroScriptTrustStore? scriptTrustStore = null) : IMacroFileManager
 {
     private readonly Func<IKeyCodeMapper> _keyCodeMapperFactory = keyCodeMapperFactory ?? throw new ArgumentNullException(nameof(keyCodeMapperFactory));
     private readonly IScriptValidationService? _scriptValidationService = scriptValidationService;
+    /// <summary>Without a store every loaded macro counts as trusted; the application always registers one.</summary>
+    private readonly MacroScriptTrustStore? _scriptTrustStore = scriptTrustStore;
     private readonly MacroAssetValidator _assetValidator = new(imageAssetCodec ?? new ImageAssetCodec());
 
     /// <summary>The most events a macro file may hold. Only tests lower it, to avoid building ten million events.</summary>
     internal int MaxEvents { get; init; } = MaxMacroEvents;
 
     /// <summary>
-    /// Saves a macro sequence to a custom text file (.macro)
+    /// Saves a macro sequence to a custom text file (.macro). The file is written first; recording trust for its
+    /// shell steps is a separate step whose failure is reported in the result, not thrown, because the file exists.
     /// </summary>
-    public async Task SaveAsync(MacroSequence macro, string filePath)
+    public async Task<MacroSaveResult> SaveAsync(MacroSequence macro, string filePath)
     {
         ArgumentNullException.ThrowIfNull(macro);
 
@@ -73,6 +77,8 @@ public class MacroFileManager(
                 File.Delete(temporaryPath);
             }
         }
+
+        return new MacroSaveResult(ScriptTrustNotRecorded: !GrantScriptTrust(macro));
     }
 
     /// <summary>
@@ -94,7 +100,40 @@ public class MacroFileManager(
         var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
         await using var fileStreamDisposal = fileStream.ConfigureAwait(false);
         using var reader = new StreamReader(fileStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 65536);
-        return await new MacroFileReader(_assetValidator, reader, MaxEvents).ReadAsync().ConfigureAwait(false);
+        var macro = await new MacroFileReader(_assetValidator, reader, MaxEvents).ReadAsync().ConfigureAwait(false);
+        ApplyScriptTrust(macro, filePath);
+        return macro;
+    }
+
+    /// <summary>
+    /// CrossMacro just wrote this script itself, so its shell steps may run. A macro that was itself read from
+    /// an untrusted file keeps its flag: saving it elsewhere without opening it in the editor grants nothing.
+    /// </summary>
+    /// <returns>False only when trust was due but could not be recorded.</returns>
+    private bool GrantScriptTrust(MacroSequence macro)
+    {
+        if (_scriptTrustStore is null || !macro.IsScriptTrusted || !macro.HasShellScriptSteps())
+        {
+            return true;
+        }
+
+        return _scriptTrustStore.Trust(MacroScriptFingerprint.Compute(macro.ScriptSteps));
+    }
+
+    /// <summary>Marks a loaded macro whose shell steps have not been vouched for on this computer.</summary>
+    private void ApplyScriptTrust(MacroSequence macro, string filePath)
+    {
+        if (_scriptTrustStore is null || !macro.HasShellScriptSteps())
+        {
+            return;
+        }
+
+        // The newer of the two: copying or extracting a file resets its creation time even when the archive
+        // or the source preserved an old modification time.
+        var written = File.GetLastWriteTimeUtc(filePath);
+        var created = File.GetCreationTimeUtc(filePath);
+        var fileTimestamp = written > created ? written : created;
+        macro.IsScriptTrusted = _scriptTrustStore.IsTrusted(MacroScriptFingerprint.Compute(macro.ScriptSteps), fileTimestamp);
     }
 
     private static async Task WriteTemporaryFileAsync(
@@ -102,13 +141,22 @@ public class MacroFileManager(
         IReadOnlyList<KeyValuePair<string, string>> imageAssets,
         string temporaryPath)
     {
-        var temporaryStream = new FileStream(
-            temporaryPath,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            65536,
-            FileOptions.Asynchronous | FileOptions.WriteThrough);
+        // Macros record typed text, so a new file is owner-only. The temporary file's mode is what the saved file ends
+        // up with when it is moved or replaced into place, which also tightens an existing macro file that is overwritten.
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            BufferSize = 65536,
+            Options = FileOptions.Asynchronous | FileOptions.WriteThrough,
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = FileBackedJsonStorage.PrivateFileMode;
+        }
+
+        var temporaryStream = new FileStream(temporaryPath, options);
         await using (temporaryStream.ConfigureAwait(false))
         {
             using (var writer = new StreamWriter(temporaryStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 1024, leaveOpen: true))

@@ -1,3 +1,4 @@
+using CrossMacro.Core.Services.Scripting;
 using System.Diagnostics;
 using CrossMacro.Platform.Abstractions.ScreenCapture;
 
@@ -16,7 +17,8 @@ internal static class MacroPlayerTestFactory
         IScreenImageSearchReader? screenPixelReader = null,
         IClipboardService? clipboardService = null,
         IShellCommandRunner? shellCommandRunner = null,
-        IScreenshotCaptureService? screenshotCaptureService = null)
+        IScreenshotCaptureService? screenshotCaptureService = null,
+        IScriptEffectPolicy? scriptEffectPolicy = null)
     {
         return new MacroPlayerDependencies(
             positionProvider,
@@ -32,7 +34,8 @@ internal static class MacroPlayerTestFactory
             shellCommandRunner,
             screenshotCaptureService,
             new ImageClickMovementResolver(positionProvider),
-            new ImageAssetCodec());
+            new ImageAssetCodec(),
+            scriptEffectPolicy);
     }
 
     public static Func<double> CreateElapsedMillisecondsProvider()

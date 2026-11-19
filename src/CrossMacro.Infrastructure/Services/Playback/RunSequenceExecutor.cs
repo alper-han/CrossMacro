@@ -84,7 +84,7 @@ internal sealed class RunSequenceExecutor
         {
             return RunSequenceExecutionResult.InputInjectionPermissionRequired(ex.Message);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or ScriptEffectDeniedException))
         {
             return RunSequenceExecutionResult.Failed(ex.Message);
         }

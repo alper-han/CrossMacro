@@ -57,7 +57,7 @@ public sealed partial class ShortcutService
         return execution;
     }
 
-    private async Task ExecutePressReleaseSessionAsync(PressReleaseSession session, bool accepted)
+    private async Task ExecutePressReleaseSessionAsync(PressReleaseSession session, bool accepted, bool propagateDenial = false)
     {
         try
         {
@@ -78,7 +78,7 @@ public sealed partial class ShortcutService
             }
 
             var succeeded = await ExecuteTaskAsync(session.Task,
-                cancellationToken: token, macroFilePath: session.PressPath, forceSingleShot: true).ConfigureAwait(false);
+                cancellationToken: token, macroFilePath: session.PressPath, forceSingleShot: true, propagateDenial: propagateDenial).ConfigureAwait(false);
             if (!succeeded)
             {
                 return;
@@ -86,7 +86,7 @@ public sealed partial class ShortcutService
 
             await session.Released.Task.WaitAsync(token).ConfigureAwait(false);
             _ = await ExecuteTaskAsync(session.Task,
-                cancellationToken: token, macroFilePath: session.ReleasePath, forceSingleShot: true).ConfigureAwait(false);
+                cancellationToken: token, macroFilePath: session.ReleasePath, forceSingleShot: true, propagateDenial: propagateDenial).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (session.Cancellation.IsCancellationRequested)
         {

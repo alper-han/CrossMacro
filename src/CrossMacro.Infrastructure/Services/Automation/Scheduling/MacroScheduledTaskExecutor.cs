@@ -98,13 +98,18 @@ public sealed class MacroScheduledTaskExecutor(
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            var message = ex is ScriptEffectDeniedException ? "Script step denied by policy." : ex.Message;
             await SafeUpdateAsync(() =>
             {
-                task.LastStatus = $"Error: {ex.Message}";
+                task.LastStatus = $"Error: {message}";
                 task.LastRunTime = _timeProvider.GetUtcNow().UtcDateTime;
                 UpdateScheduleAfterAttempt(task);
             }).ConfigureAwait(false);
-            RaiseTaskExecuted(new TaskExecutedEventArgs(task, success: false, ex.Message));
+            RaiseTaskExecuted(new TaskExecutedEventArgs(task, success: false, message));
+            if (ex is ScriptEffectDeniedException)
+            {
+                throw;
+            }
         }
     }
 

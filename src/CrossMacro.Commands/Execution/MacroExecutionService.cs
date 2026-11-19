@@ -3,6 +3,7 @@ using CrossMacro.Core.Models.Macros;
 using CrossMacro.Core.Models.Playback;
 using CrossMacro.Core.Services.Macros;
 using CrossMacro.Core.Services.Playback;
+using CrossMacro.Core.Services.Scripting;
 using CrossMacro.Platform.Abstractions.Permissions;
 
 namespace CrossMacro.Commands.Execution;
@@ -195,7 +196,7 @@ public sealed class MacroExecutionService(
                 Data = BuildSummaryData(macroFilePath, macro),
             };
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or ScriptEffectDeniedException))
         {
             return new OperationResult
             {

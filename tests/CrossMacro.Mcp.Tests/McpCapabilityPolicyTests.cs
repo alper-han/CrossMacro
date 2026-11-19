@@ -10,7 +10,7 @@ public sealed class McpCapabilityPolicyTests
 
         foreach (McpCapability capability in Enum.GetValues<McpCapability>())
         {
-            var optIn = capability is McpCapability.ShellExecute or McpCapability.CommandExecute or McpCapability.FileWrite or McpCapability.SettingsWrite;
+            var optIn = capability is McpCapability.ShellExecute or McpCapability.CommandExecute or McpCapability.FileWrite or McpCapability.SettingsWrite or McpCapability.TextExpansionWrite or McpCapability.TaskManage;
             Assert.Equal(!optIn, policy.IsAllowed(capability));
         }
     }

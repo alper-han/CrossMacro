@@ -10,6 +10,7 @@ namespace CrossMacro.Mcp;
 /// </summary>
 public sealed class StdioMcpServer(
     IMcpCapabilityPolicy capabilityPolicy,
+    McpScriptEffectPolicy scriptEffectPolicy,
     McpRequestGuard requestGuard,
     McpRuntimeTools runtimeTools,
     McpSettingsTools settingsTools,
@@ -24,6 +25,7 @@ public sealed class StdioMcpServer(
     McpScreenTools screenTools) : IMcpServer
 {
     private readonly IMcpCapabilityPolicy _capabilityPolicy = capabilityPolicy;
+    private readonly McpScriptEffectPolicy _scriptEffectPolicy = scriptEffectPolicy;
     private readonly McpRequestGuard _requestGuard = requestGuard;
     private readonly McpRuntimeTools _runtimeTools = runtimeTools;
     private readonly McpSettingsTools _settingsTools = settingsTools;
@@ -40,6 +42,7 @@ public sealed class StdioMcpServer(
     public async Task RunAsync(CancellationToken cancellationToken, bool restricted = false)
     {
         _capabilityPolicy.SetRestricted(restricted);
+        _scriptEffectPolicy.EnforceForSession();
         var services = new ServiceCollection();
         _ = services.AddSingleton(_runtimeTools);
         _ = services.AddSingleton(_settingsTools);

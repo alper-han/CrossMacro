@@ -1,3 +1,5 @@
+using CrossMacro.Core.Services.Scripting;
+
 namespace CrossMacro.Mcp.Services.Operations;
 
 /// <summary>
@@ -202,7 +204,9 @@ public sealed class McpOperationCoordinator : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && !IsCancellationRequested(entry))
         {
-            outcome = McpToolOutcomeMapper.RuntimeError("Automation operation failed.");
+            outcome = ex is ScriptEffectDeniedException
+                ? McpToolOutcomeMapper.FromException(ex)
+                : McpToolOutcomeMapper.RuntimeError("Automation operation failed.");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

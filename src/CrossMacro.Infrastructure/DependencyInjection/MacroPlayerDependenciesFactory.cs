@@ -24,7 +24,8 @@ internal static class MacroPlayerDependenciesFactory
             serviceProvider.GetRequiredService<IShellCommandRunner>(),
             serviceProvider.GetRequiredService<IScreenshotCaptureService>(),
             serviceProvider.GetRequiredService<IImageClickMovementResolver>(),
-            serviceProvider.GetRequiredService<IImageAssetCodec>());
+            serviceProvider.GetRequiredService<IImageAssetCodec>(),
+            serviceProvider.GetService<IScriptEffectPolicy>());
 
         return dependencies;
     }

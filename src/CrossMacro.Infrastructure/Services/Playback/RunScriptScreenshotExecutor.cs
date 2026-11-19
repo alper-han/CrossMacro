@@ -1,9 +1,10 @@
 
 namespace CrossMacro.Infrastructure.Services.Playback;
 
-internal sealed class RunScriptScreenshotExecutor(IScreenshotCaptureService? screenshotCaptureService)
+internal sealed class RunScriptScreenshotExecutor(IScreenshotCaptureService? screenshotCaptureService, IScriptEffectPolicy? effectPolicy = null)
 {
     private readonly IScreenshotCaptureService? _screenshotCaptureService = screenshotCaptureService;
+    private readonly IScriptEffectPolicy? _effectPolicy = effectPolicy;
 
     public async Task ExecuteStepAsync(string step, int stepNumber, IDictionary<string, string> variables, CancellationToken cancellationToken)
     {
@@ -24,8 +25,22 @@ internal sealed class RunScriptScreenshotExecutor(IScreenshotCaptureService? scr
                 ? ParseRegion(parsed)
                 : (ScreenRect?)null;
 
+            var outputPath = parsed.OutputPath;
+            if (_effectPolicy is not null)
+            {
+                if (parsed.CopyToClipboard)
+                {
+                    _effectPolicy.DemandClipboardWrite();
+                }
+
+                if (outputPath is not null)
+                {
+                    outputPath = _effectPolicy.DemandImageFileWrite(outputPath);
+                }
+            }
+
             var result = await _screenshotCaptureService
-                .CaptureAsync(parsed.OutputPath, parsed.CopyToClipboard, region, cancellationToken)
+                .CaptureAsync(outputPath, parsed.CopyToClipboard, region, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!result.Success)
@@ -33,7 +48,7 @@ internal sealed class RunScriptScreenshotExecutor(IScreenshotCaptureService? scr
                 throw new InvalidOperationException(FormatFailure(result));
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ScriptEffectDeniedException)
         {
             throw;
         }

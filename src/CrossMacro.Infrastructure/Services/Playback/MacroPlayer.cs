@@ -11,6 +11,7 @@ public sealed partial class MacroPlayer : IMacroPlayer, IAsyncDisposable, IRunSc
     private readonly IClipboardService? _clipboardService;
     private readonly IShellCommandRunner? _shellCommandRunner;
     private readonly IScreenshotCaptureService? _screenshotCaptureService;
+    private readonly IScriptEffectPolicy? _scriptEffectPolicy;
     private readonly IImageClickMovementResolver _imageClickMovementResolver;
     private readonly IImageAssetCodec _imageAssetCodec;
     private readonly IPlaybackValidator _validator;
@@ -72,6 +73,7 @@ public sealed partial class MacroPlayer : IMacroPlayer, IAsyncDisposable, IRunSc
         _clipboardService = dependencies.ClipboardService;
         _shellCommandRunner = dependencies.ShellCommandRunner;
         _screenshotCaptureService = dependencies.ScreenshotCaptureService;
+        _scriptEffectPolicy = dependencies.ScriptEffectPolicy;
         _imageClickMovementResolver = dependencies.ImageClickMovementResolver;
         _imageAssetCodec = dependencies.ImageAssetCodec;
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
@@ -489,9 +491,9 @@ public sealed partial class MacroPlayer : IMacroPlayer, IAsyncDisposable, IRunSc
             imageAssetCodec: _imageAssetCodec,
             flushPendingCursorMovementAsync: token => FlushPendingCursorMovementAsync(state, token));
         var windowExecutor = new RunScriptWindowExecutor(_windowManager);
-        var clipboardExecutor = new RunScriptClipboardExecutor(_clipboardService);
-        var shellExecutor = new RunScriptShellExecutor(_shellCommandRunner, _timingService, _session);
-        var screenshotExecutor = new RunScriptScreenshotExecutor(_screenshotCaptureService);
+        var clipboardExecutor = new RunScriptClipboardExecutor(_clipboardService, _scriptEffectPolicy);
+        var shellExecutor = new RunScriptShellExecutor(_shellCommandRunner, _timingService, _session, _scriptEffectPolicy);
+        var screenshotExecutor = new RunScriptScreenshotExecutor(_screenshotCaptureService, _scriptEffectPolicy);
         var runtimeExecutor = new RunScriptRuntimeExecutor(
             _keyCodeMapper,
             _timingService,

@@ -3,7 +3,8 @@ namespace CrossMacro.Core.Models.Settings;
 /// <summary>
 /// Persisted local MCP capability switches and path roots. Read-oriented
 /// capabilities are enabled by default; shell and command execution, file
-/// writes and settings writes must be enabled explicitly, and file access
+/// writes, settings writes, text-expansion writes and task management
+/// (schedules, shortcuts, triggers) must be enabled explicitly, and file access
 /// is denied until a root is configured for its path class. Values stored in
 /// the settings file always win over these defaults.
 /// </summary>
@@ -43,9 +44,9 @@ public sealed class McpSecuritySettings
 
     public bool AllowTextExpansionRead { get; set; } = true;
 
-    public bool AllowTextExpansionWrite { get; set; } = true;
+    public bool AllowTextExpansionWrite { get; set; }
 
-    public bool AllowTaskManage { get; set; } = true;
+    public bool AllowTaskManage { get; set; }
 
     public bool IsAllowed(McpSecuritySetting setting) => McpSecuritySettingCatalog.IsAllowed(this, setting);
 

@@ -81,13 +81,14 @@ These persisted capabilities default to enabled:
 `mcp.macroRead`, `mcp.screenRead`, `mcp.clipboardRead`,
 `mcp.clipboardWrite`, `mcp.inputAutomation`, `mcp.recording`,
 `mcp.windowRead`, `mcp.windowControl`, `mcp.fileRead`, `mcp.settingsRead`,
-`mcp.profileManage`, `mcp.textExpansionRead`, `mcp.textExpansionWrite`, and
-`mcp.taskManage`.
+`mcp.profileManage`, and `mcp.textExpansionRead`.
 
 These capabilities default to **disabled** and must be enabled explicitly:
 
-`mcp.commandExecute`, `mcp.shellExecute`, `mcp.fileWrite`, and
-`mcp.settingsWrite`.
+`mcp.commandExecute`, `mcp.shellExecute`, `mcp.fileWrite`,
+`mcp.settingsWrite`, `mcp.textExpansionWrite`, and `mcp.taskManage`. The last
+two let an MCP client create persistent text expansions, schedules, shortcuts,
+and triggers that keep acting after the session ends.
 
 Even an enabled file capability cannot touch any path until a root is configured
 for its path class (see [Paths And Shell Steps](#paths-and-shell-steps)).
@@ -165,6 +166,14 @@ Any `run --file` or MCP `stepFilePath` also requires `FileRead` and
 MCP adds no separate shell sandbox: native and AppImage builds use the normal
 user shell, while Flatpak keeps CrossMacro's stricter, network-disabled nested
 sandbox. Do not grant this capability to an untrusted agent.
+
+These checks are repeated at execution time for the script itself. Whatever file
+it came from (a `.macro` file played by MCP, a step file, or a stored schedule,
+shortcut or trigger task), a `shell` step needs `mcp.shellExecute`,
+`clipboard get` and `clipboard capture` need `ClipboardRead`, `clipboard set` and
+`screenshot ... clipboard` need `ClipboardWrite`, and `screenshot output <path>`
+needs `FileWrite` plus a path under `mcp.paths.imageWrite`. A denied step fails
+the run before the effect happens.
 
 ## Tool Catalog
 
@@ -293,6 +302,13 @@ For effectful work:
 5. Use `automation.stop` only to request cancellation; it is safe to repeat.
 
 CrossMacro application failures are structured results. Inspect the returned `outcome.success`, `outcome.exitCode`, `outcome.message`, warnings, and errors. Effectful failures can also set the MCP call result's `isError` flag. Do not assume that a successful JSON-RPC exchange means that the requested desktop action completed.
+
+If a script step is denied during `play` or `run`, `automation.get` reports
+`operation.state: "failed"`. Check `operation.outcome.errors[0].code` for
+`capability_denied` (a required capability is disabled) or `path_not_allowed`
+(the screenshot destination is not allowed). `schedule.run` and `shortcut.run`
+report the same codes directly in `outcome.errors[0].code`, including through
+`command.execute`. The denial does not include the script, path, or exception text.
 
 ## Limits And Data Handling
 

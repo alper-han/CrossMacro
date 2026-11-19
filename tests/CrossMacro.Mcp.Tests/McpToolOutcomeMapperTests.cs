@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using CrossMacro.Core.Services.Scripting;
 using CrossMacro.Mcp.Serialization;
 
 namespace CrossMacro.Mcp.Tests;
@@ -116,6 +117,21 @@ public sealed class McpToolOutcomeMapperTests
         Assert.Equal((int)ExecutionOutcomeCode.Cancelled, outcome.ExitCode);
         Assert.Equal("cancelled", Assert.Single(outcome.Errors).Code);
         Assert.DoesNotContain("secret", outcome.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ScriptEffectDenialReason.CapabilityDenied, "capability_denied")]
+    [InlineData(ScriptEffectDenialReason.PathNotAllowed, "path_not_allowed")]
+    public void FromException_ScriptDenialUsesOnlyTheTypedReason(ScriptEffectDenialReason reason, string code)
+    {
+        var exception = new ScriptEffectDeniedException("secret backend detail") { Reason = reason };
+
+        var outcome = McpToolOutcomeMapper.FromException(exception);
+
+        Assert.False(outcome.Success);
+        Assert.Equal((int)ExecutionOutcomeCode.EnvironmentError, outcome.ExitCode);
+        Assert.Equal(code, Assert.Single(outcome.Errors).Code);
+        Assert.DoesNotContain("secret", JsonSerializer.Serialize(outcome, McpJsonContext.Default.McpToolOutcome), StringComparison.Ordinal);
     }
 
     [Fact]

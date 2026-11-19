@@ -4,7 +4,8 @@ namespace CrossMacro.Infrastructure.Services.Playback;
 internal sealed class RunScriptShellExecutor(
     IShellCommandRunner? shellCommandRunner,
     IPlaybackTimingService timingService,
-    IPlaybackPauseToken pauseToken)
+    IPlaybackPauseToken pauseToken,
+    IScriptEffectPolicy? effectPolicy = null)
 {
     internal const int OutputLimitChars = 65_536;
     private const int MaxDiagnosticLength = 4000;
@@ -12,6 +13,7 @@ internal sealed class RunScriptShellExecutor(
     private readonly IShellCommandRunner? _shellCommandRunner = shellCommandRunner;
     private readonly IPlaybackTimingService _timingService = timingService ?? throw new ArgumentNullException(nameof(timingService));
     private readonly IPlaybackPauseToken _pauseToken = pauseToken ?? throw new ArgumentNullException(nameof(pauseToken));
+    private readonly IScriptEffectPolicy? _effectPolicy = effectPolicy;
 
     public async Task ExecuteStepAsync(string step, int stepNumber, IDictionary<string, string> variables, CancellationToken cancellationToken)
     {
@@ -24,6 +26,8 @@ internal sealed class RunScriptShellExecutor(
         {
             throw new InvalidOperationException($"Step {stepNumber.ToString(CultureInfo.InvariantCulture)}: {error}");
         }
+
+        _effectPolicy?.DemandShell();
 
         var resolvedCommand = ResolveRequiredText(options.Command, variables, stepNumber, "Shell command");
         var resolvedInput = options.StandardInput is null

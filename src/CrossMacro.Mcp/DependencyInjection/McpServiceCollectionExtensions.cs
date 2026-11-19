@@ -25,6 +25,8 @@ public static class McpServiceCollectionExtensions
         _ = services.AddSingleton<IMcpPathPolicy, McpPathPolicy>();
         _ = services.AddSingleton<McpPathAuthorizer>();
         _ = services.AddSingleton<McpToolAuthorization>();
+        _ = services.AddSingleton<McpScriptEffectPolicy>();
+        _ = services.AddSingleton<CrossMacro.Core.Services.Scripting.IScriptEffectPolicy>(sp => sp.GetRequiredService<McpScriptEffectPolicy>());
         _ = services.AddSingleton<McpRuntimeTools>();
         _ = services.AddSingleton<McpSettingsTools>();
         _ = services.AddSingleton<McpProfileTools>();

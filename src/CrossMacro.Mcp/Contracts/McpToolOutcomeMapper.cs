@@ -1,4 +1,5 @@
 using CrossMacro.Commands.ScreenReading;
+using CrossMacro.Core.Services.Scripting;
 using CrossMacro.Platform.Abstractions.ScreenCapture;
 using CrossMacro.Platform.Abstractions.ScreenReading;
 
@@ -72,9 +73,13 @@ public static class McpToolOutcomeMapper
     public static McpToolOutcome FromException(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return exception is OperationCanceledException
-            ? Cancelled("The CrossMacro command was cancelled.")
-            : RuntimeError("The CrossMacro command could not be completed.");
+        return exception switch
+        {
+            OperationCanceledException => Cancelled("The CrossMacro command was cancelled."),
+            ScriptEffectDeniedException { Reason: ScriptEffectDenialReason.PathNotAllowed } => PathNotAllowed(),
+            ScriptEffectDeniedException => Denied("The script step requires a capability that is not enabled for this MCP session."),
+            _ => RuntimeError("The CrossMacro command could not be completed."),
+        };
     }
 
     public static McpToolOutcome FromScreenReadError(ScreenReadErrorKind? errorKind, string message) =>

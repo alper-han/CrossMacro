@@ -56,6 +56,10 @@ public sealed class McpToolAuthorization(
         {
             return deniedResult(denial);
         }
+        catch (ScriptEffectDeniedException exception)
+        {
+            return deniedResult(McpToolOutcomeMapper.FromException(exception));
+        }
     }
 
     public McpToolOutcome? Require(McpCapability capability) =>

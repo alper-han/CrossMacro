@@ -4,9 +4,10 @@ namespace CrossMacro.Infrastructure.Services.Playback;
 /// <summary>
 /// Executes "clipboard get/set" script steps at runtime using the platform's IClipboardService.
 /// </summary>
-internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardService)
+internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardService, IScriptEffectPolicy? effectPolicy = null)
 {
     private readonly IClipboardService? _clipboardService = clipboardService;
+    private readonly IScriptEffectPolicy? _effectPolicy = effectPolicy;
 
     private const string SetSubcommandToken = "set";
 
@@ -27,9 +28,11 @@ internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardSer
         _ => ClipboardScriptOperation.Unknown,
     };
 
+    /// <summary>Called before the copy shortcut of a capture step is sent, so an unusable or denied read never presses keys.</summary>
     public void EnsureSupported(int stepNumber)
     {
         _ = GetSupportedClipboardService(stepNumber);
+        _effectPolicy?.DemandClipboardRead();
     }
 
     public async Task ExecuteStepAsync(string step, int stepNumber, IDictionary<string, string> variables, CancellationToken cancellationToken)
@@ -51,6 +54,7 @@ internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardSer
                 throw new InvalidOperationException($"Step {stepNumber.ToString(CultureInfo.InvariantCulture)}: Syntax: {GetSyntax}");
             }
 
+            _effectPolicy?.DemandClipboardRead();
             var varName = RunScriptRuntimeText.NormalizeAndValidateVariableName(parts[2]);
             var clipboardText = await clipboard.GetTextAsync(cancellationToken).ConfigureAwait(false);
             variables[varName] = clipboardText ?? string.Empty;
@@ -64,6 +68,7 @@ internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardSer
                 throw new InvalidOperationException($"Step {stepNumber.ToString(CultureInfo.InvariantCulture)}: Syntax: {CaptureSyntax}");
             }
 
+            _effectPolicy?.DemandClipboardRead();
             var clipboardText = await clipboard.GetTextAsync(cancellationToken).ConfigureAwait(false);
             variables[varName] = clipboardText ?? string.Empty;
             return;
@@ -77,6 +82,7 @@ internal sealed class RunScriptClipboardExecutor(IClipboardService? clipboardSer
         var rawText = ExtractSetPayload(trimmedStep, stepNumber);
         var resolvedText = RunScriptRuntimeText.ResolveVariables(rawText, variables, $"Step {stepNumber.ToString(CultureInfo.InvariantCulture)}: ");
         var text = ScriptQuoting.StripQuotes(resolvedText);
+        _effectPolicy?.DemandClipboardWrite();
 
         try
         {

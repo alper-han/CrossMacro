@@ -8,6 +8,7 @@ public sealed partial class ShortcutService
         bool startReservation = false,
         string? macroFilePath = null,
         bool forceSingleShot = false,
+        bool propagateDenial = false,
         CancellationToken cancellationToken = default)
     {
         IMacroPlayer? player = null;
@@ -70,6 +71,17 @@ public sealed partial class ShortcutService
         {
             // Playback was stopped/cancelled - this is expected for toggle stop
             ReportOutcome(task, "Stopped", success: true, "Stopped by user");
+            return false;
+        }
+        catch (ScriptEffectDeniedException)
+        {
+            const string message = "Script step denied by policy.";
+            ReportOutcome(task, $"Error: {message}", success: false, message, updateTriggeredTime: true);
+            if (propagateDenial)
+            {
+                throw;
+            }
+
             return false;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

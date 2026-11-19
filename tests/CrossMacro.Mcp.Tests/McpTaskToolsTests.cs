@@ -97,6 +97,7 @@ public sealed class McpTaskToolsTests
     {
         var settings = new AppSettings();
         settings.McpSecurity.AllowMacroRead = false;
+        settings.McpSecurity.AllowTaskManage = true;
         var schedule = new TestScheduleCommands
         {
             ListResult = new TaskCommandResult<ScheduledTask>(

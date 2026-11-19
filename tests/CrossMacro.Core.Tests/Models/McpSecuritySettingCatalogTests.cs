@@ -44,7 +44,7 @@ public sealed class McpSecuritySettingCatalogTests
     }
 
     [Fact]
-    public void Defaults_DenyOnlyFileWriteCommandShellAndSettingsWrite()
+    public void Defaults_DenyOnlyOptInCapabilities()
     {
         var settings = new McpSecuritySettings();
         McpSecuritySetting[] denied =
@@ -53,6 +53,8 @@ public sealed class McpSecuritySettingCatalogTests
             McpSecuritySetting.CommandExecute,
             McpSecuritySetting.ShellExecute,
             McpSecuritySetting.SettingsWrite,
+            McpSecuritySetting.TextExpansionWrite,
+            McpSecuritySetting.TaskManage,
         ];
 
         foreach (var setting in AllSettings)

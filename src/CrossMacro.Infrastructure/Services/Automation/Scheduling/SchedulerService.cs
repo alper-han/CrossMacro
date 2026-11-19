@@ -347,7 +347,14 @@ public sealed class SchedulerService : ISchedulerService, IScheduledTaskOperatio
 
         foreach (var task in tasksToRun)
         {
-            await _executor.ExecuteAsync(task, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await _executor.ExecuteAsync(task, cancellationToken).ConfigureAwait(false);
+            }
+            catch (ScriptEffectDeniedException)
+            {
+                // Reported on the task by the executor; only a manual run surfaces the denial to its caller.
+            }
         }
     }
 

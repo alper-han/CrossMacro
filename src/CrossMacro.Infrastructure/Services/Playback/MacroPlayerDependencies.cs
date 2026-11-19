@@ -19,7 +19,8 @@ public sealed class MacroPlayerDependencies(
     IShellCommandRunner? shellCommandRunner,
     IScreenshotCaptureService? screenshotCaptureService,
     IImageClickMovementResolver imageClickMovementResolver,
-    IImageAssetCodec imageAssetCodec)
+    IImageAssetCodec imageAssetCodec,
+    IScriptEffectPolicy? scriptEffectPolicy = null)
 {
     public IMousePositionProvider? PositionProvider { get; } = positionProvider;
     public IPlaybackTimingService TimingService { get; } = timingService ?? throw new ArgumentNullException(nameof(timingService));
@@ -35,4 +36,5 @@ public sealed class MacroPlayerDependencies(
     public IScreenshotCaptureService? ScreenshotCaptureService { get; } = screenshotCaptureService;
     public IImageClickMovementResolver ImageClickMovementResolver { get; } = imageClickMovementResolver ?? throw new ArgumentNullException(nameof(imageClickMovementResolver));
     public IImageAssetCodec ImageAssetCodec { get; } = imageAssetCodec ?? throw new ArgumentNullException(nameof(imageAssetCodec));
+    public IScriptEffectPolicy? ScriptEffectPolicy { get; } = scriptEffectPolicy;
 }

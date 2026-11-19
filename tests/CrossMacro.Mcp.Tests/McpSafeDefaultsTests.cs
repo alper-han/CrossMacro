@@ -19,8 +19,8 @@ public sealed class McpSafeDefaultsTests
         Assert.True(settings.AllowSettingsRead);
         Assert.True(settings.AllowProfileManage);
         Assert.True(settings.AllowTextExpansionRead);
-        Assert.True(settings.AllowTextExpansionWrite);
-        Assert.True(settings.AllowTaskManage);
+        Assert.False(settings.AllowTextExpansionWrite);
+        Assert.False(settings.AllowTaskManage);
         Assert.False(settings.AllowShellExecute);
         Assert.False(settings.AllowCommandExecute);
         Assert.False(settings.AllowFileWrite);
@@ -32,6 +32,8 @@ public sealed class McpSafeDefaultsTests
     [InlineData(McpCapability.CommandExecute)]
     [InlineData(McpCapability.FileWrite)]
     [InlineData(McpCapability.SettingsWrite)]
+    [InlineData(McpCapability.TextExpansionWrite)]
+    [InlineData(McpCapability.TaskManage)]
     public void DefaultPolicy_DeniesTheDangerousCapabilities(McpCapability capability)
     {
         var policy = new McpCapabilityPolicy(new TestSettingsService(new AppSettings()));
@@ -48,12 +50,16 @@ public sealed class McpSafeDefaultsTests
         settings.McpSecurity.AllowCommandExecute = true;
         settings.McpSecurity.AllowFileWrite = true;
         settings.McpSecurity.AllowSettingsWrite = true;
+        settings.McpSecurity.AllowTextExpansionWrite = true;
+        settings.McpSecurity.AllowTaskManage = true;
         var policy = new McpCapabilityPolicy(new TestSettingsService(settings));
 
         Assert.True(policy.IsAllowed(McpCapability.ShellExecute));
         Assert.True(policy.IsAllowed(McpCapability.CommandExecute));
         Assert.True(policy.IsAllowed(McpCapability.FileWrite));
         Assert.True(policy.IsAllowed(McpCapability.SettingsWrite));
+        Assert.True(policy.IsAllowed(McpCapability.TextExpansionWrite));
+        Assert.True(policy.IsAllowed(McpCapability.TaskManage));
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using CrossMacro.Core.Services.Scripting;
 
 namespace CrossMacro.Infrastructure.Tests.Services.Automation.Scheduling;
 
@@ -514,6 +515,45 @@ public sealed class SchedulerServiceTests : IDisposable
         _ = _service.IsRunning.Should().BeFalse();
         _ = allowExecutionToFinish.TrySetResult();
         await _service.Completion.WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task RunTaskAsync_WhenScriptStepIsDenied_SurfacesTheDenialToTheCaller()
+    {
+        var task = CreateRunNowTask(_clock);
+        _ = _executor.ExecuteAsync(task, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new ScriptEffectDeniedException { Reason = ScriptEffectDenialReason.PathNotAllowed }));
+
+        var denied = await Assert.ThrowsAsync<ScriptEffectDeniedException>(() => _service.RunTaskAsync(task.Id, TestContext.Current.CancellationToken));
+
+        _ = denied.Reason.Should().Be(ScriptEffectDenialReason.PathNotAllowed);
+    }
+
+    [Fact]
+    public async Task TimerLoop_WhenScriptStepIsDenied_StillRunsTheOtherDueTasks()
+    {
+        var attempts = 0;
+        var bothAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = _executor.ExecuteAsync(Arg.Any<ScheduledTask>(), Arg.Any<CancellationToken>())
+            .Returns(unusedCallInfo =>
+            {
+                if (Interlocked.Increment(ref attempts) is 2)
+                {
+                    _ = bothAttempted.TrySetResult();
+                    return Task.CompletedTask;
+                }
+
+                return Task.FromException(new ScriptEffectDeniedException());
+            });
+
+        _ = CreateRunNowTask(_clock);
+        _ = CreateRunNowTask(_clock);
+        _service.Start();
+        _clock.Advance(TimeSpan.FromSeconds(1));
+
+        await bothAttempted.Task.WaitAsync(TimeSpan.FromSeconds(3), TimeProvider.System, TestContext.Current.CancellationToken);
+        await _service.StopAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = Volatile.Read(ref attempts).Should().BeGreaterThanOrEqualTo(2);
     }
 
     private ScheduledTask CreateRunNowTask(TimeProvider clock)

@@ -203,6 +203,7 @@ public sealed class McpShortcutPressReleaseTests
             var settings = new AppSettings();
             settings.McpSecurity.AllowMacroRead = macroRead;
             settings.McpSecurity.AllowCommandExecute = true;
+            settings.McpSecurity.AllowTaskManage = true;
             settings.McpSecurity.Paths = settings.McpSecurity.Paths.WithRoots(McpPathSetting.MacroRead, [_root.Path]);
             var service = new TestSettingsService(settings);
             var taskAuthorization = new AutomationTaskAuthorization();

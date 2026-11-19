@@ -270,17 +270,17 @@ public sealed class SettingsCommandServiceTests
     public async Task McpManagementCapabilities_CanBeGetSetAndReset()
     {
         var initial = await _service.GetAsync("mcp.taskManage", CancellationToken.None);
-        var set = await _service.SetAsync("mcp.taskManage", "false", CancellationToken.None);
+        var set = await _service.SetAsync("mcp.taskManage", "true", CancellationToken.None);
         var disabled = await _service.GetAsync("mcp.taskManage", CancellationToken.None);
         var reset = await _service.ResetAsync("mcp.taskManage", CancellationToken.None);
         var restored = await _service.GetAsync("mcp.taskManage", CancellationToken.None);
 
         Assert.True(initial.Success);
-        Assert.True(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(initial.Data).Value));
+        Assert.False(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(initial.Data).Value));
         Assert.True(set.Success);
-        Assert.False(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(disabled.Data).Value));
+        Assert.True(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(disabled.Data).Value));
         Assert.True(reset.Success);
-        Assert.True(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(restored.Data).Value));
+        Assert.False(Assert.IsType<bool>(Assert.IsType<SettingsValueData>(restored.Data).Value));
         await _settingsService.Received(2).SaveAsync();
     }
 

@@ -434,11 +434,11 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
                 session = CreatePressReleaseSession(task, cancellationToken);
                 _ = session.Released.TrySetResult();
             }
-            await ExecutePressReleaseSessionAsync(session, accepted: true).ConfigureAwait(false);
+            await ExecutePressReleaseSessionAsync(session, accepted: true, propagateDenial: true).ConfigureAwait(false);
         }
         else
         {
-            _ = await ExecuteTaskAsync(task, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _ = await ExecuteTaskAsync(task, propagateDenial: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 

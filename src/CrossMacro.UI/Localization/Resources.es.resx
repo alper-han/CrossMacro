@@ -1956,6 +1956,9 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>La configuración rápida solicita autorización al host para conceder acceso directo temporal a /dev/uinput y /dev/input/event* para su usuario actual. Reconectar dispositivos o reiniciar puede requerir ejecutarla de nuevo.</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>La configuración rápida concede a su cuenta de usuario, y a todos los programas que ejecuta, acceso de lectura a todos los dispositivos de entrada (incluidos los teclados) y acceso de escritura a /dev/uinput, hasta que se reinicie el equipo o se vuelva a conectar el dispositivo. En equipos compartidos o multiusuario, es preferible usar un paquete nativo que utilice el demonio de entrada.</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>¿Ejecutar la configuración rápida ahora?</value>
   </data>

@@ -71,7 +71,7 @@ internal static class LinuxQuickSetupScriptBuilder
         if (options.RequireInputEvents)
         {
             _ = script.Append("if [ \"$event_ok\" -ne 1 ]; then ");
-            _ = script.Append("echo 'No /dev/input/event* devices were found for session ACL setup.' >&2; ");
+            _ = script.Append("echo 'No /dev/input/event* devices were found for ACL setup.' >&2; ");
             _ = script.Append("exit 25; ");
             _ = script.Append("fi; ");
         }
@@ -80,9 +80,9 @@ internal static class LinuxQuickSetupScriptBuilder
     private static void AppendFinalGuard(StringBuilder script)
     {
         _ = script.Append("if [ \"$uinput_count\" -eq 0 ] && [ \"$event_count\" -eq 0 ]; then ");
-        _ = script.Append("echo 'Quick setup could not find /dev/uinput or /dev/input/event* on host for session ACL setup.' >&2; ");
+        _ = script.Append("echo 'Quick setup could not find /dev/uinput or /dev/input/event* on host for ACL setup.' >&2; ");
         _ = script.Append("exit 26; ");
         _ = script.Append("fi; ");
-        _ = script.Append("printf '%s\\n' \"Applied session ACLs for ${TARGET_IDENTITY}: uinput=${uinput_count}, input-events=${event_count}.\"; ");
+        _ = script.Append("printf '%s\\n' \"Applied ACLs for ${TARGET_IDENTITY}: uinput=${uinput_count}, input-events=${event_count}. All programs running as this user can read the input devices and write to uinput until reboot or until the device is reconnected.\"; ");
     }
 }

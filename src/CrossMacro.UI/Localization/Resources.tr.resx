@@ -2008,6 +2008,9 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>Hızlı Kurulum, geçerli kullanıcınız için /dev/uinput ve /dev/input/event* aygıtlarına geçici doğrudan erişim vermek üzere ana makineden yetkilendirme ister. Aygıtların yeniden bağlanması veya yeniden başlatma, kurulumun tekrar çalıştırılmasını gerektirebilir.</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>Hızlı Kurulum, kullanıcı hesabınıza ve bu hesapla çalışan tüm programlara tüm giriş aygıtlarını (klavyeler dahil) okuma ve /dev/uinput aygıtına yazma erişimi verir; bu erişim yeniden başlatmaya veya aygıt yeniden bağlanana kadar sürer. Paylaşımlı veya çok kullanıcılı makinelerde giriş arka plan hizmetini kullanan yerel bir paketi tercih edin.</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>Hızlı Kurulum şimdi çalıştırılsın mı?</value>
   </data>

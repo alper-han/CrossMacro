@@ -1956,6 +1956,9 @@
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>クイックセットアップは、現在のユーザーに対して /dev/uinput と /dev/input/event* への一時的な直接アクセスを許可するよう、ホストに認可を要求します。デバイスの再接続や再起動の後は、再度実行が必要になる場合があります。</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>クイックセットアップは、お使いのユーザーアカウントとそのアカウントで実行されるすべてのプログラムに、すべての入力デバイス（キーボードを含む）への読み取りアクセスと /dev/uinput への書き込みアクセスを、再起動またはデバイスの再接続まで付与します。共有マシンやマルチユーザー環境では、入力デーモンを使用するネイティブパッケージの利用をお勧めします。</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>今すぐクイックセットアップを実行しますか?</value>
   </data>

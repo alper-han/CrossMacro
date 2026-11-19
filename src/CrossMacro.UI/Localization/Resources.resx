@@ -1975,6 +1975,9 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>Quick Setup requests host authorization to grant temporary direct access to /dev/uinput and /dev/input/event* for your current user. Device reconnection or reboot may require running it again.</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>Quick Setup gives your user account, and every program it runs, read access to all input devices (including keyboards) and write access to /dev/uinput, until reboot or until the device is reconnected. On shared or multi-user machines, prefer a native package that uses the input daemon.</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>Run Quick Setup now?</value>
   </data>

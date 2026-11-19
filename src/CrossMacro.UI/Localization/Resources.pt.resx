@@ -1956,6 +1956,9 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>A Configuração Rápida solicita autorização ao host para conceder acesso direto temporário a /dev/uinput e /dev/input/event* ao seu usuário atual. Reconectar dispositivos ou reiniciar pode exigir executá-la novamente.</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>A Configuração Rápida concede à sua conta de usuário, e a todos os programas que ela executa, acesso de leitura a todos os dispositivos de entrada (incluindo teclados) e acesso de escrita a /dev/uinput, até a reinicialização ou até o dispositivo ser reconectado. Em máquinas compartilhadas ou multiusuário, prefira um pacote nativo que use o daemon de entrada.</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>Executar a Configuração Rápida agora?</value>
   </data>

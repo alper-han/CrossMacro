@@ -1956,6 +1956,9 @@
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>يطلب الإعداد السريع تفويضًا من المضيف لمنح وصول مباشر مؤقت إلى /dev/uinput و /dev/input/event* للمستخدم الحالي. قد يتطلب فصل الأجهزة وإعادة توصيلها أو إعادة التشغيل تشغيله مرة أخرى.</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>يمنح الإعداد السريع حساب المستخدم الخاص بك وجميع البرامج التي يشغّلها صلاحية قراءة جميع أجهزة الإدخال (بما في ذلك لوحات المفاتيح) وصلاحية الكتابة إلى /dev/uinput، وذلك حتى إعادة التشغيل أو إعادة توصيل الجهاز. على الأجهزة المشتركة أو متعددة المستخدمين، يُفضَّل استخدام حزمة أصلية تعتمد على خدمة الإدخال في الخلفية.</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>هل تريد تشغيل الإعداد السريع الآن؟</value>
   </data>

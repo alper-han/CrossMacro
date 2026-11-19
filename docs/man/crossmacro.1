@@ -126,7 +126,9 @@ Flatpak and AppImage do not select or probe the host daemon. On Wayland they use
 direct device mode: playback needs writable \fI/dev/uinput\fR or \fI/dev/input/uinput\fR,
 while recording and hotkeys additionally need readable \fI/dev/input/event*\fR devices.
 Direct device readiness does not fix daemon socket permission failures.
-The required direct device permissions can be granted by Quick Setup.
+The required direct device permissions can be granted by Quick Setup. This grants the whole user account,
+not only CrossMacro, read access to all input devices and write access to \fI/dev/uinput\fR until reboot or until
+a device is reconnected; on shared or multi-user machines prefer a daemon-backed native package.
 Arch and CachyOS package hooks provision the \fBcrossmacro\fR sysusers entry before service
 start or restart, and print manual remediation when they cannot confirm adding the
 installing user to the \fBcrossmacro\fR group automatically.
@@ -232,12 +234,14 @@ socket status, required group, current process groups, session membership, and r
 Direct input readiness can pass while daemon IPC still warns or fails.
 .TP
 .B setup
-Grant temporary direct input access for the current Flatpak or AppImage Wayland session without
+Grant direct input access to the current user account for Flatpak or AppImage on Wayland without
 starting the GUI. Flatpak uses \fBflatpak-spawn\fR and the host's usable setuid \fBpkexec\fR
 or \fBrun0\fR fallback; AppImage uses the same authorization selection directly. The alias
 \fBquick-setup\fR is accepted. GUI-launched setup requires a host graphical polkit authentication
 agent; terminal \fBpkexec\fR setup can use its textual authentication prompt. Returns environment
 error code 5 when the current session is not applicable.
+The grant applies to the whole user account (every program it runs, not only CrossMacro), is not reverted
+when CrossMacro exits, and lasts until reboot or until a device is reconnected.
 .TP
 .B settings get|set|list-keys|reset
 Read, update, list, or reset scriptable settings keys.

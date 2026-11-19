@@ -1956,6 +1956,9 @@
   <data name="QuickSetup_DirectInputDetail" xml:space="preserve">
     <value>快速设置会向主机请求授权，为当前用户临时授予对 /dev/uinput 和 /dev/input/event* 的直接访问权限。重新连接设备或重启后可能需要再次运行。</value>
   </data>
+  <data name="QuickSetup_AccessScope" xml:space="preserve">
+    <value>快速设置会授予你的用户账户及其运行的所有程序对所有输入设备（包括键盘）的读取权限，以及对 /dev/uinput 的写入权限，直至重启或设备重新连接。在共享或多用户的计算机上，建议改用带有输入守护进程的原生软件包。</value>
+  </data>
   <data name="QuickSetup_RunPrompt" xml:space="preserve">
     <value>现在运行快速设置吗？</value>
   </data>

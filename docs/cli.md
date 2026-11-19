@@ -89,8 +89,8 @@ For MCP-capable hosts, `crossmacro mcp` starts the local stdio server. See the
 
 ## Temporary Wayland input setup
 
-Flatpak and AppImage use direct device access on Wayland. Grant the current
-session temporary access to `/dev/uinput` and
+Flatpak and AppImage use direct device access on Wayland. Grant your user
+account access to `/dev/uinput` and
 `/dev/input/event*` without opening the GUI:
 
 ```bash
@@ -107,8 +107,12 @@ setuid `pkexec` and otherwise `run0`. AppImage uses the same `pkexec`/`run0`
 selection directly. A GUI-launched setup requires a host graphical polkit agent;
 Flatpak permissions do not provide one. When `pkexec` is selected, a setup run
 from a terminal can use its textual authentication prompt. It never falls back to
-an unvalidated `sudo` shell command. Use `--json` for scripts. The setup is
-temporary and may need to be repeated after reboot or device re-enumeration.
+an unvalidated `sudo` shell command. Use `--json` for scripts. The setup grants
+your whole user account, not only CrossMacro, read access to all input devices
+(including keyboards) and write access to `/dev/uinput`. CrossMacro does not
+revert it on exit; it lasts until reboot or until a device is reconnected, and
+may then need to be repeated. On shared or multi-user machines, prefer a
+daemon-backed native package.
 
 `quick-setup` is accepted as an alias. On daemon-backed packages or sessions
 where this setup is not applicable, the command returns environment error code

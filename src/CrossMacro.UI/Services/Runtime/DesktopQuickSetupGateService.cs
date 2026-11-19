@@ -42,6 +42,7 @@ internal sealed class DesktopQuickSetupGateService(
                         Localize("QuickSetup_FlatpakIntro"),
                         Localize("QuickSetup_RunPrompt"),
                         Localize("QuickSetup_FlatpakDetail"),
+                        Localize("QuickSetup_AccessScope"),
                         string.Format(_localizationService.CurrentCulture, Localize("QuickSetup_ReasonDetails"), unsupportedSessionReason)),
                     flatpak.RunAsync, allowWithoutAutomation: false, startDesktopRuntimeAsync, cancellationToken).ConfigureAwait(false);
             }
@@ -66,6 +67,7 @@ internal sealed class DesktopQuickSetupGateService(
                     Localize("QuickSetup_AppImageIntro"),
                     Localize("QuickSetup_RunPrompt"),
                     Localize("QuickSetup_AppImageDetail"),
+                    Localize("QuickSetup_AccessScope"),
                     Localize("QuickSetup_AppImageTemporary")),
                 appImage.RunAsync, allowWithoutAutomation: true, startDesktopRuntimeAsync, cancellationToken).ConfigureAwait(false);
             return true;
@@ -79,7 +81,8 @@ internal sealed class DesktopQuickSetupGateService(
                 Paragraphs(
                     Localize("QuickSetup_DirectInputIntro"),
                     Localize("QuickSetup_RunPrompt"),
-                    Localize("QuickSetup_DirectInputDetail")),
+                    Localize("QuickSetup_DirectInputDetail"),
+                    Localize("QuickSetup_AccessScope")),
                 directInput.RunAsync, allowWithoutAutomation: true, startDesktopRuntimeAsync, cancellationToken).ConfigureAwait(false);
             return true;
         }

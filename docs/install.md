@@ -134,8 +134,11 @@ If Wayland device permissions are missing, use Quick Setup in the app or run:
 ./CrossMacro-*.AppImage setup
 ```
 
-Quick Setup permissions are temporary and may need to be applied again after
-reboot or device re-enumeration. See [AppImage setup](linux.md#appimage) for
+Quick Setup grants your whole user account, not only CrossMacro, read access to
+all input devices (including keyboards) and write access to uinput. It lasts
+until reboot or until a device is reconnected, and may then need to be applied
+again. On shared or multi-user machines, prefer a daemon-backed native package.
+See [AppImage setup](linux.md#appimage) for
 diagnostics and advanced configuration.
 
 ### NixOS

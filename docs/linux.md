@@ -207,11 +207,17 @@ requires both before treating a Wayland session as ready.
 
 If required permissions are missing, app startup shows **Wayland Setup Required**
 and can run Quick Setup automatically. Quick Setup uses `flatpak-spawn --host`
-with a usable setuid `pkexec`, or `run0` as a fallback, to apply session ACLs on
+with a usable setuid `pkexec`, or `run0` as a fallback, to apply ACLs for your user on
 the host:
 
 - `rw` access to `/dev/uinput` or `/dev/input/uinput`
 - `r` access to `/dev/input/event*`
+
+These ACLs apply to your whole user account, not only CrossMacro: every program
+you run can read all input devices, including keyboards, and write to uinput.
+CrossMacro does not remove them when it exits. They last until reboot or until
+the device is reconnected (a re-created device node starts without them). On
+shared or multi-user machines, prefer a daemon-backed native package.
 
 Both host commands authorize through polkit. A Flatpak permission does not install
 or provide a host polkit authentication agent. The desktop session must have a
@@ -314,13 +320,16 @@ AppImage does not install the packaged daemon-backed service. On X11, CrossMacro
 uses native X11 backends when available. On Wayland, AppImage relies on direct
 device fallback and may show **Linux Input Setup Required** with Quick Setup.
 Quick Setup uses a usable setuid `pkexec`, or `run0` as a fallback, to grant
-temporary direct device access for the current user session:
+direct device access to your user account:
 
 - `rw` access to `/dev/uinput` or `/dev/input/uinput`
 - `r` access to `/dev/input/event*`
 
-These temporary ACLs may need to be applied again after reboot or device
-re-enumeration.
+These ACLs apply to your whole user account, not only CrossMacro: every program
+you run can read all input devices, including keyboards, and write to uinput.
+CrossMacro does not remove them when it exits. They last until reboot or until
+the device is reconnected, and may then need to be applied again. On shared or
+multi-user machines, prefer a daemon-backed native package.
 
 Request setup without starting the GUI:
 

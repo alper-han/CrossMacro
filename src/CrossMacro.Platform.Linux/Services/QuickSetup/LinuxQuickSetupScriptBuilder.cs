@@ -83,6 +83,6 @@ internal static class LinuxQuickSetupScriptBuilder
         _ = script.Append("echo 'Quick setup could not find /dev/uinput or /dev/input/event* on host for ACL setup.' >&2; ");
         _ = script.Append("exit 26; ");
         _ = script.Append("fi; ");
-        _ = script.Append("printf '%s\\n' \"Applied ACLs for ${TARGET_IDENTITY}: uinput=${uinput_count}, input-events=${event_count}. All programs running as this user can read the input devices and write to uinput until reboot or until the device is reconnected.\"; ");
+        _ = script.Append("printf '%s\\n' \"Applied ACLs for ${TARGET_IDENTITY}: uinput=${uinput_count}, input-events=${event_count}. All programs running as this user can read the input devices and write to uinput until reboot; a reconnected device comes back without access. On shared or multi-user machines, prefer a daemon-backed native package.\"; ");
     }
 }

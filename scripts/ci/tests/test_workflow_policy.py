@@ -115,6 +115,29 @@ class QualityGateTests(unittest.TestCase):
 
 
 class ReleaseGateTests(unittest.TestCase):
+    def test_only_new_release_assets_require_matching_dispatch_commit(self):
+        other = "b" * 40
+        for publish, existing, dispatch, allowed in [
+            ("true", "false", other, False),
+            ("true", "false", SHA, True),
+            ("false", "false", other, True),
+            ("false", "true", other, True),
+            ("true", "true", other, True),
+        ]:
+            with self.subTest(publish=publish, existing=existing, dispatch=dispatch), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "output"
+                env = dict(os.environ, GITHUB_SHA=dispatch, SOURCE_SHA=SHA, GITHUB_OUTPUT=str(output),
+                           PUBLISH_RELEASE=publish, PUBLISH_EXISTING_RELEASE=existing)
+                result = subprocess.run([sys.executable, str(SCRIPTS / "workflow_policy.py"), "release-source"],
+                                        env=env, capture_output=True, text=True, timeout=10)
+                if allowed:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(output.read_text().strip(), f"source_tag_sha={SHA}")
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("dispatch commit", result.stderr)
+                    self.assertFalse(output.exists())
+
     def test_success_is_exact_source_and_latest_run(self):
         self.assertEqual(policy.latest_trusted_run([run(2), run(1)], SHA, REPOSITORY)["id"], 2)
         policy.verify_ci_jobs(jobs(), SHA)

@@ -75,6 +75,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup .NET
         id: dotnet
@@ -168,6 +169,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup .NET
         id: dotnet
@@ -246,6 +248,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_sha }}
+          persist-credentials: false
 
       - name: Download x64 MSIX
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333

@@ -9,7 +9,7 @@ on:
         required: true
         type: string
       publish_release:
-        description: "Create or update the GitHub Release and allow external publishing"
+        description: "Create or update the GitHub Release and allow external publishing (dispatch from the source tag's commit)"
         type: boolean
         required: false
         default: false
@@ -90,6 +90,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Preserve release policy
         run: cp scripts/ci/workflow_policy.py "$RUNNER_TEMP/release-policy.py"
       - name: Checkout code
@@ -97,6 +98,19 @@ jobs:
         with:
           ref: ${{ github.event.inputs.source_tag }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve source tag commit and check attestation source
+        id: tag_sha
+        env:
+          INPUT_SOURCE_TAG: ${{ github.event.inputs.source_tag }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          PUBLISH_EXISTING_RELEASE: ${{ inputs.publish_existing_release }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse --verify "refs/tags/${INPUT_SOURCE_TAG}^{commit}")"
+          test "$(git rev-parse HEAD)" = "$SHA"
+          SOURCE_SHA="$SHA" python3 "$RUNNER_TEMP/release-policy.py" release-source
 
       - name: Setup .NET for file-based CI contracts
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
@@ -113,16 +127,6 @@ jobs:
             --mode release \
             --source-tag "$INPUT_SOURCE_TAG" \
             --enforce-version-file-match
-
-      - name: Resolve source tag commit SHA
-        id: tag_sha
-        env:
-          INPUT_SOURCE_TAG: ${{ github.event.inputs.source_tag }}
-        run: |
-          set -euo pipefail
-          SHA="$(git rev-parse --verify "refs/tags/${INPUT_SOURCE_TAG}^{commit}")"
-          test "$(git rev-parse HEAD)" = "$SHA"
-          echo "source_tag_sha=${SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Require successful CI for exact release source
         if: github.event.inputs.publish_existing_release != 'true'
@@ -264,12 +268,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.build-core.outputs.source_tag_sha }}
+          persist-credentials: false
 
       - name: Checkout current artifact verifier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           path: .ci-policy
+          persist-credentials: false
 
       - name: Setup .NET for file-based CI contracts
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
@@ -400,6 +406,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     concurrency:
       group: publish-github-crossmacro
       cancel-in-progress: false
@@ -408,6 +416,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Verify tag still identifies validated source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -450,6 +459,13 @@ jobs:
           name: release-candidate-assets
           path: release-staging/
 
+      - name: Attest release asset provenance
+        # Pinned from actions/attest-build-provenance@v4.2.2 on 2026-11-19.
+        # Users verify downloads with: gh attestation verify <file> --repo alper-han/CrossMacro
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-staging/*
+
       - name: Upload to Release
         # Pinned from softprops/action-gh-release@v3.0.3 on 2026-09-08.
         # Update by checking the current v3 tag, reviewing upstream changes, then replacing this SHA.
@@ -481,6 +497,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.build-core.outputs.source_tag_sha }}
+          persist-credentials: false
 
       - name: Setup .NET for file-based CI contracts
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
@@ -492,6 +509,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .ci-policy
+          persist-credentials: false
       - name: Verify actual release state
         id: release_state
         env:
@@ -569,12 +587,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.build-core.outputs.source_tag_sha }}
+          persist-credentials: false
 
       - name: Checkout current publication policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           path: .ci-policy
+          persist-credentials: false
 
       - name: Setup SSH for AUR
         env:
@@ -778,6 +798,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Submit COPR source build
         env:
@@ -852,6 +873,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Verify stable release is current before publication
         env:
           GH_TOKEN: ${{ github.token }}

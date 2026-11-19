@@ -257,6 +257,12 @@ Packaging-related areas include:
 - `scripts/ci/`
 - `.github/workflows/`
 
+When **Build and Release** creates or updates release assets
+(`publish_release=true`), dispatch it from the source tag or a branch at the same
+commit. The build provenance attestation names the dispatched commit, so the
+workflow refuses any other. Build-only runs and `publish_existing_release`
+retries are exempt.
+
 ### Fedora COPR publication
 
 Stable publication uses `alperhan/crossmacro`: select a `source_tag` containing

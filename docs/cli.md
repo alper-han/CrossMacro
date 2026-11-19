@@ -110,9 +110,9 @@ from a terminal can use its textual authentication prompt. It never falls back t
 an unvalidated `sudo` shell command. Use `--json` for scripts. The setup grants
 your whole user account, not only CrossMacro, read access to all input devices
 (including keyboards) and write access to `/dev/uinput`. CrossMacro does not
-revert it on exit; it lasts until reboot or until a device is reconnected, and
-may then need to be repeated. On shared or multi-user machines, prefer a
-daemon-backed native package.
+revert it on exit; it lasts until reboot, but a device that is reconnected comes
+back without it, so setup may then need to be repeated. On shared or multi-user
+machines, prefer a daemon-backed native package.
 
 `quick-setup` is accepted as an alias. On daemon-backed packages or sessions
 where this setup is not applicable, the command returns environment error code

@@ -136,8 +136,9 @@ If Wayland device permissions are missing, use Quick Setup in the app or run:
 
 Quick Setup grants your whole user account, not only CrossMacro, read access to
 all input devices (including keyboards) and write access to uinput. It lasts
-until reboot or until a device is reconnected, and may then need to be applied
-again. On shared or multi-user machines, prefer a daemon-backed native package.
+until reboot, but a device that is reconnected comes back without it, so it may
+then need to be applied again. On shared or multi-user machines, prefer a
+daemon-backed native package.
 See [AppImage setup](linux.md#appimage) for
 diagnostics and advanced configuration.
 
@@ -232,6 +233,10 @@ sha256sum --ignore-missing -c SHA256SUMS
 This checks the release files present in the current directory and ignores
 entries for files you did not download. Check the output for your downloaded
 files; their checksums must match before you use them.
+
+Releases published from this repository's workflow also carry GitHub build
+provenance attestations. With the [GitHub CLI](https://cli.github.com/), verify a
+downloaded file with `gh attestation verify <file> --repo alper-han/CrossMacro`.
 
 ## Permissions And Desktop Readiness
 

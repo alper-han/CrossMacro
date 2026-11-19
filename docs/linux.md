@@ -94,6 +94,14 @@ Package scripts try to add the installing identity to `crossmacro` when they can
 resolve it through NSS. If package output says auto-add could not be confirmed,
 run the command above manually.
 
+The daemon has no network access (see [Daemon Privileges](#daemon-privileges)),
+so it resolves accounts only through NSS services reachable over a local socket,
+such as SSSD, nslcd (nss-pam-ldapd) or winbind. An NSS module that queries a
+directory server directly from the calling process cannot reach it from the
+daemon; the daemon then cannot confirm the group membership and the audit log
+records `NOT_IN_GROUP`. Check that `getent passwd directory-user` resolves
+through one of those local services.
+
 Daemon packages also install the daemon user, udev rules, polkit files, and
 uinput setup where supported by the package scripts.
 
@@ -162,7 +170,8 @@ the `uinput` group to create its virtual device. The `.deb`, `.rpm`, AUR and
 NixOS module configurations all grant this same single capability.
 
 The daemon clears the ambient capability set at startup, so `pkcheck` and any
-other child process it starts do not inherit `CAP_DAC_READ_SEARCH`. The unit
+other child process it starts do not inherit `CAP_DAC_READ_SEARCH`. If the kernel
+refuses to clear it, the daemon logs a warning and keeps running. The unit
 also restricts the daemon to Unix sockets (`RestrictAddressFamilies=AF_UNIX`,
 `IPAddressDeny=any`), a native-ABI `@system-service` syscall allow list and
 `UMask=0077`. Authorization is limited to one at a time per client UID: an
@@ -176,13 +185,22 @@ The daemon serves a client only while that client's login session is the
 **active session of its seat**, not just at connect time. When another user's
 session takes over the seat (fast user switching, a switch to another VT, the
 display manager's greeter), the daemon stops forwarding captured input to the
-client, rejects its simulation requests (the client sees a failed batch with a
-message), and releases any key the client left pressed. When your session
-becomes active again the same connection resumes by itself, with no reconnect
-and no prompt. A screen locker running inside your own session does not change
-session activity, so locking and returning never interrupts a running
-automation. A client that stays connected while another user types on the seat
-never receives that user's keystrokes.
+client and rejects its simulation requests (the client sees a failed batch with
+a message). It also releases any key or button the client left pressed, and
+reports every key or button the client saw pressed as released, so shortcuts
+and recordings are not left with a held key. An automation that was holding a
+key or button at the switch is not resumed without it: when it continues, it is
+refused and must be started again. When your session becomes active again the
+same connection resumes by itself, with no reconnect and no prompt. A screen
+locker running inside your own session does not change session activity, so
+locking and returning never interrupts a running automation.
+
+Each key or button press is checked with logind as it arrives, and the session
+is otherwise re-checked before every request and at least every 250 ms, so once
+logind has made another session active, that user's keystrokes are not
+forwarded. The daemon serves one client connection at a time: while CrossMacro
+keeps running in a background session, the foreground user's CrossMacro cannot
+connect until it exits.
 
 The daemon resolves the client's session through logind (`libsystemd`). A
 process started by your `systemd --user` manager, which launches most desktop
@@ -195,8 +213,9 @@ The polkit policy refuses `io.github.alper_han.crossmacro.input-capture` and
 `input-simulate` for remote (`allow_any`) and inactive sessions: an SSH login
 cannot authorize itself with a password to capture the physical console. On the
 active local session, members of the `crossmacro` group are authorized without
-a prompt by `50-crossmacro.rules`; anyone else on that session is asked for
-their own password.
+a prompt by `50-crossmacro.rules`. The daemon refuses users outside the
+`crossmacro` group before it asks polkit, so they cannot authorize with a
+password.
 
 ## Flatpak On Wayland
 
@@ -269,6 +288,8 @@ Screen-reading commands use native X11 capture on X11. Native Wayland builds
 prefer compositor-specific providers before Portal: KDE tries KWin ScreenShot2,
 then ext-image-copy and wlr-screencopy; other sessions try the GNOME extension,
 then ext-image-copy and wlr-screencopy. Portal is the fallback in both orders.
+The GNOME extension is only used while it answers CrossMacro; if it is missing,
+disabled or refuses the caller, the next provider is used.
 
 Flatpak Wayland intentionally uses **only** XDG Desktop Portal ScreenCast. It
 does not select KWin ScreenShot2, the GNOME extension, ext-image-copy capture, or
@@ -486,7 +507,9 @@ update and does not add a fixed delay to every move.
 On GNOME releases without the native cursor protocol, the bundled Shell
 Extension supplies absolute mouse position. It supports GNOME Shell 45 through
 51. CrossMacro reports extension status through its setup flow and diagnostics.
-Log out and back in after first-time setup if prompted.
+Log out and back in after first-time setup if prompted. When a CrossMacro update
+replaces the extension, GNOME keeps running the previous version until you log
+out and back in; CrossMacro shows a notice until then.
 
 ## Linux Window Control
 
@@ -501,6 +524,15 @@ back to another desktop; unsupported sessions return an environment error.
 | KDE Plasma | KDE desktop session with the KWin backend available, on X11 or Wayland |
 | GNOME | GNOME desktop session with the bundled extension/tracker backend available, on X11 or Wayland |
 | Other X11 desktops, COSMIC, Wayfire, and other desktops | No CrossMacro window-manager backend is currently registered |
+
+On GNOME the window commands use the extension's D-Bus service. Native builds,
+including the AppImage, add their own executable path to the extension's
+`allowed-clients` list before the first call; Flatpak builds are recognized by
+app id. The commands never install or enable the extension: if it is not
+installed, enabled or authorized, they report an environment error instead of
+an empty window list. Window steps inside a playing macro do not stop playback
+in that case: they log a warning and continue as if no window matched, which is
+how the KDE and Hyprland backends behave.
 
 Flatpak has no separate window-control policy in CrossMacro. A supported backend
 still needs access to its compositor socket or session D-Bus service from the

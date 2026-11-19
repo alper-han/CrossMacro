@@ -72,7 +72,7 @@ internal static class CliHelpCatalog
             "  Grants direct input access to your user account for Flatpak or AppImage on Wayland.\n" +
             "  The command uses the same host authorization flow as the GUI Quick Setup.\n" +
             "  The grant applies to your whole user account, not only CrossMacro: every program you run can read\n" +
-            "  all input devices and write to /dev/uinput until reboot or until a device is reconnected.\n" +
+            "  all input devices and write to /dev/uinput until reboot; a reconnected device comes back without it.\n" +
             "  On shared or multi-user machines, prefer a daemon-backed native package.\n\n" +
             "Examples:\n" +
             "  crossmacro setup\n" +

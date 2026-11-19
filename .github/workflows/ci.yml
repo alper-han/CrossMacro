@@ -30,6 +30,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Select validation scope
         id: changes
         run: python3 scripts/ci/workflow_policy.py select
@@ -135,6 +136,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Require full desktop validation
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
@@ -152,6 +154,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Require all selected checks
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}

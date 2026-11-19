@@ -218,8 +218,8 @@ def output(values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["select", "results", "release-state", "verify-source-ci", "verify-dev-ci",
-                                            "verify-tag", "verify-external-release", "release-latest"])
+    parser.add_argument("command", choices=["select", "results", "release-source", "release-state", "verify-source-ci",
+                                            "verify-dev-ci", "verify-tag", "verify-external-release", "release-latest"])
     parser.add_argument("--readiness", action="store_true")
     args = parser.parse_args()
     if args.command == "select":
@@ -229,6 +229,15 @@ def main():
     elif args.command == "results":
         verify_results(json.loads(os.environ["JOB_RESULTS"]), boolean(os.environ["DESKTOP"]), args.readiness)
         print("All selected validation jobs completed successfully")
+    elif args.command == "release-source":
+        sha = os.environ["SOURCE_SHA"]
+        require_sha(sha)
+        # Attestations identify the workflow dispatch commit, not the checked-out tag.
+        if (boolean(os.environ["PUBLISH_RELEASE"]) and not boolean(os.environ["PUBLISH_EXISTING_RELEASE"])
+                and os.environ["GITHUB_SHA"] != sha):
+            raise ValueError("Release provenance requires the workflow dispatch commit to match source_tag; "
+                             "dispatch from the tag or a branch at that commit")
+        output({"source_tag_sha": sha})
     elif args.command == "release-state":
         existing = None
         if os.environ.get("EXISTING_RELEASE") == "true":

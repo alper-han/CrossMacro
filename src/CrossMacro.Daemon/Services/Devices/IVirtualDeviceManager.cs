@@ -32,5 +32,6 @@ internal interface IVirtualDeviceManager
     /// <summary>
     /// Releases every key and button that is still pressed on the virtual device.
     /// </summary>
-    public Task ReleasePressedKeysAsync(CancellationToken cancellationToken = default);
+    /// <returns>The key and button codes that were released.</returns>
+    public Task<IReadOnlyCollection<ushort>> ReleasePressedKeysAsync(CancellationToken cancellationToken = default);
 }

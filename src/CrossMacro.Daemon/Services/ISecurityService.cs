@@ -33,4 +33,9 @@ internal interface ISecurityService
     /// </summary>
     public void LogSimulation(uint uid, int pid, ushort type, ushort code, int value);
 
+    /// <summary>
+    /// Logs a client that passed authorization but is refused because its login session cannot be determined.
+    /// </summary>
+    public void LogSessionRejected(uint uid, int pid, string reason);
+
 }

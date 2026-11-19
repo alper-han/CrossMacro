@@ -9,11 +9,13 @@
   <!--
     CrossMacro Polkit Actions
 
+    no = Denied, without prompting
     auth_self = User enters their OWN password (not root)
     auth_self_keep = Same as auth_self, but cached for 5 minutes
 
-    This means users don't need root/admin password,
-    just their own login password.
+    Only a user on the active local session may be authorized, with their own
+    password. Members of the `crossmacro` group get YES from 50-crossmacro.rules
+    for that same session and are never prompted.
   -->
 
   <action id="io.github.alper_han.crossmacro.input-capture">
@@ -21,9 +23,9 @@
     <message>CrossMacro needs permission to record your keyboard and mouse input.</message>
     <icon_name>input-keyboard</icon_name>
     <defaults>
-      <!-- Remote/inactive sessions require own password -->
-      <allow_any>auth_self</allow_any>
-      <allow_inactive>auth_self</allow_inactive>
+      <!-- Remote (SSH) and inactive sessions are refused: this action hands out the machine's physical keyboard and mouse -->
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
       <!-- Active local sessions: own password, cached for 5 minutes -->
       <allow_active>auth_self_keep</allow_active>
     </defaults>
@@ -37,8 +39,8 @@
     <message>CrossMacro needs permission to control your keyboard and mouse.</message>
     <icon_name>input-mouse</icon_name>
     <defaults>
-      <allow_any>auth_self</allow_any>
-      <allow_inactive>auth_self</allow_inactive>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
       <allow_active>auth_self_keep</allow_active>
     </defaults>
   </action>

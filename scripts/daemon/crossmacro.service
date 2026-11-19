@@ -32,6 +32,16 @@ MemoryDenyWriteExecute=no
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 RestrictNamespaces=yes
+# The daemon only talks to local Unix sockets (its own socket, the system D-Bus for pkcheck,
+# logind and NSS daemons) and needs no network, netlink or udev monitor.
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+# Files the daemon creates (audit log) are private to the service user. The client socket
+# mode is set explicitly by the daemon and does not depend on the umask.
+UMask=0077
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 # The daemon runs unprivileged and needs a single capability: evdev nodes are opened
 # read-only, and OpenRazer, Solaar and Piper udev rules change the permissions of

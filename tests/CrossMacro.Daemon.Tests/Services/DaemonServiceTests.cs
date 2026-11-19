@@ -13,7 +13,7 @@ public sealed class DaemonServiceTests
         var captureManager = new FakeInputCaptureManager();
         var permission = new FakeLinuxPermissionService();
         await using var socketPath = new TestSocketPath();
-        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager);
+        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
         var service = new DaemonService(
             security,
             permission,
@@ -70,7 +70,7 @@ public sealed class DaemonServiceTests
         var captureManager = new FakeInputCaptureManager();
         var permission = new FakeLinuxPermissionService();
         await using var socketPathScope = new TestSocketPath();
-        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager);
+        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
         var service = new DaemonService(
             security,
             permission,
@@ -127,7 +127,7 @@ public sealed class DaemonServiceTests
         var captureManager = new FakeInputCaptureManager();
         var permission = new FakeLinuxPermissionService();
         await using var socketPathScope = new TestSocketPath();
-        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager);
+        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
         var service = new DaemonService(
             security,
             permission,
@@ -226,7 +226,7 @@ public sealed class DaemonServiceTests
         var captureManager = new FakeInputCaptureManager();
         var permission = new FakeLinuxPermissionService();
         await using var socketPathScope = new TestSocketPath();
-        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager);
+        var sessionHandler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
         var service = new DaemonService(
             security,
             permission,
@@ -440,6 +440,10 @@ public sealed class DaemonServiceTests
         }
 
         public void LogSimulation(uint uid, int pid, ushort type, ushort code, int value)
+        {
+        }
+
+        public void LogSessionRejected(uint uid, int pid, string reason)
         {
         }
 

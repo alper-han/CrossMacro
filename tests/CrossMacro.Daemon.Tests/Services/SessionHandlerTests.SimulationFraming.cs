@@ -13,7 +13,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var capture = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, capture);
+        var handler = new SessionHandler(security, virtualDevice, capture, FakeClientSessions.AlwaysActive);
         await using var sockets = await UnixSocketPair.CreateAsync();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5), TimeProvider.System);
         var run = StartSessionOnBackgroundThreadAsync(handler, sockets.Server, uid: 1001, pid: 4321, cancellation.Token);
@@ -65,7 +65,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var capture = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, capture);
+        var handler = new SessionHandler(security, virtualDevice, capture, FakeClientSessions.AlwaysActive);
         await using var sockets = await UnixSocketPair.CreateAsync();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5), TimeProvider.System);
         var run = StartSessionOnBackgroundThreadAsync(handler, sockets.Server, uid: 1001, pid: 4321, cancellation.Token);
@@ -95,7 +95,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var capture = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, capture);
+        var handler = new SessionHandler(security, virtualDevice, capture, FakeClientSessions.AlwaysActive);
         await using var sockets = await UnixSocketPair.CreateAsync();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5), TimeProvider.System);
         var run = StartSessionOnBackgroundThreadAsync(handler, sockets.Server, uid: 1001, pid: 4321, cancellation.Token);

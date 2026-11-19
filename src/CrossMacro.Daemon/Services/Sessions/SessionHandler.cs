@@ -9,19 +9,25 @@ internal sealed class SessionHandler : ISessionHandler
     private readonly ISecurityService _security;
     private readonly IVirtualDeviceManager _virtualDevice;
     private readonly IInputCaptureManager _inputCapture;
+    private readonly IClientSessionActivityResolver _sessionActivity;
     private readonly int _maxBufferedCaptureEvents;
     private readonly TimeSpan _clientReadTimeout;
+    private readonly TimeSpan _activityPollInterval;
 
     public SessionHandler(
         ISecurityService security,
         IVirtualDeviceManager virtualDevice,
         IInputCaptureManager inputCapture,
+        IClientSessionActivityResolver sessionActivity,
         int maxBufferedCaptureEvents = DefaultMaxBufferedCaptureEvents,
-        TimeSpan? clientReadTimeout = null)
+        TimeSpan? clientReadTimeout = null,
+        TimeSpan? activityPollInterval = null)
     {
         _security = security;
         _virtualDevice = virtualDevice;
         _inputCapture = inputCapture;
+        _sessionActivity = sessionActivity ?? throw new ArgumentNullException(nameof(sessionActivity));
+        _activityPollInterval = activityPollInterval ?? ClientSessionGate.DefaultPollInterval;
         if (maxBufferedCaptureEvents <= 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -66,11 +72,33 @@ internal sealed class SessionHandler : ISessionHandler
 
         try
         {
-            var session = new DaemonProtocolSession(
+            if (!await SessionLifecycle.TryCompleteHandshakeAsync(stream, writer, _clientReadTimeout, clientCts.Token).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            // Resolved after the handshake so the refusal below reaches a client that is still reading for it.
+            var activity = _sessionActivity.Resolve(uid, pid);
+            if (activity is null)
+            {
+                _security.LogSessionRejected(uid, pid, "NO_LOGIN_SESSION");
+                IpcMessageCodec.WriteError(writer, "Client does not belong to a login session of this machine");
+                await stream.FlushAsync(clientCts.Token).ConfigureAwait(false);
+                return;
+            }
+
+            DaemonProtocolSession? session = null;
+            var sessionGate = new ClientSessionGate(
+                activity,
+                () => SessionLifecycle.SuspendClientInputAsync(_virtualDevice, session),
+                _activityPollInterval);
+            await using var sessionGateDisposal = sessionGate.ConfigureAwait(false);
+            session = new DaemonProtocolSession(
                 reader,
                 writer,
                 stream,
-                _maxBufferedCaptureEvents);
+                _maxBufferedCaptureEvents,
+                sessionGate);
             var lifecycle = new SessionLifecycle(session, _security, _virtualDevice, _inputCapture, _clientReadTimeout);
 
             if (!await lifecycle.TryInitializeAsync(clientCts.Token).ConfigureAwait(false))
@@ -78,6 +106,7 @@ internal sealed class SessionHandler : ISessionHandler
                 return;
             }
 
+            sessionGate.Start();
             await lifecycle.RunAsync(uid, pid, client, clientCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -106,8 +135,7 @@ internal sealed class SessionHandler : ISessionHandler
 
         public async Task<bool> TryInitializeAsync(CancellationToken token)
         {
-            return await TryCompleteHandshakeAsync(token).ConfigureAwait(false) &&
-                   await TryInitializeVirtualDeviceAsync(token).ConfigureAwait(false) &&
+            return await TryInitializeVirtualDeviceAsync(token).ConfigureAwait(false) &&
                    await SendHandshakeAcknowledgementAsync(token).ConfigureAwait(false);
         }
 
@@ -195,44 +223,66 @@ internal sealed class SessionHandler : ISessionHandler
             }
             finally
             {
-                await ReleasePressedKeysAsync().ConfigureAwait(false);
+                _ = await ReleasePressedKeysAsync(_virtualDevice).ConfigureAwait(false);
                 DisposeClientSocket(client);
                 await _session.CaptureForwarding.DisposeAsync().ConfigureAwait(false);
             }
         }
 
-        private async Task ReleasePressedKeysAsync()
+        /// <summary>
+        /// Ends the client's input state where its session left the foreground: keys it holds on the virtual device
+        /// are released, and input that would continue from them is refused until the client releases them too;
+        /// keys it saw pressed are reported released.
+        /// </summary>
+        public static async Task SuspendClientInputAsync(IVirtualDeviceManager virtualDevice, DaemonProtocolSession? session)
+        {
+            var released = await ReleasePressedKeysAsync(virtualDevice).ConfigureAwait(false);
+            if (session is null)
+            {
+                return;
+            }
+
+            session.RememberInterruptedKeys(released);
+            await session.CaptureForwarding.ReleaseForwardedKeysAsync(session).ConfigureAwait(false);
+        }
+
+        private static async Task<IReadOnlyCollection<ushort>> ReleasePressedKeysAsync(IVirtualDeviceManager virtualDevice)
         {
             try
             {
-                await _virtualDevice.ReleasePressedKeysAsync(CancellationToken.None).ConfigureAwait(false);
+                return await virtualDevice.ReleasePressedKeysAsync(CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.LogError(ex, "[SessionHandler] Failed to release keys left pressed by the client");
+                return [];
             }
         }
 
-        private async Task<bool> TryCompleteHandshakeAsync(CancellationToken token)
+        public static async Task<bool> TryCompleteHandshakeAsync(
+            Stream stream,
+            BinaryWriter writer,
+            TimeSpan clientReadTimeout,
+            CancellationToken token)
         {
             using var handshakeCts = CancellationTokenSource.CreateLinkedTokenSource(token);
-            handshakeCts.CancelAfter(_clientReadTimeout);
+            handshakeCts.CancelAfter(clientReadTimeout);
 
             try
             {
-                var opcode = (IpcOpCode)await IpcHandshakeWireCodec.ReadByteAsync(_session.Stream, handshakeCts.Token).ConfigureAwait(false);
+                var opcode = (IpcOpCode)await IpcHandshakeWireCodec.ReadByteAsync(stream, handshakeCts.Token).ConfigureAwait(false);
                 if (opcode is not IpcOpCode.Handshake)
                 {
                     Log.Warning("Invalid handshake opcode: {Op}", opcode);
                     return false;
                 }
 
-                var version = await IpcHandshakeWireCodec.ReadInt32Async(_session.Stream, handshakeCts.Token).ConfigureAwait(false);
+                var version = await IpcHandshakeWireCodec.ReadInt32Async(stream, handshakeCts.Token).ConfigureAwait(false);
                 if (version != IpcProtocol.ProtocolVersion)
                 {
                     Log.Warning("Protocol mismatch. Client: {C}, Server: {S}", version, IpcProtocol.ProtocolVersion);
-                    IpcMessageCodec.WriteError(_session.Writer, "Protocol version mismatch");
-                    await _session.Stream.FlushAsync(handshakeCts.Token).ConfigureAwait(false);
+                    IpcMessageCodec.WriteError(writer, "Protocol version mismatch");
+                    await stream.FlushAsync(handshakeCts.Token).ConfigureAwait(false);
                     return false;
                 }
 
@@ -240,7 +290,7 @@ internal sealed class SessionHandler : ISessionHandler
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             {
-                Log.Warning("Client did not complete the handshake within {Timeout}", _clientReadTimeout);
+                Log.Warning("Client did not complete the handshake within {Timeout}", clientReadTimeout);
                 return false;
             }
             catch (IOException)

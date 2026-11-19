@@ -56,6 +56,18 @@ internal sealed class SessionCommandDispatcher
         var (requestId, captureMouse, captureKb) = IpcMessageCodec.ReadCaptureStartPayload(_session.Reader);
         _security.LogCaptureStart(uid, pid, captureMouse, captureKb);
 
+        if (!await _session.SessionGate.RefreshAsync().ConfigureAwait(false))
+        {
+            using (await _session.WriterGate.EnterAsync(token).ConfigureAwait(false))
+            {
+                IpcMessageCodec.WriteRequestFailure(
+                    _session.Writer, IpcOpCode.CaptureStartFailed, requestId, ClientSessionGate.InactiveMessage);
+            }
+
+            await _session.Stream.FlushAsync(token).ConfigureAwait(false);
+            return;
+        }
+
         var requestGeneration = _session.CaptureForwarding.BeginPendingGeneration();
 
         CaptureStartResult result;
@@ -131,6 +143,16 @@ internal sealed class SessionCommandDispatcher
     private async Task HandleSimulateEventCommandAsync(uint uid, int pid, CancellationToken token)
     {
         var (type, code, value) = IpcMessageCodec.ReadSingleSimulationPayload(_session.Reader);
+        var active = await _session.SessionGate.RefreshAsync().ConfigureAwait(false);
+        // Same rules as a batch: the refresh records the keys a switch released, and releases settle them even when refused.
+        var interrupted = _session.RefusesSimulationAfterInterruption([new IpcSimulationRequest { Type = type, Code = code, Value = value }]);
+        if (!active || interrupted)
+        {
+            // This opcode has no reply to carry a failure; the event is dropped.
+            Log.Debug("[SessionHandler] Dropped simulated event: client session is not active or was interrupted");
+            return;
+        }
+
         await _virtualDevice.SendEventAsync(type, code, value, token).ConfigureAwait(false);
         _security.LogSimulation(uid, pid, type, code, value);
     }
@@ -151,15 +173,42 @@ internal sealed class SessionCommandDispatcher
             return;
         }
 
+        var active = await _session.SessionGate.RefreshAsync().ConfigureAwait(false);
+        // Checked after the refresh, which records the keys a switch released, and even when inactive, so releases
+        // sent during the switch still settle them.
+        var interrupted = _session.RefusesSimulationAfterInterruption(batch.Events);
+        if (!active)
+        {
+            Log.Debug("[SessionHandler] Rejected simulation batch {RequestId}: client session is not active", requestId);
+            await WriteSimulationBatchFailureAsync(requestId, ClientSessionGate.InactiveMessage, token).ConfigureAwait(false);
+            return;
+        }
+
+        if (interrupted)
+        {
+            Log.Information("[SessionHandler] Rejected simulation batch {RequestId}: it continues from input released by a session switch", requestId);
+            await WriteSimulationBatchFailureAsync(requestId, ClientSessionGate.InterruptedMessage, token).ConfigureAwait(false);
+            return;
+        }
+
         var events = batch.Events;
         var startedAt = Stopwatch.GetTimestamp();
+
+        // A batch can run for seconds; stop it the moment the session leaves the foreground.
+        using var batchCts = CancellationTokenSource.CreateLinkedTokenSource(token, _session.SessionGate.InactiveToken);
         try
         {
-            await _virtualDevice.SendEventsAsync(events, token).ConfigureAwait(false);
+            await _virtualDevice.SendEventsAsync(events, batchCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             throw;
+        }
+        catch (OperationCanceledException) when (batchCts.IsCancellationRequested)
+        {
+            Log.Information("[SessionHandler] Simulation batch {RequestId} stopped: client session left the foreground", requestId);
+            await WriteSimulationBatchFailureAsync(requestId, ClientSessionGate.InactiveMessage, token).ConfigureAwait(false);
+            return;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

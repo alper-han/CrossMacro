@@ -8,7 +8,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -51,7 +51,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -86,7 +86,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -126,7 +126,7 @@ public sealed partial class SessionHandlerTests
             ThrowOnSendEvents = new IOException("uinput event write failed: Errno=5."),
         };
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -166,7 +166,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -206,7 +206,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -243,7 +243,7 @@ public sealed partial class SessionHandlerTests
             ThrowOnReconfigure = new InvalidOperationException("resolution rejected"),
         };
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -292,7 +292,7 @@ public sealed partial class SessionHandlerTests
             ThrowOnSendEvent = new InvalidOperationException("send failed"),
         };
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));

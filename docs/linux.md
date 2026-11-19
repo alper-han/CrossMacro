@@ -161,6 +161,43 @@ permission checks only: it grants no write access, so the daemon still needs
 the `uinput` group to create its virtual device. The `.deb`, `.rpm`, AUR and
 NixOS module configurations all grant this same single capability.
 
+The daemon clears the ambient capability set at startup, so `pkcheck` and any
+other child process it starts do not inherit `CAP_DAC_READ_SEARCH`. The unit
+also restricts the daemon to Unix sockets (`RestrictAddressFamilies=AF_UNIX`,
+`IPAddressDeny=any`), a native-ABI `@system-service` syscall allow list and
+`UMask=0077`. Authorization is limited to one at a time per client UID: an
+overlapping connection from the same UID (GUI probes, GUI plus CLI) waits up
+to 2 seconds for the one in flight, and is rejected and logged as
+`AUTH_IN_PROGRESS` only if an interactive prompt is still open after that.
+
+### Session Binding And Polkit
+
+The daemon serves a client only while that client's login session is the
+**active session of its seat**, not just at connect time. When another user's
+session takes over the seat (fast user switching, a switch to another VT, the
+display manager's greeter), the daemon stops forwarding captured input to the
+client, rejects its simulation requests (the client sees a failed batch with a
+message), and releases any key the client left pressed. When your session
+becomes active again the same connection resumes by itself, with no reconnect
+and no prompt. A screen locker running inside your own session does not change
+session activity, so locking and returning never interrupts a running
+automation. A client that stays connected while another user types on the seat
+never receives that user's keystrokes.
+
+The daemon resolves the client's session through logind (`libsystemd`). A
+process started by your `systemd --user` manager, which launches most desktop
+applications, is bound to your primary graphical session. If logind is running
+but the client belongs to no session, the connection is refused. If no login
+manager runs at all (a container or a system without logind), there are no
+sessions to compare and the client is always served.
+
+The polkit policy refuses `io.github.alper_han.crossmacro.input-capture` and
+`input-simulate` for remote (`allow_any`) and inactive sessions: an SSH login
+cannot authorize itself with a password to capture the physical console. On the
+active local session, members of the `crossmacro` group are authorized without
+a prompt by `50-crossmacro.rules`; anyone else on that session is asked for
+their own password.
+
 ## Flatpak On Wayland
 
 Flatpak does not expose or probe the host daemon socket. On Wayland, CrossMacro

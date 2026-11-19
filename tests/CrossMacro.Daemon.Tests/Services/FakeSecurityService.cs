@@ -57,6 +57,13 @@ internal sealed class FakeSecurityService : ISecurityService
         SimulationCalls.Add((uid, pid, type, code, value));
     }
 
+    public List<(uint Uid, int Pid, string Reason)> SessionRejections { get; } = [];
+
+    public void LogSessionRejected(uint uid, int pid, string reason)
+    {
+        SessionRejections.Add((uid, pid, reason));
+    }
+
     public Task WaitForValidationAsync(TimeSpan timeout) => _validated.Task.WaitAsync(timeout, TimeProvider.System, CancellationToken.None);
 
     public Task WaitForDisconnectAsync(TimeSpan timeout) => _disconnected.Task.WaitAsync(timeout, TimeProvider.System, CancellationToken.None);

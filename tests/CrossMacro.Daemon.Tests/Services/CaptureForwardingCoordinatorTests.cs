@@ -11,7 +11,7 @@ public sealed class CaptureForwardingCoordinatorTests
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
         var observer = new RecordingWriteGateObserver();
-        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, observer);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, FakeClientSessions.CreateAlwaysActiveGate(), observer);
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         _ = coordinator.ActivateGeneration(generation);
@@ -53,7 +53,7 @@ public sealed class CaptureForwardingCoordinatorTests
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
         var observer = new RecordingWriteGateObserver();
-        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, observer);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, FakeClientSessions.CreateAlwaysActiveGate(), observer);
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         _ = coordinator.ActivateGeneration(generation);
@@ -82,7 +82,7 @@ public sealed class CaptureForwardingCoordinatorTests
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
         var observer = new RecordingWriteGateObserver();
-        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, observer);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, FakeClientSessions.CreateAlwaysActiveGate(), observer);
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         _ = coordinator.ActivateGeneration(generation);
@@ -108,7 +108,7 @@ public sealed class CaptureForwardingCoordinatorTests
         using var writerStream = new MemoryStream();
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
-        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, FakeClientSessions.CreateAlwaysActiveGate());
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         var forwarder = coordinator.CreateEventForwarder(generation, session);
@@ -130,12 +130,7 @@ public sealed class CaptureForwardingCoordinatorTests
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
         var observer = new RecordingWriteGateObserver();
-        var session = new DaemonProtocolSession(
-            reader,
-            writer,
-            writerStream,
-            maxBufferedCaptureEvents: 16,
-            observer);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 16, FakeClientSessions.CreateAlwaysActiveGate(), observer);
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         _ = coordinator.ActivateGeneration(generation);
@@ -183,7 +178,7 @@ public sealed class CaptureForwardingCoordinatorTests
         await using var writerStream = new FlushBlockingStream();
         using var reader = new BinaryReader(readerStream);
         using var writer = new BinaryWriter(writerStream);
-        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 2, FakeClientSessions.CreateAlwaysActiveGate());
         var coordinator = session.CaptureForwarding;
         var generation = coordinator.BeginPendingGeneration();
         _ = coordinator.ActivateGeneration(generation);
@@ -223,6 +218,97 @@ public sealed class CaptureForwardingCoordinatorTests
             writerStream.AllowFlush();
             await coordinator.DisposeAsync();
         }
+    }
+
+    [Fact]
+    public async Task ForwardEvent_WhenSessionSwitchesWhileEventWaitsForTheWriter_ShouldDropItEvenAfterTheSessionReturns()
+    {
+        using var readerStream = new MemoryStream();
+        using var writerStream = new MemoryStream();
+        using var reader = new BinaryReader(readerStream);
+        using var writer = new BinaryWriter(writerStream);
+        var activity = new FakeClientSessionActivity();
+        await using var gate = new ClientSessionGate(activity, static () => Task.CompletedTask);
+        var observer = new RecordingWriteGateObserver();
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 16, gate, observer);
+        var coordinator = session.CaptureForwarding;
+        var generation = coordinator.BeginPendingGeneration();
+        _ = coordinator.ActivateGeneration(generation);
+        var firstWriter = await session.WriterGate.EnterAsync(CancellationToken.None);
+
+        try
+        {
+            coordinator.CreateEventForwarder(generation, session)(CreateEvent(1));
+            await observer.WhenQueuedAsync(2).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, CancellationToken.None);
+
+            // Captured while active, then the seat went to another user and came back before the write.
+            activity.Active = false;
+            Assert.False(await gate.RefreshAsync());
+            activity.Active = true;
+            Assert.True(await gate.RefreshAsync());
+        }
+        finally
+        {
+            firstWriter.Dispose();
+        }
+
+        await coordinator.DrainAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, CancellationToken.None);
+        Assert.Equal(0, writerStream.Length);
+        await coordinator.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ActivateGeneration_WhenSessionSwitchedWhileStartWasPending_ShouldDropOnlyEventsFromBeforeTheSwitch()
+    {
+        using var readerStream = new MemoryStream();
+        using var writerStream = new MemoryStream();
+        using var reader = new BinaryReader(readerStream);
+        using var writer = new BinaryWriter(writerStream);
+        var activity = new FakeClientSessionActivity();
+        await using var gate = new ClientSessionGate(activity, static () => Task.CompletedTask);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 16, gate);
+        var coordinator = session.CaptureForwarding;
+        var generation = coordinator.BeginPendingGeneration();
+        var forwarder = coordinator.CreateEventForwarder(generation, session);
+
+        forwarder(CreateEvent(1));
+        await coordinator.DrainAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, CancellationToken.None);
+        activity.Active = false;
+        Assert.False(await gate.RefreshAsync());
+        activity.Active = true;
+        Assert.True(await gate.RefreshAsync());
+        forwarder(CreateEvent(2));
+        await coordinator.DrainAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, CancellationToken.None);
+
+        var activation = coordinator.ActivateGeneration(generation);
+
+        var buffered = Assert.Single(activation.BufferedEvents!);
+        Assert.Equal(2, buffered.code);
+        await coordinator.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Enqueue_WhenKeyPressArrivesAfterSwitchButBeforeThePoll_ShouldDropIt()
+    {
+        using var readerStream = new MemoryStream();
+        using var writerStream = new MemoryStream();
+        using var reader = new BinaryReader(readerStream);
+        using var writer = new BinaryWriter(writerStream);
+        var activity = new FakeClientSessionActivity();
+        await using var gate = new ClientSessionGate(activity, static () => Task.CompletedTask);
+        var session = new DaemonProtocolSession(reader, writer, writerStream, maxBufferedCaptureEvents: 16, gate);
+        var coordinator = session.CaptureForwarding;
+        var generation = coordinator.BeginPendingGeneration();
+        _ = coordinator.ActivateGeneration(generation);
+
+        // The seat already belongs to another user; the gate has not polled since.
+        activity.Active = false;
+        coordinator.CreateEventForwarder(generation, session)(CreateEvent(1));
+        await coordinator.DrainAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, CancellationToken.None);
+
+        Assert.True(gate.IsActive);
+        Assert.Equal(0, writerStream.Length);
+        await coordinator.DisposeAsync();
     }
 
     private static CrossMacro.Platform.Linux.Native.UInput.UInputNative.input_event CreateEvent(ushort code)

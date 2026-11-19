@@ -12,7 +12,7 @@ public sealed partial class SessionHandlerTests
             ThrowOnInitialConfigure = new InvalidOperationException("uinput unavailable"),
         };
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -43,7 +43,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -112,7 +112,7 @@ public sealed partial class SessionHandlerTests
     {
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
-        var handler = new SessionHandler(security, virtualDevice, new FakeInputCaptureManager());
+        var handler = new SessionHandler(security, virtualDevice, new FakeInputCaptureManager(), FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -144,7 +144,7 @@ public sealed partial class SessionHandlerTests
     public async Task RunAsync_WhenClientRequestsAbsurdResolution_ShouldEndSessionWithoutRecreatingTheDevice()
     {
         var virtualDevice = new FakeVirtualDeviceManager();
-        var handler = new SessionHandler(new FakeSecurityService(), virtualDevice, new FakeInputCaptureManager());
+        var handler = new SessionHandler(new FakeSecurityService(), virtualDevice, new FakeInputCaptureManager(), FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -174,11 +174,7 @@ public sealed partial class SessionHandlerTests
     public async Task RunAsync_WhenClientNeverSendsHandshake_ShouldEndSessionAfterTimeout()
     {
         var virtualDevice = new FakeVirtualDeviceManager();
-        var handler = new SessionHandler(
-            new FakeSecurityService(),
-            virtualDevice,
-            new FakeInputCaptureManager(),
-            clientReadTimeout: TimeSpan.FromMilliseconds(200));
+        var handler = new SessionHandler(new FakeSecurityService(), virtualDevice, new FakeInputCaptureManager(), FakeClientSessions.AlwaysActive, clientReadTimeout: TimeSpan.FromMilliseconds(200));
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -193,11 +189,7 @@ public sealed partial class SessionHandlerTests
     public async Task RunAsync_WhenClientStallsInsideFrame_ShouldEndSessionAndReleaseKeys()
     {
         var virtualDevice = new FakeVirtualDeviceManager();
-        var handler = new SessionHandler(
-            new FakeSecurityService(),
-            virtualDevice,
-            new FakeInputCaptureManager(),
-            clientReadTimeout: TimeSpan.FromMilliseconds(200));
+        var handler = new SessionHandler(new FakeSecurityService(), virtualDevice, new FakeInputCaptureManager(), FakeClientSessions.AlwaysActive, clientReadTimeout: TimeSpan.FromMilliseconds(200));
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));

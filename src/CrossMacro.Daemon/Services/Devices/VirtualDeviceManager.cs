@@ -122,7 +122,7 @@ internal sealed class VirtualDeviceManager : IVirtualDeviceManager, IAsyncDispos
     /// Releases every key and button the clients left pressed so a disconnect
     /// cannot leave input held down system-wide.
     /// </summary>
-    public async Task ReleasePressedKeysAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyCollection<ushort>> ReleasePressedKeysAsync(CancellationToken cancellationToken = default)
     {
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, GetOperationToken());
         await _gate.WaitAsync(linkedCts.Token).ConfigureAwait(false);
@@ -131,17 +131,19 @@ internal sealed class VirtualDeviceManager : IVirtualDeviceManager, IAsyncDispos
             ThrowIfDisposed();
             if (_uInputDevice is null || _pressedKeys.Count is 0)
             {
-                return;
+                return [];
             }
 
-            foreach (var code in _pressedKeys)
+            ushort[] released = [.. _pressedKeys];
+            foreach (var code in released)
             {
                 _uInputDevice.SendEvent(UInputNative.EV_KEY, code, 0);
             }
 
             _uInputDevice.SendEvent(UInputNative.EV_SYN, UInputNative.SYN_REPORT, 0);
-            Log.Information("[VirtualDeviceManager] Released {Count} key(s) left pressed by the client", _pressedKeys.Count);
+            Log.Information("[VirtualDeviceManager] Released {Count} key(s) left pressed by the client", released.Length);
             _pressedKeys.Clear();
+            return released;
         }
         finally
         {

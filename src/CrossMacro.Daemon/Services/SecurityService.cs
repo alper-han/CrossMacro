@@ -1,16 +1,52 @@
+using System.Collections.Concurrent;
 
 namespace CrossMacro.Daemon.Services;
 
-internal sealed class SecurityService(
-    IRateLimiterService rateLimiter,
-    ISecurityAuditLogger auditLogger,
-    IPeerCredentialsProvider peerCredentials,
-    IPolkitAuthorizationService polkitAuthorization) : ISecurityService, IAsyncDisposable
+internal sealed class SecurityService : ISecurityService, IAsyncDisposable
 {
-    private readonly IRateLimiterService _rateLimiter = rateLimiter ?? throw new ArgumentNullException(nameof(rateLimiter));
-    private readonly ISecurityAuditLogger _auditLogger = auditLogger ?? throw new ArgumentNullException(nameof(auditLogger));
-    private readonly IPeerCredentialsProvider _peerCredentials = peerCredentials ?? throw new ArgumentNullException(nameof(peerCredentials));
-    private readonly IPolkitAuthorizationService _polkitAuthorization = polkitAuthorization ?? throw new ArgumentNullException(nameof(polkitAuthorization));
+    /// <summary>
+    /// How long a connection waits for another authorization of the same UID. pkcheck answers in
+    /// milliseconds for an active local group member, so a short overlap (GUI probes, GUI plus CLI)
+    /// passes; a longer wait means an interactive prompt is open, and the connection is rejected.
+    /// </summary>
+    internal static readonly TimeSpan DefaultSameUidAuthorizationWait = TimeSpan.FromSeconds(2);
+
+    private readonly IRateLimiterService _rateLimiter;
+    private readonly ISecurityAuditLogger _auditLogger;
+    private readonly IPeerCredentialsProvider _peerCredentials;
+    private readonly IPolkitAuthorizationService _polkitAuthorization;
+    private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _sameUidAuthorizationWait;
+
+    // One authorization per UID at a time keeps a single group member from occupying every client
+    // worker. Entries are only created for UIDs that passed the group check, so the map is bounded
+    // by the membership of the crossmacro group and idle semaphores are kept.
+    private readonly ConcurrentDictionary<uint, SemaphoreSlim> _authorizationGates = new();
+
+    public SecurityService(
+        IRateLimiterService rateLimiter,
+        ISecurityAuditLogger auditLogger,
+        IPeerCredentialsProvider peerCredentials,
+        IPolkitAuthorizationService polkitAuthorization)
+        : this(rateLimiter, auditLogger, peerCredentials, polkitAuthorization, TimeProvider.System, DefaultSameUidAuthorizationWait)
+    {
+    }
+
+    internal SecurityService(
+        IRateLimiterService rateLimiter,
+        ISecurityAuditLogger auditLogger,
+        IPeerCredentialsProvider peerCredentials,
+        IPolkitAuthorizationService polkitAuthorization,
+        TimeProvider timeProvider,
+        TimeSpan sameUidAuthorizationWait)
+    {
+        _rateLimiter = rateLimiter ?? throw new ArgumentNullException(nameof(rateLimiter));
+        _auditLogger = auditLogger ?? throw new ArgumentNullException(nameof(auditLogger));
+        _peerCredentials = peerCredentials ?? throw new ArgumentNullException(nameof(peerCredentials));
+        _polkitAuthorization = polkitAuthorization ?? throw new ArgumentNullException(nameof(polkitAuthorization));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _sameUidAuthorizationWait = sameUidAuthorizationWait;
+    }
 
     public async Task<(uint Uid, int Pid)?> ValidateConnectionAsync(Socket client, CancellationToken cancellationToken = default)
     {
@@ -59,6 +95,11 @@ internal sealed class SecurityService(
         _auditLogger.LogSimulation(uid, pid, type, code, value);
     }
 
+    public void LogSessionRejected(uint uid, int pid, string reason)
+    {
+        _auditLogger.LogSecurityViolation(uid, pid, reason);
+    }
+
     public ValueTask DisposeAsync()
     {
         return _auditLogger.DisposeAsync();
@@ -87,7 +128,38 @@ internal sealed class SecurityService(
             return false;
         }
 
-        return await IsPolkitAuthorizedAsync(uid, pid, cancellationToken).ConfigureAwait(false);
+        var gate = _authorizationGates.GetOrAdd(uid, static _ => new SemaphoreSlim(1, 1));
+        if (!await TryEnterGateAsync(gate, cancellationToken).ConfigureAwait(false))
+        {
+            Log.Warning("[Security] UID {Uid} still has an authorization in progress, rejecting connection", uid);
+            _auditLogger.LogConnectionAttempt(uid, pid, success: false, "AUTH_IN_PROGRESS");
+            return false;
+        }
+
+        try
+        {
+            return await IsPolkitAuthorizedAsync(uid, pid, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = gate.Release();
+        }
+    }
+
+    /// <returns><see langword="false"/> when the gate stayed taken for the whole wait bound.</returns>
+    private async Task<bool> TryEnterGateAsync(SemaphoreSlim gate, CancellationToken cancellationToken)
+    {
+        using var timeoutCts = new CancellationTokenSource(_sameUidAuthorizationWait, _timeProvider);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+        try
+        {
+            await gate.WaitAsync(linkedCts.Token).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private async Task<bool> IsPolkitAuthorizedAsync(uint uid, int pid, CancellationToken cancellationToken)

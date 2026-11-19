@@ -8,8 +8,12 @@ internal sealed class FakeVirtualDeviceManager : IVirtualDeviceManager
     public Exception? ThrowOnReconfigure { get; set; }
     public Exception? ThrowOnSendEvent { get; set; }
     public Exception? ThrowOnSendEvents { get; set; }
+    public bool BlockSendEventsUntilCanceled { get; set; }
+    public TaskCompletionSource SendEventsBlocked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public List<(int Width, int Height)> ConfigureCalls { get; } = [];
     public List<(ushort Type, ushort Code, int Value)> SentEvents { get; } = [];
+    private readonly HashSet<ushort> _pressedKeys = [];
+    private readonly Lock _pressedKeysSync = new();
 
     public Task ConfigureAsync(int width, int height, CancellationToken cancellationToken = default)
     {
@@ -33,6 +37,7 @@ internal sealed class FakeVirtualDeviceManager : IVirtualDeviceManager
     {
         cancellationToken.ThrowIfCancellationRequested();
         SentEvents.Add((type, code, value));
+        TrackKeyState(type, code, value);
 
         if (ThrowOnSendEvent is not null)
         {
@@ -42,27 +47,50 @@ internal sealed class FakeVirtualDeviceManager : IVirtualDeviceManager
         return Task.CompletedTask;
     }
 
-    public Task SendEventsAsync(IReadOnlyList<IpcSimulationRequest> events, CancellationToken cancellationToken = default)
+    public async Task SendEventsAsync(IReadOnlyList<IpcSimulationRequest> events, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var inputEvent in events)
         {
             SentEvents.Add((inputEvent.Type, inputEvent.Code, inputEvent.Value));
+            TrackKeyState(inputEvent.Type, inputEvent.Code, inputEvent.Value);
+        }
+
+        if (BlockSendEventsUntilCanceled)
+        {
+            _ = SendEventsBlocked.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }
 
         if (ThrowOnSendEvents is not null)
         {
             throw ThrowOnSendEvents;
         }
-
-        return Task.CompletedTask;
     }
 
     public int ReleasePressedKeysCalls { get; private set; }
 
-    public Task ReleasePressedKeysAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyCollection<ushort>> ReleasePressedKeysAsync(CancellationToken cancellationToken = default)
     {
-        ReleasePressedKeysCalls++;
-        return Task.CompletedTask;
+        lock (_pressedKeysSync)
+        {
+            ReleasePressedKeysCalls++;
+            ushort[] released = [.. _pressedKeys];
+            _pressedKeys.Clear();
+            return Task.FromResult<IReadOnlyCollection<ushort>>(released);
+        }
+    }
+
+    private void TrackKeyState(ushort type, ushort code, int value)
+    {
+        if (type != UInputNative.EV_KEY)
+        {
+            return;
+        }
+
+        lock (_pressedKeysSync)
+        {
+            _ = value is 0 ? _pressedKeys.Remove(code) : _pressedKeys.Add(code);
+        }
     }
 }

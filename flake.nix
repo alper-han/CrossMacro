@@ -439,6 +439,13 @@
                   RestrictRealtime = true;
                   RestrictSUIDSGID = true;
                   RestrictNamespaces = true;
+                  # Same sandbox as scripts/daemon/crossmacro.service.
+                  RestrictAddressFamilies = [ "AF_UNIX" ];
+                  IPAddressDeny = "any";
+                  UMask = "0077";
+                  SystemCallArchitectures = "native";
+                  SystemCallFilter = [ "@system-service" ];
+                  SystemCallErrorNumber = "EPERM";
 
                   # Same single capability as scripts/daemon/crossmacro.service.
                   CapabilityBoundingSet = [ "CAP_DAC_READ_SEARCH" ];

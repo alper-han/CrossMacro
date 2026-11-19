@@ -11,7 +11,8 @@ polkit.addRule(function(action, subject) {
             return polkit.Result.YES;
         }
         
-        // Fallback to policy defaults (auth_self) if not in group
+        // Anyone else (not in the group, or remote/inactive) falls through to the policy
+        // defaults: a prompt on the active local session, a denial everywhere else.
         return null;
     }
 });

@@ -9,7 +9,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -40,7 +40,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -67,7 +67,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -93,7 +93,7 @@ public sealed partial class SessionHandlerTests
         var security = new FakeSecurityService();
         var virtualDevice = new FakeVirtualDeviceManager();
         var captureManager = new FakeInputCaptureManager();
-        var handler = new SessionHandler(security, virtualDevice, captureManager);
+        var handler = new SessionHandler(security, virtualDevice, captureManager, FakeClientSessions.AlwaysActive);
 
         await using var socketPair = await UnixSocketPair.CreateAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));

@@ -27,6 +27,9 @@ internal static class Program
 
         Log.Information("Starting CrossMacro.Daemon...");
 
+        // Before anything can spawn a child (PolkitChecker runs pkcheck).
+        _ = DaemonProcessHardening.TryClearAmbientCapabilities(new LinuxAmbientCapabilities());
+
         using var cts = new CancellationTokenSource();
         using var sigTermInfo = CreateShutdownSignalRegistration(PosixSignal.SIGTERM, "SIGTERM", cts);
         using var sigIntInfo = CreateShutdownSignalRegistration(PosixSignal.SIGINT, "SIGINT", cts);
@@ -64,7 +67,7 @@ internal static class Program
             var service = new DaemonService(
                 security,
                 new LinuxPermissionService(),
-                new SessionHandler(security, virtualDevice, inputCapture),
+                new SessionHandler(security, virtualDevice, inputCapture, new LogindClientSessionResolver(new LibsystemdLogindApi())),
                 new DaemonSocketPathResolver().ResolveSocketPath());
 
             await service.RunAsync(cts.Token).ConfigureAwait(false);

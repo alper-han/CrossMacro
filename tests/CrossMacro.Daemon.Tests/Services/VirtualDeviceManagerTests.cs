@@ -98,8 +98,10 @@ public sealed class VirtualDeviceManagerTests
             CancellationToken.None);
         device.SentEvents.Clear();
 
-        await manager.ReleasePressedKeysAsync(CancellationToken.None);
+        var released = await manager.ReleasePressedKeysAsync(CancellationToken.None);
 
+        ushort[] expected = [(ushort)InputEventCode.KEY_A, UInputNative.BTN_LEFT];
+        Assert.Equal(expected, released.Order());
         Assert.Equal(2, device.SentEvents.Count(e => e.Type is UInputNative.EV_KEY && e.Value is 0));
         Assert.Contains((UInputNative.EV_KEY, (ushort)InputEventCode.KEY_A, 0), device.SentEvents);
         Assert.Contains((UInputNative.EV_KEY, UInputNative.BTN_LEFT, 0), device.SentEvents);

@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 
 namespace CrossMacro.Daemon.Tests.Services;
 
@@ -316,8 +317,210 @@ public sealed class SecurityServiceTests
         Assert.Equal(0, service.AuditLogger.DisposeCalls);
     }
 
+    [Fact]
+    public async Task ValidateConnectionAsync_WhenSameUidOverlapsAFastAuthorization_ShouldAuthorizeBoth()
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        var time = new ManualTimeProvider();
+        var polkit = new BlockingPolkitAuthorizationService(blockedUid: 1000);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            new FakeAuditLogger(),
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1000, 1000, 456)),
+            polkit,
+            time,
+            SecurityService.DefaultSameUidAuthorizationWait);
+
+        var first = service.ValidateConnectionAsync(firstSocket, CancellationToken.None);
+        await BoundedAsync(polkit.BlockedCallStarted.Task);
+        var second = service.ValidateConnectionAsync(secondSocket, CancellationToken.None);
+        _ = await time.NextTimerAsync(); // first call's wait timer
+        _ = await time.NextTimerAsync(); // second call is now waiting for the gate
+        Assert.False(second.IsCompleted);
+
+        polkit.ReleaseBlockedCall();
+
+        Assert.Equal((1000u, 123), await BoundedAsync(first));
+        Assert.Equal((1000u, 456), await BoundedAsync(second));
+        Assert.Equal(2, polkit.CallCount);
+    }
+
+    [Fact]
+    public async Task ValidateConnectionAsync_WhenSameUidStaysBlockedBeyondTheBound_ShouldRejectAndAudit()
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        var time = new ManualTimeProvider();
+        var auditLogger = new FakeAuditLogger();
+        var polkit = new BlockingPolkitAuthorizationService(blockedUid: 1000);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            auditLogger,
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1000, 1000, 456)),
+            polkit,
+            time,
+            SecurityService.DefaultSameUidAuthorizationWait);
+
+        var first = service.ValidateConnectionAsync(firstSocket, CancellationToken.None);
+        await BoundedAsync(polkit.BlockedCallStarted.Task);
+        _ = await time.NextTimerAsync();
+        var second = service.ValidateConnectionAsync(secondSocket, CancellationToken.None);
+        var secondTimer = await time.NextTimerAsync();
+
+        Assert.Equal(SecurityService.DefaultSameUidAuthorizationWait, secondTimer.DueTime);
+        Assert.False(second.IsCompleted);
+
+        secondTimer.Fire();
+
+        Assert.Null(await BoundedAsync(second));
+        Assert.False(first.IsCompleted);
+        Assert.Equal(1, polkit.CallCount);
+        Assert.Contains(auditLogger.ConnectionAttempts, x => !x.Success && x.Uid is 1000u && x.Pid is 456 && x.Reason is "AUTH_IN_PROGRESS");
+
+        polkit.ReleaseBlockedCall();
+        Assert.Equal((1000u, 123), await BoundedAsync(first));
+    }
+
+    [Fact]
+    public async Task ValidateConnectionAsync_WhenAnotherUidIsAuthorizing_ShouldStillAuthorize()
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        var polkit = new BlockingPolkitAuthorizationService(blockedUid: 1000);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            new FakeAuditLogger(),
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1001, 1001, 456)),
+            polkit);
+
+        var first = service.ValidateConnectionAsync(firstSocket, CancellationToken.None);
+        await BoundedAsync(polkit.BlockedCallStarted.Task);
+
+        var second = await BoundedAsync(service.ValidateConnectionAsync(secondSocket, CancellationToken.None));
+
+        Assert.Equal((1001u, 456), second);
+
+        polkit.ReleaseBlockedCall();
+        Assert.Equal((1000u, 123), await first);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValidateConnectionAsync_AfterAuthorizationFinishes_ShouldAllowNextConnectionOfSameUid(bool firstThrows)
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        var polkit = new SequencePolkitAuthorizationService(
+            firstThrows ? new TimeoutException("polkit timeout") : (object)false,
+            true);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            new FakeAuditLogger(),
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1000, 1000, 456)),
+            polkit);
+
+        var first = await service.ValidateConnectionAsync(firstSocket, CancellationToken.None);
+        var second = await service.ValidateConnectionAsync(secondSocket, CancellationToken.None);
+
+        Assert.Null(first);
+        Assert.Equal((1000u, 456), second);
+    }
+
+    [Fact]
+    public async Task ValidateConnectionAsync_WhenAuthorizationIsCanceled_ShouldReleaseTheUidGate()
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        using var cts = new CancellationTokenSource();
+        var polkit = new BlockingPolkitAuthorizationService(blockedUid: 1000);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            new FakeAuditLogger(),
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1000, 1000, 456)),
+            polkit);
+
+        var first = service.ValidateConnectionAsync(firstSocket, cts.Token);
+        await BoundedAsync(polkit.BlockedCallStarted.Task);
+        await cts.CancelAsync();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+
+        polkit.ReleaseBlockedCall();
+        var second = await service.ValidateConnectionAsync(secondSocket, CancellationToken.None);
+
+        Assert.Equal((1000u, 456), second);
+    }
+
+    [Fact]
+    public async Task ValidateConnectionAsync_WhenCanceledWhileWaitingForTheUidGate_ShouldThrowAndKeepTheGateIntact()
+    {
+        using var firstSocket = CreateSocket();
+        using var secondSocket = CreateSocket();
+        using var thirdSocket = CreateSocket();
+        using var cts = new CancellationTokenSource();
+        var time = new ManualTimeProvider();
+        var polkit = new BlockingPolkitAuthorizationService(blockedUid: 1000);
+        var service = new SecurityService(
+            new FakeRateLimiterService(),
+            new FakeAuditLogger(),
+            new SequencePeerCredentialsProvider((1000, 1000, 123), (1000, 1000, 456), (1000, 1000, 789)),
+            polkit,
+            time,
+            SecurityService.DefaultSameUidAuthorizationWait);
+
+        var first = service.ValidateConnectionAsync(firstSocket, CancellationToken.None);
+        await BoundedAsync(polkit.BlockedCallStarted.Task);
+        _ = await time.NextTimerAsync();
+        var second = service.ValidateConnectionAsync(secondSocket, cts.Token);
+        _ = await time.NextTimerAsync();
+        await cts.CancelAsync();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+
+        polkit.ReleaseBlockedCall();
+        Assert.Equal((1000u, 123), await BoundedAsync(first));
+        Assert.Equal((1000u, 789), await BoundedAsync(service.ValidateConnectionAsync(thirdSocket, CancellationToken.None)));
+    }
+
     private static Socket CreateSocket() =>
         new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+
+    private static Task BoundedAsync(Task task) =>
+        task.WaitAsync(TimeSpan.FromSeconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
+
+    private static Task<T> BoundedAsync<T>(Task<T> task) =>
+        task.WaitAsync(TimeSpan.FromSeconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private readonly Channel<ManualTimer> _timers = Channel.CreateUnbounded<ManualTimer>();
+
+        public async Task<ManualTimer> NextTimerAsync() =>
+            await _timers.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask()
+                .WaitAsync(TimeSpan.FromSeconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new ManualTimer(callback, state, dueTime);
+            _ = _timers.Writer.TryWrite(timer);
+            return timer;
+        }
+    }
+
+    private sealed class ManualTimer(TimerCallback callback, object? state, TimeSpan dueTime) : ITimer
+    {
+        public TimeSpan DueTime { get; } = dueTime;
+
+        public void Fire() => callback(state);
+
+        public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+        public void Dispose()
+        {
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
 
     private static (SecurityService SecurityService, FakeRateLimiterService RateLimiter, FakeAuditLogger AuditLogger, FakePolkitAuthorizationService Polkit) CreateService(
         (uint Uid, uint Gid, int Pid)? credentials,
@@ -491,6 +694,29 @@ public sealed class SecurityServiceTests
                 bool isAuthorized => Task.FromResult(isAuthorized),
                 _ => throw new InvalidOperationException($"Unsupported polkit result type: {next.GetType().FullName}"),
             };
+        }
+    }
+
+    private sealed class BlockingPolkitAuthorizationService(uint blockedUid) : IPolkitAuthorizationService
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _callCount;
+
+        public TaskCompletionSource BlockedCallStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int CallCount => Volatile.Read(ref _callCount);
+
+        public void ReleaseBlockedCall() => _release.TrySetResult();
+
+        public async Task<bool> IsAuthorizedAsync(uint uid, int pid, CancellationToken cancellationToken = default)
+        {
+            _ = Interlocked.Increment(ref _callCount);
+            if (uid == blockedUid)
+            {
+                BlockedCallStarted.TrySetResult();
+                await _release.Task.WaitAsync(cancellationToken);
+            }
+
+            return true;
         }
     }
 }

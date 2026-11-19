@@ -9,6 +9,8 @@ internal static partial class LinuxStatx
     internal const int StructSize = 256;
     internal const int AtFdCwd = -100;
     internal const int AtSymlinkNoFollow = 0x100;
+    internal const uint FileTypeMask = 0xF000;
+    internal const uint SymbolicLinkFileType = 0xA000;
     internal const uint MaskType = 0x1;
     internal const uint MaskMode = 0x2;
     internal const uint MaskUid = 0x8;
@@ -32,6 +34,9 @@ internal static partial class LinuxStatx
 
     internal static int NoFollow(string path, out Statx result) =>
         statx(AtFdCwd, path, AtSymlinkNoFollow, MaskType | MaskMode | MaskUid | MaskGid, out result);
+
+    [LibraryImport("libc", EntryPoint = "geteuid")]
+    internal static partial uint EffectiveUserId();
 
     [LibraryImport("libc", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial int statx(int dirFd, string path, int flags, uint mask, out Statx buffer);

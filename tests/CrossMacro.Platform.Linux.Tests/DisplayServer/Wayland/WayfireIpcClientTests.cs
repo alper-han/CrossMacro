@@ -8,6 +8,35 @@ public sealed class WayfireIpcClientTests
 {
     private static readonly TimeSpan SocketOperationTimeout = TimeSpan.FromSeconds(2);
 
+    private const uint SelfUid = 1000;
+    private const uint ForeignUid = 1001;
+
+    private static WayfireSocketFileIdentity? OwnedBySelf(string _) => new(SelfUid, IsSymbolicLink: false);
+
+    [Fact]
+    public void ReadFileIdentity_ShouldReportOwnerAndSymbolicLinkWithoutFollowing()
+    {
+        var directory = Directory.CreateTempSubdirectory("cm-wf-id-").FullName;
+        try
+        {
+            var target = Path.Combine(directory, "target");
+            var link = Path.Combine(directory, "link");
+            File.WriteAllText(target, string.Empty);
+            File.CreateSymbolicLink(link, target);
+
+            var targetIdentity = WayfireIpcClient.ReadFileIdentity(target);
+            var linkIdentity = WayfireIpcClient.ReadFileIdentity(link);
+
+            Assert.Equal(new WayfireSocketFileIdentity(LinuxStatx.EffectiveUserId(), IsSymbolicLink: false), targetIdentity);
+            Assert.Equal(new WayfireSocketFileIdentity(LinuxStatx.EffectiveUserId(), IsSymbolicLink: true), linkIdentity);
+            Assert.Null(WayfireIpcClient.ReadFileIdentity(Path.Combine(directory, "missing")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void Constructor_ShouldPreferWayfireSocketEnvironmentVariable()
     {
@@ -18,7 +47,9 @@ public sealed class WayfireIpcClientTests
             path => string.Equals(path, envSocket, StringComparison.Ordinal),
             _ => false,
             (_, _) => [],
-            path => string.Equals(path, envSocket, StringComparison.Ordinal));
+            path => string.Equals(path, envSocket, StringComparison.Ordinal),
+            OwnedBySelf,
+            SelfUid);
 
         Assert.True(client.IsAvailable);
         Assert.Equal(envSocket, client.SocketPath);
@@ -60,7 +91,9 @@ public sealed class WayfireIpcClientTests
             {
                 callOrder.Add($"connect:{path}");
                 return string.Equals(path, tmpSocket, StringComparison.Ordinal);
-            });
+            },
+            OwnedBySelf,
+            SelfUid);
 
         Assert.True(client.IsAvailable);
         Assert.Equal(tmpSocket, client.SocketPath);
@@ -89,7 +122,9 @@ public sealed class WayfireIpcClientTests
                 checkedDirectories.Add(directory);
                 return string.Equals(directory, tempDir, StringComparison.Ordinal) ? [tmpSocket] : [];
             },
-            (string path) => string.Equals(path, tmpSocket, StringComparison.Ordinal));
+            (string path) => string.Equals(path, tmpSocket, StringComparison.Ordinal),
+            OwnedBySelf,
+            SelfUid);
 
         Assert.True(client.IsAvailable);
         Assert.Equal(tmpSocket, client.SocketPath);
@@ -113,7 +148,9 @@ public sealed class WayfireIpcClientTests
             path => path is staleSocket or liveSocket,
             directory => string.Equals(directory, runtimeDir, StringComparison.Ordinal),
             (_, _) => [staleSocket, liveSocket],
-            path => string.Equals(path, liveSocket, StringComparison.Ordinal));
+            path => string.Equals(path, liveSocket, StringComparison.Ordinal),
+            OwnedBySelf,
+            SelfUid);
 
         Assert.True(client.IsAvailable);
         Assert.Equal(liveSocket, client.SocketPath);
@@ -136,10 +173,184 @@ public sealed class WayfireIpcClientTests
             path => path is staleEnvSocket or liveRuntimeSocket,
             directory => string.Equals(directory, runtimeDir, StringComparison.Ordinal),
             (_, _) => [liveRuntimeSocket],
-            path => string.Equals(path, liveRuntimeSocket, StringComparison.Ordinal));
+            path => string.Equals(path, liveRuntimeSocket, StringComparison.Ordinal),
+            OwnedBySelf,
+            SelfUid);
 
         Assert.True(client.IsAvailable);
         Assert.Equal(liveRuntimeSocket, client.SocketPath);
+    }
+
+    [Fact]
+    public void Constructor_ShouldSkipForeignOwnedTempCandidateAndAcceptOwnTempCandidate()
+    {
+        var tempDir = Path.GetTempPath();
+        var foreignSocket = Path.Combine(tempDir, "wayfire-wayland-1.socket");
+        var ownSocket = Path.Combine(tempDir, "wayfire-wayland-2.socket");
+        var connectAttempts = new List<string>();
+
+        using var client = new WayfireIpcClient(
+            _ => null,
+            path => path is not null,
+            directory => string.Equals(directory, tempDir, StringComparison.Ordinal),
+            (_, _) => [foreignSocket, ownSocket],
+            path =>
+            {
+                connectAttempts.Add(path);
+                return true;
+            },
+            path => new WayfireSocketFileIdentity(string.Equals(path, foreignSocket, StringComparison.Ordinal) ? ForeignUid : SelfUid, IsSymbolicLink: false),
+            SelfUid);
+
+        Assert.True(client.IsAvailable);
+        Assert.Equal(ownSocket, client.SocketPath);
+        Assert.Equal([ownSocket], connectAttempts);
+    }
+
+    [Fact]
+    public void Constructor_ShouldBeUnavailableWhenOnlyForeignOwnedCandidatesExist()
+    {
+        var tempDir = Path.GetTempPath();
+        var foreignSocket = Path.Combine(tempDir, "wayfire-wayland-1.socket");
+        var connectAttempts = new List<string>();
+
+        using var client = new WayfireIpcClient(
+            _ => null,
+            _ => true,
+            directory => string.Equals(directory, tempDir, StringComparison.Ordinal),
+            (_, _) => [foreignSocket],
+            path =>
+            {
+                connectAttempts.Add(path);
+                return true;
+            },
+            _ => new WayfireSocketFileIdentity(ForeignUid, IsSymbolicLink: false),
+            SelfUid);
+
+        Assert.False(client.IsAvailable);
+        Assert.Null(client.SocketPath);
+        Assert.Empty(connectAttempts);
+    }
+
+    [Fact]
+    public void Constructor_ShouldSkipSymbolicLinkInTempDirectoryEvenWhenOwnedBySelf()
+    {
+        var tempDir = Path.GetTempPath();
+        var linkSocket = Path.Combine(tempDir, "wayfire-wayland-1.socket");
+        var realSocket = Path.Combine(tempDir, "wayfire-wayland-2.socket");
+
+        using var client = new WayfireIpcClient(
+            _ => null,
+            _ => true,
+            directory => string.Equals(directory, tempDir, StringComparison.Ordinal),
+            (_, _) => [linkSocket, realSocket],
+            _ => true,
+            path => new WayfireSocketFileIdentity(SelfUid, IsSymbolicLink: string.Equals(path, linkSocket, StringComparison.Ordinal)),
+            SelfUid);
+
+        Assert.True(client.IsAvailable);
+        Assert.Equal(realSocket, client.SocketPath);
+    }
+
+    [Fact]
+    public void Constructor_ShouldSkipForeignOwnedRuntimeDirectoryCandidate()
+    {
+        const string runtimeDir = "/run/user/1000";
+        const string foreignSocket = "/run/user/1000/wayfire-wayland-1.socket";
+
+        using var client = new WayfireIpcClient(
+            key => key is "XDG_RUNTIME_DIR" ? runtimeDir : null,
+            _ => true,
+            directory => string.Equals(directory, runtimeDir, StringComparison.Ordinal),
+            (_, _) => [foreignSocket],
+            _ => true,
+            _ => new WayfireSocketFileIdentity(ForeignUid, IsSymbolicLink: false),
+            SelfUid);
+
+        Assert.False(client.IsAvailable);
+    }
+
+    [Fact]
+    public void Constructor_ShouldRejectForeignOwnedWayfireSocketEnvironmentPath()
+    {
+        const string envSocket = "/tmp/wayfire-env.socket";
+
+        using var client = new WayfireIpcClient(
+            key => key is "WAYFIRE_SOCKET" ? envSocket : null,
+            _ => true,
+            _ => false,
+            (_, _) => [],
+            _ => true,
+            _ => new WayfireSocketFileIdentity(ForeignUid, IsSymbolicLink: false),
+            SelfUid);
+
+        Assert.False(client.IsAvailable);
+    }
+
+    [Fact]
+    public void Constructor_ShouldRejectCandidateWhenOwnershipCannotBeRead()
+    {
+        const string envSocket = "/tmp/wayfire-env.socket";
+
+        using var client = new WayfireIpcClient(
+            key => key is "WAYFIRE_SOCKET" ? envSocket : null,
+            _ => true,
+            _ => false,
+            (_, _) => [],
+            _ => true,
+            _ => null,
+            SelfUid);
+
+        Assert.False(client.IsAvailable);
+    }
+
+    [Fact]
+    public void Constructor_ShouldAcceptSymbolicLinkWayfireSocketEnvironmentPathOwnedBySelf()
+    {
+        const string envSocket = "/home/user/.config/wayfire.socket";
+
+        using var client = new WayfireIpcClient(
+            key => key is "WAYFIRE_SOCKET" ? envSocket : null,
+            _ => true,
+            _ => false,
+            (_, _) => [],
+            _ => true,
+            _ => new WayfireSocketFileIdentity(SelfUid, IsSymbolicLink: true),
+            SelfUid);
+
+        Assert.True(client.IsAvailable);
+        Assert.Equal(envSocket, client.SocketPath);
+    }
+
+    [Fact]
+    public void Constructor_ShouldAcceptRealSocketOwnedByCurrentUserUsingSystemOwnershipCheck()
+    {
+        var socketPath = TestSocketPaths.CreateShort("cm-wf-own");
+        using var server = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        try
+        {
+            server.Bind(new UnixDomainSocketEndPoint(socketPath));
+            server.Listen(1);
+
+            using var client = new WayfireIpcClient(
+                key => key is "WAYFIRE_SOCKET" ? socketPath : null,
+                File.Exists,
+                Directory.Exists,
+                Directory.GetFiles,
+                _ => true,
+                WayfireIpcClient.ReadFileIdentity,
+                LinuxStatx.EffectiveUserId());
+
+            Assert.True(client.IsAvailable);
+            Assert.Equal(socketPath, client.SocketPath);
+        }
+        finally
+        {
+            if (File.Exists(socketPath))
+            {
+                File.Delete(socketPath);
+            }
+        }
     }
 
     [Fact]
@@ -170,7 +381,9 @@ public sealed class WayfireIpcClientTests
                 path => string.Equals(path, socketPath, StringComparison.Ordinal),
                 _ => false,
                 (_, _) => [],
-                path => string.Equals(path, socketPath, StringComparison.Ordinal));
+                path => string.Equals(path, socketPath, StringComparison.Ordinal),
+                OwnedBySelf,
+                SelfUid);
 
             var response = await client.SendRequestAsync("window-rules/get_cursor_position", timeoutCts.Token).WaitAsync(SocketOperationTimeout, TimeProvider.System, timeoutCts.Token);
             var requestPayload = await serverTask.WaitAsync(SocketOperationTimeout, TimeProvider.System, CancellationToken.None);
@@ -223,7 +436,9 @@ public sealed class WayfireIpcClientTests
                 path => string.Equals(path, socketPath, StringComparison.Ordinal),
                 _ => false,
                 (_, _) => [],
-                path => string.Equals(path, socketPath, StringComparison.Ordinal));
+                path => string.Equals(path, socketPath, StringComparison.Ordinal),
+                OwnedBySelf,
+                SelfUid);
 
             var response = await client.SendRequestAsync("window-rules/get_cursor_position", timeoutCts.Token);
 

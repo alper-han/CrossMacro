@@ -82,8 +82,70 @@ const MouseInterface = `
   </interface>
 </node>`;
 
+// Callers are authenticated by the process behind the D-Bus sender. CrossMacro writes the
+// canonical path of its own executable into <extension dir>/allowed-clients (one absolute path per
+// line); Flatpak builds are recognised by the app id in the sandbox's /.flatpak-info instead,
+// because the executable path inside the sandbox is meaningless on the host.
+const ALLOWED_CLIENTS_FILE = 'allowed-clients';
+const FLATPAK_APP_ID = 'io.github.alper_han.crossmacro';
+const ERROR_ACCESS_DENIED = 'io.github.alper_han.crossmacro.Tracker.Error.AccessDenied';
+const ERROR_FAILED = 'io.github.alper_han.crossmacro.Tracker.Error.Failed';
+const MAX_TRACKED_SENDERS = 64;
+
+function normalizeExecutablePath(path) {
+    // /proc/<pid>/exe appends " (deleted)" when the binary was replaced while running (updates).
+    return path.replace(/ \(deleted\)$/, '');
+}
+
+function parseAllowedClients(text) {
+    return new Set(
+        text.split('\n')
+            .map(line => normalizeExecutablePath(line.trim()))
+            .filter(line => line.startsWith('/'))
+    );
+}
+
+function readFlatpakApplicationName(text) {
+    let inApplication = false;
+    for (const rawLine of text.split('\n')) {
+        const line = rawLine.trim();
+        if (line.startsWith('[')) {
+            inApplication = line === '[Application]';
+            continue;
+        }
+
+        if (inApplication) {
+            const match = /^name\s*=\s*(.*)$/.exec(line);
+            if (match) {
+                return match[1].trim();
+            }
+        }
+    }
+
+    return null;
+}
+
 export default class CrossMacroExtension extends Extension {
     enable() {
+        this._authorizedSenders = new Set();
+        this._deniedSenders = new Set();
+        this._allowedClients = this._loadAllowedClients();
+        this._nameWatchId = Gio.DBus.session.signal_subscribe(
+            'org.freedesktop.DBus',
+            'org.freedesktop.DBus',
+            'NameOwnerChanged',
+            '/org/freedesktop/DBus',
+            null,
+            Gio.DBusSignalFlags.NONE,
+            (_connection, _sender, _path, _iface, _signal, parameters) => {
+                const [name, _oldOwner, newOwner] = parameters.deepUnpack();
+                if (name.startsWith(':') && newOwner === '') {
+                    this._authorizedSenders.delete(name);
+                    this._deniedSenders.delete(name);
+                }
+            }
+        );
+
         this._dbusImpl = Gio.DBusExportedObject.wrapJSObject(MouseInterface, this);
         this._dbusImpl.export(Gio.DBus.session, '/io/github/alper_han/crossmacro/Tracker');
 
@@ -121,11 +183,159 @@ export default class CrossMacroExtension extends Extension {
             Gio.DBus.session.unown_name(this._nameOwnerId);
             this._nameOwnerId = null;
         }
+
+        if (this._nameWatchId) {
+            Gio.DBus.session.signal_unsubscribe(this._nameWatchId);
+            this._nameWatchId = null;
+        }
+
+        this._authorizedSenders = null;
+        this._deniedSenders = null;
+        this._allowedClients = null;
     }
 
-    GetPosition() {
-        let [x, y, mask] = global.get_pointer();
-        return [x, y];
+    _loadAllowedClients() {
+        try {
+            const [ok, bytes] = GLib.file_get_contents(GLib.build_filenamev([this.path, ALLOWED_CLIENTS_FILE]));
+            return ok ? parseAllowedClients(new TextDecoder().decode(bytes)) : new Set();
+        } catch (_error) {
+            // Missing or unreadable list: nobody but a Flatpak CrossMacro is authorized.
+            return new Set();
+        }
+    }
+
+    _getSenderPid(sender) {
+        return new Promise((resolve, reject) => {
+            Gio.DBus.session.call(
+                'org.freedesktop.DBus',
+                '/org/freedesktop/DBus',
+                'org.freedesktop.DBus',
+                'GetConnectionUnixProcessID',
+                new GLib.Variant('(s)', [sender]),
+                new GLib.VariantType('(u)'),
+                Gio.DBusCallFlags.NONE,
+                -1,
+                null,
+                (connection, result) => {
+                    try {
+                        const [pid] = connection.call_finish(result).deepUnpack();
+                        resolve(pid);
+                    } catch (error) {
+                        reject(error);
+                    }
+                }
+            );
+        });
+    }
+
+    // Sandboxed callers reach the bus through xdg-dbus-proxy, which runs with the app's
+    // /.flatpak-info (read-only, written by Flatpak), so the reported pid identifies the app.
+    _isCrossMacroFlatpak(pid) {
+        try {
+            const [ok, bytes] = GLib.file_get_contents(`/proc/${pid}/root/.flatpak-info`);
+            return ok && readFlatpakApplicationName(new TextDecoder().decode(bytes)) === FLATPAK_APP_ID;
+        } catch (_error) {
+            return false;
+        }
+    }
+
+    _readExecutable(pid) {
+        try {
+            return normalizeExecutablePath(GLib.file_read_link(`/proc/${pid}/exe`));
+        } catch (_error) {
+            return null;
+        }
+    }
+
+    _isAllowedProcess(pid) {
+        if (this._isCrossMacroFlatpak(pid)) {
+            return true;
+        }
+
+        const exe = this._readExecutable(pid);
+        if (exe === null) {
+            return false;
+        }
+
+        if (this._allowedClients.has(exe)) {
+            return true;
+        }
+
+        // CrossMacro may have registered a new install path since enable(); re-read once per failure.
+        this._allowedClients = this._loadAllowedClients();
+        return this._allowedClients.has(exe);
+    }
+
+    async _isAuthorized(sender) {
+        if (!sender || !this._authorizedSenders) {
+            return false;
+        }
+
+        if (this._authorizedSenders.has(sender)) {
+            return true;
+        }
+
+        let pid;
+        try {
+            pid = await this._getSenderPid(sender);
+        } catch (_error) {
+            return false;
+        }
+
+        // The extension may have been disabled while the bus call was in flight.
+        if (!this._authorizedSenders) {
+            return false;
+        }
+
+        if (this._isAllowedProcess(pid)) {
+            if (this._authorizedSenders.size >= MAX_TRACKED_SENDERS) {
+                this._authorizedSenders.clear();
+            }
+
+            this._authorizedSenders.add(sender);
+            return true;
+        }
+
+        if (!this._deniedSenders.has(sender)) {
+            if (this._deniedSenders.size >= MAX_TRACKED_SENDERS) {
+                this._deniedSenders.clear();
+            }
+
+            this._deniedSenders.add(sender);
+            console.warn(`CrossMacroExtension: denied D-Bus caller ${sender} (pid ${pid}, exe ${this._readExecutable(pid) ?? 'unknown'})`);
+        }
+
+        return false;
+    }
+
+    // Every exported method is the <Name>Async(parameters, invocation) form, answered here:
+    // GJS prefers a handler named like the method over <Name>Async and only the newest GJS
+    // understands a promise-returning one, so the invocation is the portable contract.
+    // `handler` returns the out-argument array for `signature` (or a promise of it).
+    _respond(invocation, signature, handler) {
+        this._isAuthorized(invocation.get_sender()).then(
+            authorized => {
+                if (!authorized) {
+                    invocation.return_dbus_error(ERROR_ACCESS_DENIED, 'Caller is not an authorized CrossMacro client');
+                    return null;
+                }
+
+                return Promise.resolve().then(handler).then(
+                    result => invocation.return_value(new GLib.Variant(signature, result)),
+                    error => {
+                        console.error('CrossMacroExtension: method call failed:', error);
+                        invocation.return_dbus_error(ERROR_FAILED, String(error?.message ?? error));
+                    }
+                );
+            }
+        );
+    }
+
+    GetPositionAsync(_parameters, invocation) {
+        this._respond(invocation, '(ii)', () => {
+            let [x, y, _mask] = global.get_pointer();
+            return [x, y];
+        });
     }
 
     _publishPosition(x, y) {
@@ -135,35 +345,21 @@ export default class CrossMacroExtension extends Extension {
 
         this._lastPointerX = x;
         this._lastPointerY = y;
+        // Broadcast: only pointer coordinates leak, and on Flatpak the bus proxy already hides it
+        // from apps without talk access to this name.
         this._dbusImpl.emit_signal(
             'PositionChanged',
             new GLib.Variant('(ii)', [x, y])
         );
     }
 
-    GetResolution() {
-        let width = global.stage.get_width();
-        let height = global.stage.get_height();
-        return [width, height];
+    GetResolutionAsync(_parameters, invocation) {
+        this._respond(invocation, '(ii)', () => [global.stage.get_width(), global.stage.get_height()]);
     }
 
-    // Exported as CaptureAreaAsync(parameters, invocation): GJS answers the method itself
-    // from this handler, which works on every GJS version. A promise-returning
-    // CaptureArea() is only honored by newer GJS releases.
     CaptureAreaAsync(parameters, invocation) {
         const [x, y, width, height] = parameters;
-        this._captureArea(x, y, width, height).then(
-            ([base64, stride, hasAlpha]) => {
-                invocation.return_value(new GLib.Variant('(sib)', [base64, stride, hasAlpha]));
-            },
-            error => {
-                console.error('CrossMacroExtension: CaptureArea failed:', error);
-                invocation.return_dbus_error(
-                    'io.github.alper_han.crossmacro.Tracker.Error.CaptureFailed',
-                    String(error?.message ?? error)
-                );
-            }
-        );
+        this._respond(invocation, '(sib)', () => this._captureArea(x, y, width, height));
     }
 
     async _captureArea(x, y, width, height) {
@@ -226,17 +422,26 @@ export default class CrossMacroExtension extends Extension {
         };
     }
 
-    GetWindows() {
-        let wins = this._listWindows().map(w => this._windowToJson(w)).filter(w => w !== null);
-        return JSON.stringify(wins);
+    GetWindowsAsync(_parameters, invocation) {
+        this._respond(invocation, '(s)', () => {
+            let wins = this._listWindows().map(w => this._windowToJson(w)).filter(w => w !== null);
+            return [JSON.stringify(wins)];
+        });
     }
 
-    GetActiveWindow() {
-        let w = global.display.focus_window;
-        return w ? JSON.stringify(this._windowToJson(w)) : "null";
+    GetActiveWindowAsync(_parameters, invocation) {
+        this._respond(invocation, '(s)', () => {
+            let w = global.display.focus_window;
+            return [w ? JSON.stringify(this._windowToJson(w)) : "null"];
+        });
     }
 
-    FocusWindow(address) {
+    FocusWindowAsync(parameters, invocation) {
+        const [address] = parameters;
+        this._respond(invocation, '(b)', () => [this._focusWindow(address)]);
+    }
+
+    _focusWindow(address) {
         let id = Number(address);
         let w = this._listWindows().find(win => win.get_id() === id);
         if (w) {
@@ -247,7 +452,12 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    CloseWindow(address) {
+    CloseWindowAsync(parameters, invocation) {
+        const [address] = parameters;
+        this._respond(invocation, '(b)', () => [this._closeWindow(address)]);
+    }
+
+    _closeWindow(address) {
         let id = Number(address);
         let w = this._listWindows().find(win => win.get_id() === id);
         if (w) {
@@ -257,7 +467,12 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
     
-    MoveActiveWindow(x, y) {
+    MoveActiveWindowAsync(parameters, invocation) {
+        const [x, y] = parameters;
+        this._respond(invocation, '(b)', () => [this._moveActiveWindow(x, y)]);
+    }
+
+    _moveActiveWindow(x, y) {
         let w = global.display.focus_window;
         if (w) {
             let rect = w.get_frame_rect();
@@ -267,7 +482,12 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    ResizeActiveWindow(width, height) {
+    ResizeActiveWindowAsync(parameters, invocation) {
+        const [width, height] = parameters;
+        this._respond(invocation, '(b)', () => [this._resizeActiveWindow(width, height)]);
+    }
+
+    _resizeActiveWindow(width, height) {
         let w = global.display.focus_window;
         if (w) {
             let rect = w.get_frame_rect();
@@ -277,7 +497,11 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    MaximizeActiveWindow() {
+    MaximizeActiveWindowAsync(_parameters, invocation) {
+        this._respond(invocation, '(b)', () => [this._maximizeActiveWindow()]);
+    }
+
+    _maximizeActiveWindow() {
         let w = global.display.focus_window;
         if (w) {
             let isMax = false;
@@ -311,7 +535,11 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    FullscreenActiveWindow() {
+    FullscreenActiveWindowAsync(_parameters, invocation) {
+        this._respond(invocation, '(b)', () => [this._fullscreenActiveWindow()]);
+    }
+
+    _fullscreenActiveWindow() {
         let w = global.display.focus_window;
         if (w) {
             if (w.is_fullscreen()) {
@@ -324,7 +552,11 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    CenterActiveWindow() {
+    CenterActiveWindowAsync(_parameters, invocation) {
+        this._respond(invocation, '(b)', () => [this._centerActiveWindow()]);
+    }
+
+    _centerActiveWindow() {
         let w = global.display.focus_window;
         if (w) {
             let monitorIndex = w.get_monitor();
@@ -346,12 +578,19 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    GetActiveWorkspace() {
-        let ws = global.workspace_manager.get_active_workspace();
-        return ws ? ws.index().toString() : "";
+    GetActiveWorkspaceAsync(_parameters, invocation) {
+        this._respond(invocation, '(s)', () => {
+            let ws = global.workspace_manager.get_active_workspace();
+            return [ws ? ws.index().toString() : ""];
+        });
     }
 
-    SwitchWorkspace(name) {
+    SwitchWorkspaceAsync(parameters, invocation) {
+        const [name] = parameters;
+        this._respond(invocation, '(b)', () => [this._switchWorkspace(name)]);
+    }
+
+    _switchWorkspace(name) {
         let index = Number(name);
         if (isNaN(index)) return false;
         let ws = global.workspace_manager.get_workspace_by_index(index);
@@ -362,7 +601,12 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    MoveActiveWindowToWorkspace(name) {
+    MoveActiveWindowToWorkspaceAsync(parameters, invocation) {
+        const [name] = parameters;
+        this._respond(invocation, '(b)', () => [this._moveActiveWindowToWorkspace(name)]);
+    }
+
+    _moveActiveWindowToWorkspace(name) {
         let index = Number(name);
         if (isNaN(index)) return false;
         let w = global.display.focus_window;
@@ -374,7 +618,12 @@ export default class CrossMacroExtension extends Extension {
         return false;
     }
 
-    MoveWindowToWorkspaceByAddress(address, name) {
+    MoveWindowToWorkspaceByAddressAsync(parameters, invocation) {
+        const [address, name] = parameters;
+        this._respond(invocation, '(b)', () => [this._moveWindowToWorkspaceByAddress(address, name)]);
+    }
+
+    _moveWindowToWorkspaceByAddress(address, name) {
         let id = Number(address);
         let index = Number(name);
         if (isNaN(index)) return false;

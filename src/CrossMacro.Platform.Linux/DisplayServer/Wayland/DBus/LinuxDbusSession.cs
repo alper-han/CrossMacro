@@ -10,9 +10,11 @@ internal sealed class LinuxDbusSession : IDisposable
         _connection = connection;
     }
 
-    public static async Task<LinuxDbusSession> ConnectAsync(CancellationToken cancellationToken = default)
+    public static Task<LinuxDbusSession> ConnectAsync(CancellationToken cancellationToken = default)
+        => ConnectAsync(LinuxDbusTransportBoundary.CreateSessionConnection(), cancellationToken);
+
+    internal static async Task<LinuxDbusSession> ConnectAsync(DBusConnection connection, CancellationToken cancellationToken)
     {
-        var connection = LinuxDbusTransportBoundary.CreateSessionConnection();
         try
         {
             await connection.ConnectAsync().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);

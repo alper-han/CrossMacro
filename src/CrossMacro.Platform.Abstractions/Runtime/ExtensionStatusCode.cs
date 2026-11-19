@@ -6,4 +6,5 @@ public enum ExtensionStatusCode
     Enabled = 1,
     Warning = 2,
     Error = 3,
+    UpdatePending = 4,
 }

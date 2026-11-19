@@ -5,6 +5,18 @@ internal sealed class GnomeTrackerClient(DBusConnection connection) : LinuxDbusC
 {
     internal const string Interface = "io.github.alper_han.crossmacro.Tracker";
 
+    private const string AccessDenied = Interface + ".Error.AccessDenied";
+
+    internal static bool IsUnavailable(DBusExceptionBase exception) =>
+        exception is not DBusErrorReplyException reply || reply.ErrorName is
+            AccessDenied or
+            "org.freedesktop.DBus.Error.AccessDenied" or
+            "org.freedesktop.DBus.Error.ServiceUnknown" or
+            "org.freedesktop.DBus.Error.NameHasNoOwner" or
+            "org.freedesktop.DBus.Error.UnknownObject" or
+            "org.freedesktop.DBus.Error.UnknownInterface" or
+            "org.freedesktop.DBus.Error.UnknownMethod";
+
     public Task<(int x, int y)> GetPositionAsync() => CallAsync("GetPosition", ReadGetPositionReply);
     public Task<(int width, int height)> GetResolutionAsync() => CallAsync("GetResolution", ReadGetResolutionReply);
     public async Task<IDisposable> WatchPositionChangedAsync(Action<Exception?, (int x, int y)> handler)

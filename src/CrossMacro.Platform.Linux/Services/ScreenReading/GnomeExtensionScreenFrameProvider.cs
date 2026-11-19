@@ -41,10 +41,15 @@ public sealed class GnomeExtensionScreenFrameProvider : IScreenFrameProvider
         }
 
         var resolution = await _positionProvider.GetScreenResolutionAsync().ConfigureAwait(false);
+        if (options.CancellationToken.IsCancellationRequested)
+        {
+            return LinuxScreenFrameProviderResults.CanceledBeforeStart("GNOME Shell extension screen capture was canceled before it started.");
+        }
+
         if (resolution is null)
         {
             return ScreenReadResultFactory.Failure<ScreenFrame>(
-                ScreenReadErrorKind.CaptureFailed,
+                ScreenReadErrorKind.BackendUnavailable,
                 "Failed to retrieve screen resolution from GNOME extension.");
         }
 
@@ -57,14 +62,13 @@ public sealed class GnomeExtensionScreenFrameProvider : IScreenFrameProvider
                 $"Invalid GNOME Shell extension capture region {bounds}.");
         }
 
-        if (options.CancellationToken.IsCancellationRequested)
-        {
-            return LinuxScreenFrameProviderResults.CanceledBeforeStart("GNOME Shell extension screen capture was canceled before it started.");
-        }
-
         try
         {
             return await CaptureCoreAsync(bounds).ConfigureAwait(false);
+        }
+        catch (DBusExceptionBase ex) when (GnomeTrackerClient.IsUnavailable(ex))
+        {
+            return ScreenReadResultFactory.Failure<ScreenFrame>(ScreenReadErrorKind.BackendUnavailable, ex.Message);
         }
         catch (Exception ex) when (LinuxScreenFrameProviderResults.IsKnownCaptureException(ex))
         {
@@ -112,7 +116,7 @@ public sealed class GnomeExtensionScreenFrameProvider : IScreenFrameProvider
         }
 
         var status = provider.CurrentExtensionStatus;
-        if (status is null || status.Code is not ExtensionStatusCode.Enabled)
+        if (!provider.IsTrackerAvailable)
         {
             return GnomeExtensionSupportResult.Failure(
                 ScreenReadErrorKind.BackendUnavailable,

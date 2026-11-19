@@ -575,6 +575,54 @@ public sealed class RunScriptWindowRuntimeTests
         }
     }
 
+    // ---- unreachable backend ----------------------------------------------------------
+
+    [Theory]
+    [InlineData("window active fullscreen result", "false")]
+    [InlineData("window search title Firefox result", "")]
+    [InlineData("window getdesktop result", "")]
+    public async Task ExecuteStepAsync_WhenWindowBackendIsUnreachable_StoresTheNoWindowResultAndContinues(string step, string expected)
+    {
+        var unreachable = new IOException("GNOME Shell tracker request failed: ServiceUnknown");
+        var wm = Substitute.For<IWindowManager>();
+        _ = wm.GetActiveWindowAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<WindowInfo?>(unreachable));
+        _ = wm.GetWindowsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<System.Collections.Generic.IReadOnlyList<WindowInfo>>(unreachable));
+        _ = wm.GetActiveWorkspaceAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<string?>(unreachable));
+        var vars = Vars();
+
+        await Executor(wm).ExecuteStepAsync(step, 1, vars, TestContext.Current.CancellationToken);
+
+        _ = vars.Should().Contain("result", expected);
+    }
+
+    [Fact]
+    public async Task ExecuteStepAsync_WhenWindowBackendRejectsAMutation_ContinuesPlayback()
+    {
+        var wm = Substitute.For<IWindowManager>();
+        _ = wm.CloseWindowByTitleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<bool>(new IOException("GNOME Shell tracker request failed: AccessDenied")));
+
+        await Executor(wm).ExecuteStepAsync("window close title notepad", 1, Vars(), TestContext.Current.CancellationToken);
+
+        _ = await wm.Received(1).CloseWindowByTitleAsync("notepad", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteStepAsync_WhenCancelledWhileBackendIsUnreachable_StillCancels()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var wm = Substitute.For<IWindowManager>();
+        _ = wm.GetWindowsAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            cancellation.Cancel();
+            return Task.FromException<System.Collections.Generic.IReadOnlyList<WindowInfo>>(new IOException("tracker gone"));
+        });
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Executor(wm).ExecuteStepAsync("window search title Firefox result", 1, Vars(), cancellation.Token));
+    }
+
     // ---- helpers ----------------------------------------------------------------------
 
     private static RunScriptWindowExecutor Executor(IWindowManager wm) => new(wm);

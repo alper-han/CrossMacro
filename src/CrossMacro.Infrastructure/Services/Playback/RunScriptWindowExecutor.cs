@@ -12,6 +12,8 @@ internal sealed class RunScriptWindowExecutor
 
     private static readonly IReadOnlyDictionary<string, IWindowCommandHandler> ValidationHandlers = CreateHandlers(TimeProvider.System);
 
+    private static readonly NullWindowManager NoWindows = new();
+
     private static Dictionary<string, IWindowCommandHandler> CreateHandlers(
         TimeProvider timeProvider,
         Func<TimeSpan, CancellationToken, Task>? delayAsync = null) => new IWindowCommandHandler[]
@@ -119,7 +121,18 @@ internal sealed class RunScriptWindowExecutor
             throw new InvalidOperationException($"{stepPrefix}{error}");
         }
 
-        await handler.ExecuteAsync(parts, variables, stepNumber, _windowManager, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await handler.ExecuteAsync(parts, variables, stepNumber, _windowManager, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        {
+            // An unreachable window backend (for example a GNOME extension that is not loaded yet) must not stop
+            // playback: finish the step as if the desktop had no matching window, which is what the KDE and
+            // Hyprland backends answer. Interactive window commands report the failure instead.
+            Log.Warning(ex, "Step {Step}: window manager is unavailable; continuing as if no window matched", stepNumber);
+            await handler.ExecuteAsync(parts, variables, stepNumber, NoWindows, cancellationToken).ConfigureAwait(false);
+        }
     }
 
 }

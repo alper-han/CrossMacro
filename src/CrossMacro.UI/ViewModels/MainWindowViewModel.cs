@@ -431,10 +431,13 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 return;
             }
 
-            ExtensionWarning = string.IsNullOrEmpty(e.Message) ? null : e.Message;
+            var message = e.Code is ExtensionStatusCode.UpdatePending
+                ? _localizationService["MainWindow_GnomeExtensionUpdatePending"]
+                : e.Message;
+            ExtensionWarning = message;
             ShowAppNotification(
                 title: _localizationService["MainWindow_GnomeExtensionTitle"],
-                message: e.Message,
+                message: message,
                 severity: e.Code is ExtensionStatusCode.Error
                     ? AppNotificationSeverity.Error
                     : AppNotificationSeverity.Warning,

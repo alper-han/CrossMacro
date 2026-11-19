@@ -16,26 +16,42 @@ public sealed class WindowCommandService(IWindowManager? windowManager, TimeProv
             return unsupported;
         }
 
+        try
+        {
+            return await ExecuteCoreAsync(resolvedWindowManager, options, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return OperationResult.Fail(ExecutionOutcomeCode.EnvironmentError, "Window manager request failed.", [ex.Message]);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            return OperationResult.Fail(ExecutionOutcomeCode.RuntimeError, "The window manager returned an invalid response.", [ex.Message]);
+        }
+    }
+
+    private Task<OperationResult> ExecuteCoreAsync(IWindowManager resolvedWindowManager, WindowOptions options, CancellationToken cancellationToken)
+    {
         return options.Action switch
         {
-            WindowAction.Active => await ActiveAsync(resolvedWindowManager, cancellationToken).ConfigureAwait(false),
-            WindowAction.List => await ListAsync(resolvedWindowManager, cancellationToken).ConfigureAwait(false),
-            WindowAction.Search when options.Selector is { } selector => await SearchAsync(resolvedWindowManager, selector, cancellationToken).ConfigureAwait(false),
-            WindowAction.Wait when options.Selector is { } selector => await WaitAsync(resolvedWindowManager, selector, options.TimeoutMs ?? 5000, cancellationToken).ConfigureAwait(false),
-            WindowAction.Focus when options.Selector is { } selector => await FocusAsync(resolvedWindowManager, selector, cancellationToken).ConfigureAwait(false),
-            WindowAction.Close when options.Selector is { Kind: WindowSelectorKind.Address or WindowSelectorKind.Title } selector => await CloseAsync(resolvedWindowManager, selector, cancellationToken).ConfigureAwait(false),
-            WindowAction.Move when options.X is int x && options.Y is int y => await MutationAsync("move", () => resolvedWindowManager.MoveActiveWindowAsync(x, y, cancellationToken)).ConfigureAwait(false),
-            WindowAction.Resize when options.Width is int width && options.Height is int height => await MutationAsync("resize", () => resolvedWindowManager.ResizeActiveWindowAsync(width, height, cancellationToken)).ConfigureAwait(false),
-            WindowAction.Center => await MutationAsync("center", () => resolvedWindowManager.CenterActiveWindowAsync(cancellationToken)).ConfigureAwait(false),
-            WindowAction.Maximize => await MutationAsync("maximize", () => resolvedWindowManager.MaximizeActiveWindowAsync(cancellationToken)).ConfigureAwait(false),
-            WindowAction.Fullscreen => await MutationAsync("fullscreen", () => resolvedWindowManager.FullscreenActiveWindowAsync(cancellationToken)).ConfigureAwait(false),
-            WindowAction.Floating => await MutationAsync("float", () => resolvedWindowManager.FloatActiveWindowAsync(cancellationToken)).ConfigureAwait(false),
-            WindowAction.WorkspaceGet => await WorkspaceGetAsync(resolvedWindowManager, cancellationToken).ConfigureAwait(false),
-            WindowAction.WorkspaceSwitch when !string.IsNullOrWhiteSpace(options.WorkspaceName) => await MutationAsync("workspace switch", () => resolvedWindowManager.SwitchWorkspaceAsync(options.WorkspaceName, cancellationToken)).ConfigureAwait(false),
-            WindowAction.WorkspaceMoveActive when !string.IsNullOrWhiteSpace(options.WorkspaceName) => await MutationAsync("workspace move-active", () => resolvedWindowManager.MoveActiveWindowToWorkspaceAsync(options.WorkspaceName, cancellationToken)).ConfigureAwait(false),
-            WindowAction.WorkspaceMoveWindow when options.Selector is { Kind: WindowSelectorKind.Address } selector && !string.IsNullOrWhiteSpace(options.WorkspaceName) => await MutationAsync("workspace move-window", () => resolvedWindowManager.MoveWindowToWorkspaceByAddressAsync(selector.Value, options.WorkspaceName, cancellationToken)).ConfigureAwait(false),
-            WindowAction.Search or WindowAction.Wait or WindowAction.Focus or WindowAction.Close or WindowAction.Move or WindowAction.Resize or WindowAction.WorkspaceSwitch or WindowAction.WorkspaceMoveActive or WindowAction.WorkspaceMoveWindow => InvalidOptions(options.Action),
-            _ => OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "Unknown window action."),
+            WindowAction.Active => ActiveAsync(resolvedWindowManager, cancellationToken),
+            WindowAction.List => ListAsync(resolvedWindowManager, cancellationToken),
+            WindowAction.Search when options.Selector is { } selector => SearchAsync(resolvedWindowManager, selector, cancellationToken),
+            WindowAction.Wait when options.Selector is { } selector => WaitAsync(resolvedWindowManager, selector, options.TimeoutMs ?? 5000, cancellationToken),
+            WindowAction.Focus when options.Selector is { } selector => FocusAsync(resolvedWindowManager, selector, cancellationToken),
+            WindowAction.Close when options.Selector is { Kind: WindowSelectorKind.Address or WindowSelectorKind.Title } selector => CloseAsync(resolvedWindowManager, selector, cancellationToken),
+            WindowAction.Move when options.X is int x && options.Y is int y => MutationAsync("move", () => resolvedWindowManager.MoveActiveWindowAsync(x, y, cancellationToken)),
+            WindowAction.Resize when options.Width is int width && options.Height is int height => MutationAsync("resize", () => resolvedWindowManager.ResizeActiveWindowAsync(width, height, cancellationToken)),
+            WindowAction.Center => MutationAsync("center", () => resolvedWindowManager.CenterActiveWindowAsync(cancellationToken)),
+            WindowAction.Maximize => MutationAsync("maximize", () => resolvedWindowManager.MaximizeActiveWindowAsync(cancellationToken)),
+            WindowAction.Fullscreen => MutationAsync("fullscreen", () => resolvedWindowManager.FullscreenActiveWindowAsync(cancellationToken)),
+            WindowAction.Floating => MutationAsync("float", () => resolvedWindowManager.FloatActiveWindowAsync(cancellationToken)),
+            WindowAction.WorkspaceGet => WorkspaceGetAsync(resolvedWindowManager, cancellationToken),
+            WindowAction.WorkspaceSwitch when !string.IsNullOrWhiteSpace(options.WorkspaceName) => MutationAsync("workspace switch", () => resolvedWindowManager.SwitchWorkspaceAsync(options.WorkspaceName, cancellationToken)),
+            WindowAction.WorkspaceMoveActive when !string.IsNullOrWhiteSpace(options.WorkspaceName) => MutationAsync("workspace move-active", () => resolvedWindowManager.MoveActiveWindowToWorkspaceAsync(options.WorkspaceName, cancellationToken)),
+            WindowAction.WorkspaceMoveWindow when options.Selector is { Kind: WindowSelectorKind.Address } selector && !string.IsNullOrWhiteSpace(options.WorkspaceName) => MutationAsync("workspace move-window", () => resolvedWindowManager.MoveWindowToWorkspaceByAddressAsync(selector.Value, options.WorkspaceName, cancellationToken)),
+            WindowAction.Search or WindowAction.Wait or WindowAction.Focus or WindowAction.Close or WindowAction.Move or WindowAction.Resize or WindowAction.WorkspaceSwitch or WindowAction.WorkspaceMoveActive or WindowAction.WorkspaceMoveWindow => Task.FromResult(InvalidOptions(options.Action)),
+            _ => Task.FromResult(OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "Unknown window action.")),
         };
     }
 

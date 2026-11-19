@@ -18,13 +18,6 @@ public sealed class GnomePositionProvider :
     }
 
     private const string METADATA_JSON = "{\n  \"name\": \"CrossMacro Integration\",\n  \"description\": \"Window management, screen capture, and cursor tracking for CrossMacro\",\n  \"uuid\": \"crossmacro@zynix.net\",\n  \"shell-version\": [ \"45\", \"46\", \"47\", \"48\", \"49\", \"50\", \"51\" ]\n}\n";
-    private const string ExtensionUuid = "crossmacro@zynix.net";
-
-    private static readonly string ExtensionPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ".local", "share", "gnome-shell", "extensions", ExtensionUuid);
-    private static readonly string ExtensionJsPath = Path.Combine(ExtensionPath, "extension.js");
-    private static readonly string MetadataJsonPath = Path.Combine(ExtensionPath, "metadata.json");
 
     private LinuxDbusSession? _dbusSession;
     private GnomeTrackerClient? _trackerClient;
@@ -35,6 +28,7 @@ public sealed class GnomePositionProvider :
     private readonly CancellationToken _lifetimeToken;
     private bool _isInitialized;
     private bool _resolutionUnavailableLogged;
+    private bool _updatePending;
     private bool _disposed;
 
     public event EventHandler<ExtensionStatusChangedEventArgs>? ExtensionStatusUpdated;
@@ -46,11 +40,15 @@ public sealed class GnomePositionProvider :
 
     public string ProviderName => "GNOME Shell Extension (DBus)";
     public bool IsSupported { get; private set; }
+    internal bool IsTrackerAvailable { get; private set; }
 
     public GnomePositionProvider()
         : this(LinuxEnvironmentVariables.CaptureCurrentSnapshot()) { /* Empty */ }
 
     public GnomePositionProvider(LinuxEnvironmentSnapshot environment)
+        : this(environment, GnomeAllowedClients.ExtensionPath, LinuxDbusTransportBoundary.CreateSessionConnection) { /* Empty */ }
+
+    internal GnomePositionProvider(LinuxEnvironmentSnapshot environment, string extensionPath, Func<DBusConnection> createConnection)
     {
         _lifetimeCancellation = new CancellationTokenSource();
         _lifetimeToken = _lifetimeCancellation.Token;
@@ -64,7 +62,7 @@ public sealed class GnomePositionProvider :
 
         if (IsSupported)
         {
-            _ = Task.Run(() => InitializeAsync(_lifetimeToken), CancellationToken.None);
+            _ = Task.Run(() => InitializeAsync(extensionPath, createConnection, _lifetimeToken), CancellationToken.None);
         }
         else
         {
@@ -72,33 +70,43 @@ public sealed class GnomePositionProvider :
         }
     }
 
-    private async Task EnsureExtensionInstalledAsync(CancellationToken cancellationToken)
+    private async Task EnsureExtensionInstalledAsync(string extensionPath, CancellationToken cancellationToken)
     {
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            bool jsExisted = File.Exists(ExtensionJsPath);
-            bool metadataExisted = File.Exists(MetadataJsonPath);
-            bool wasFreshInstall = !jsExisted || !metadataExisted;
+            var extensionJsPath = Path.Combine(extensionPath, "extension.js");
+            var metadataJsonPath = Path.Combine(extensionPath, "metadata.json");
+            bool jsExisted = File.Exists(extensionJsPath);
+            bool wasFreshInstall = !jsExisted || !File.Exists(metadataJsonPath);
 
             if (wasFreshInstall)
             {
-                Log.Information("[GnomePositionProvider] Installing GNOME Shell extension to {Path}", ExtensionPath);
+                Log.Information("[GnomePositionProvider] Installing GNOME Shell extension to {Path}", extensionPath);
             }
 
-            _ = Directory.CreateDirectory(ExtensionPath);
+            _ = Directory.CreateDirectory(extensionPath);
 
-            bool jsUpdated = await EnsureFileContentAsync(ExtensionJsPath, EXTENSION_JS, cancellationToken).ConfigureAwait(false);
-            bool metadataUpdated = await EnsureFileContentAsync(MetadataJsonPath, METADATA_JSON, cancellationToken).ConfigureAwait(false);
+            // The allow-list goes in first: a freshly loaded extension denies every caller that is not on it.
+            bool allowListUpdated = GnomeAllowedClients.RegisterCurrentExecutable(extensionPath);
+            bool jsUpdated = await EnsureFileContentAsync(extensionJsPath, EXTENSION_JS, cancellationToken).ConfigureAwait(false);
+            _updatePending = jsExisted && jsUpdated;
+            bool metadataUpdated = await EnsureFileContentAsync(metadataJsonPath, METADATA_JSON, cancellationToken).ConfigureAwait(false);
 
-            if (jsUpdated || metadataUpdated)
+            if (jsUpdated || metadataUpdated || allowListUpdated)
             {
                 var action = wasFreshInstall ? "installed" : "updated";
                 Log.Information("[GnomePositionProvider] Extension files {Action} successfully", action);
             }
             else
             {
-                Log.Debug("[GnomePositionProvider] Extension files already up to date at {Path}", ExtensionPath);
+                Log.Debug("[GnomePositionProvider] Extension files already up to date at {Path}", extensionPath);
+            }
+
+            if (_updatePending)
+            {
+                // GNOME Shell on Wayland keeps running the old extension code until the next login.
+                Log.Warning("[GnomePositionProvider] Extension code was updated; log out and back in to activate the new version");
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -139,7 +147,7 @@ public sealed class GnomePositionProvider :
                 return false;
             }
 
-            return await IsExtensionEnabledAsync(() => _extensionsClient.GetExtensionInfoAsync(ExtensionUuid))
+            return await IsExtensionEnabledAsync(() => _extensionsClient.GetExtensionInfoAsync(GnomeAllowedClients.ExtensionUuid))
                 .WaitAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -163,7 +171,7 @@ public sealed class GnomePositionProvider :
                 return false;
             }
 
-            return await _extensionsClient.EnableExtensionAsync(ExtensionUuid)
+            return await _extensionsClient.EnableExtensionAsync(GnomeAllowedClients.ExtensionUuid)
                 .WaitAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -178,63 +186,52 @@ public sealed class GnomePositionProvider :
         }
     }
 
-    private async Task ValidateExtensionStatusAsync(CancellationToken cancellationToken)
+    private async Task ValidateExtensionStatusAsync(GnomeTrackerClient tracker, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // Check if extension is enabled
-        bool isEnabled = await CheckExtensionEnabledAsync(cancellationToken).ConfigureAwait(false);
-
-        if (!isEnabled)
+        if (!await CheckExtensionEnabledAsync(cancellationToken).ConfigureAwait(false))
         {
             Log.Information("[GnomePositionProvider] Extension is not enabled, attempting to enable via DBus...");
 
-            // Try to enable it
-            bool enableSuccess = await EnableExtensionAsync(cancellationToken).ConfigureAwait(false);
-
-            if (enableSuccess)
+            if (!await EnableExtensionAsync(cancellationToken).ConfigureAwait(false))
             {
-                // Verify it's actually enabled now
-                await Task.Delay(500, cancellationToken).ConfigureAwait(false); // Give it a moment
-                isEnabled = await CheckExtensionEnabledAsync(cancellationToken).ConfigureAwait(false);
-
-                if (isEnabled)
-                {
-                    Log.Information("[GnomePositionProvider] Extension enabled and verified successfully via DBus");
-                    PublishExtensionStatus(ExtensionStatusCode.Enabled, "GNOME extension enabled successfully");
-                }
-                else
-                {
-                    Log.Warning("[GnomePositionProvider] Extension enable command succeeded but verification failed");
-                    NotifyExtensionIssue("GNOME extension requires logout/login to activate");
-                }
-            }
-            else
-            {
-                Log.Warning("[GnomePositionProvider] Failed to enable extension automatically");
                 NotifyExtensionIssue("Please enable GNOME extension manually or restart your session");
+                return;
+            }
+
+            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+            if (!await CheckExtensionEnabledAsync(cancellationToken).ConfigureAwait(false))
+            {
+                NotifyExtensionIssue("GNOME extension requires logout/login to activate");
+                return;
             }
         }
-        else
-        {
-            Log.Debug("[GnomePositionProvider] Extension is already enabled");
-            PublishExtensionStatus(ExtensionStatusCode.Enabled, "GNOME extension is already enabled");
-        }
+
+        // Shell's enabled flag does not prove this D-Bus sender can use the tracker.
+        _ = await QueryResolutionAsync(tracker, cancellationToken).ConfigureAwait(false);
     }
 
     private void NotifyExtensionIssue(string message)
     {
         Log.Warning("[GnomePositionProvider] {Message}", message);
+        IsTrackerAvailable = false;
         PublishExtensionStatus(ExtensionStatusCode.Warning, message);
     }
 
     private void PublishExtensionStatus(ExtensionStatusCode code, string message)
     {
+        if (_updatePending && code is not ExtensionStatusCode.Error)
+        {
+            code = ExtensionStatusCode.UpdatePending;
+            message = "The CrossMacro GNOME extension was updated. Log out and back in to activate the new version.";
+        }
+
         var args = new ExtensionStatusChangedEventArgs(code, message);
         CurrentExtensionStatus = args;
         ExtensionStatusUpdated?.Invoke(this, args);
     }
 
-    private async Task InitializeAsync(CancellationToken cancellationToken)
+    private async Task InitializeAsync(string extensionPath, Func<DBusConnection> createConnection, CancellationToken cancellationToken)
     {
         LinuxDbusSession? dbusSession = null;
 
@@ -242,7 +239,7 @@ public sealed class GnomePositionProvider :
         {
             // Ensure extension is installed before connecting
             // This runs on a background thread now, so it won't block startup
-            await EnsureExtensionInstalledAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureExtensionInstalledAsync(extensionPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             if (_disposed)
@@ -251,7 +248,7 @@ public sealed class GnomePositionProvider :
                 return;
             }
 
-            dbusSession = await LinuxDbusSession.ConnectAsync(cancellationToken).ConfigureAwait(false);
+            dbusSession = await LinuxDbusSession.ConnectAsync(createConnection(), cancellationToken).ConfigureAwait(false);
 
             if (_disposed)
             {
@@ -265,7 +262,7 @@ public sealed class GnomePositionProvider :
             _trackerClient = dbusSession.CreateGnomeTrackerClient();
 
             // Now that we are connected, check status via DBus
-            await ValidateExtensionStatusAsync(cancellationToken).ConfigureAwait(false);
+            await ValidateExtensionStatusAsync(_trackerClient, cancellationToken).ConfigureAwait(false);
 
             try
             {
@@ -322,6 +319,7 @@ public sealed class GnomePositionProvider :
             _trackerClient = null;
             Log.LogError(ex, "[GnomePositionProvider] Failed to initialize DBus connection");
             IsSupported = false;
+            NotifyExtensionIssue("Could not connect to the CrossMacro GNOME extension.");
             _ = _initializationTcs.TrySetResult(false);
         }
     }
@@ -367,13 +365,23 @@ public sealed class GnomePositionProvider :
             return null;
         }
 
+        return await QueryResolutionAsync(_trackerClient, _lifetimeToken).ConfigureAwait(false);
+    }
+
+    private async Task<(int Width, int Height)?> QueryResolutionAsync(GnomeTrackerClient tracker, CancellationToken cancellationToken)
+    {
         var queryResult = await TryGetScreenResolutionAsync(
-            _trackerClient.GetResolutionAsync,
+            () => LinuxDbusTransportBoundary.AwaitReplyAsync(tracker.GetResolutionAsync(), TimeSpan.FromSeconds(2), cancellationToken),
             _resolutionUnavailableLogged).ConfigureAwait(false);
 
-        if (!_resolutionUnavailableLogged && queryResult.ResolutionUnavailableLogged)
+        if (queryResult.Resolution is not null && !IsTrackerAvailable)
         {
-            NotifyExtensionIssue("GNOME extension is installed but not active. Enable the CrossMacro GNOME extension manually or restart your session.");
+            IsTrackerAvailable = true;
+            PublishExtensionStatus(ExtensionStatusCode.Enabled, "GNOME extension is enabled");
+        }
+        else if (queryResult.Resolution is null && (IsTrackerAvailable || CurrentExtensionStatus is null))
+        {
+            NotifyExtensionIssue("The CrossMacro GNOME extension is not responding or denied access. Check the extension or restart your session.");
         }
 
         _resolutionUnavailableLogged = queryResult.ResolutionUnavailableLogged;
@@ -393,6 +401,11 @@ public sealed class GnomePositionProvider :
             var pixels = Convert.FromBase64String(base64);
             var format = hasAlpha ? ScreenPixelFormat.Abgr8888 : ScreenPixelFormat.Rgb24;
             return (pixels, stride, format, hasAlpha ? ScreenAlphaMode.Straight : ScreenAlphaMode.Opaque);
+        }
+        catch (DBusExceptionBase ex) when (GnomeTrackerClient.IsUnavailable(ex))
+        {
+            NotifyExtensionIssue("The CrossMacro GNOME extension is unavailable for screen capture.");
+            throw;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -461,7 +474,7 @@ public sealed class GnomePositionProvider :
             }
 
             var resolved = (width, height);
-            return new ResolutionQueryResult(resolved, resolutionUnavailableLogged);
+            return new ResolutionQueryResult(resolved, ResolutionUnavailableLogged: false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -491,6 +504,11 @@ public sealed class GnomePositionProvider :
 
     private static bool IsResolutionServiceUnavailable(Exception ex)
     {
+        if (ex is DBusExceptionBase dbus)
+        {
+            return GnomeTrackerClient.IsUnavailable(dbus);
+        }
+
         var message = ex.Message;
         if (string.IsNullOrWhiteSpace(message))
         {

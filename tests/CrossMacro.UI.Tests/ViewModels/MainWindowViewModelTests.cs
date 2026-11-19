@@ -43,6 +43,22 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Construction_WhenExtensionUpdateIsPending_ShowsLocalizedWarningThatSurvivesToastDismissal()
+    {
+        var notifier = new FakeExtensionStatusNotifier();
+        notifier.Publish(ExtensionStatusCode.UpdatePending, "Log out and back in.");
+
+        using var harness = MainWindowHarness.Create(extensionNotifier: notifier);
+        var viewModel = harness.ViewModel;
+
+        _ = viewModel.IsAppNotificationWarning.Should().BeTrue();
+        _ = viewModel.AppNotificationMessage.Should().Be("[MainWindow_GnomeExtensionUpdatePending]");
+        viewModel.DismissAppNotification();
+        _ = viewModel.ExtensionWarning.Should().Be("[MainWindow_GnomeExtensionUpdatePending]");
+        _ = viewModel.HasExtensionWarning.Should().BeTrue();
+    }
+
+    [Fact]
     public void ExtensionStatusUpdated_WhenWarningPublishedAfterSubscription_ShowsWarningBannerAndNotification()
     {
         var notifier = new FakeExtensionStatusNotifier();

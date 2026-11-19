@@ -1,14 +1,15 @@
 
 namespace CrossMacro.Platform.Linux.DisplayServer.Wayland.Gnome;
 
-internal sealed class GnomeWindowManager : IWindowManager, IAsyncDisposable
+internal sealed class GnomeWindowManager(string extensionPath, Func<DBusConnection> createConnection) : IWindowManager, IAsyncDisposable
 {
-    private DBusConnection? _dbusConnection;
+    private LinuxDbusSession? _dbusSession;
     private GnomeTrackerClient? _trackerClient;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
 
-    public GnomeWindowManager() { /* Empty */ }
+    public GnomeWindowManager()
+        : this(GnomeAllowedClients.ExtensionPath, LinuxDbusTransportBoundary.CreateSessionConnection) { /* Empty */ }
 
     private async Task EnsureInitializedAsync(CancellationToken ct)
     {
@@ -25,19 +26,9 @@ internal sealed class GnomeWindowManager : IWindowManager, IAsyncDisposable
                 return;
             }
 
-            var connection = LinuxDbusTransportBoundary.CreateSessionConnection();
-            try
-            {
-                await connection.ConnectAsync().AsTask().WaitAsync(ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                connection.Dispose();
-                throw;
-            }
-
-            _dbusConnection = connection;
-            _trackerClient = new GnomeTrackerClient(connection);
+            _ = GnomeAllowedClients.RegisterCurrentExecutable(extensionPath);
+            _dbusSession = await LinuxDbusSession.ConnectAsync(createConnection(), ct).ConfigureAwait(false);
+            _trackerClient = _dbusSession.CreateGnomeTrackerClient();
             _initialized = true;
         }
         finally
@@ -46,53 +37,42 @@ internal sealed class GnomeWindowManager : IWindowManager, IAsyncDisposable
         }
     }
 
-    public async Task<WindowInfo?> GetActiveWindowAsync(CancellationToken cancellationToken = default)
+    private async Task<T> InvokeAsync<T>(Func<GnomeTrackerClient, Task<T>> invoke, CancellationToken cancellationToken)
     {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
         try
         {
-            var json = await client.GetActiveWindowAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-            if (string.IsNullOrEmpty(json) || string.Equals(json, "null", StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            var win = JsonSerializer.Deserialize(json, GnomeJsonContext.Default.WindowInfo);
-            return win is not null ? win with { ProcessName = Helpers.ProcessHelper.GetProcessName(win.Pid) } : null;
+            await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+            var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
+            return await invoke(client).WaitAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { return null; }
+        catch (DBusExceptionBase ex)
+        {
+            throw new IOException($"GNOME Shell tracker request failed: {ex.Message}", ex);
+        }
+    }
+
+    public async Task<WindowInfo?> GetActiveWindowAsync(CancellationToken cancellationToken = default)
+    {
+        var json = await InvokeAsync(static client => client.GetActiveWindowAsync(), cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(json))
+        {
+            return null;
+        }
+
+        var win = JsonSerializer.Deserialize(json, GnomeJsonContext.Default.WindowInfo);
+        return win is not null ? win with { ProcessName = Helpers.ProcessHelper.GetProcessName(win.Pid) } : null;
     }
 
     public async Task<IReadOnlyList<WindowInfo>> GetWindowsAsync(CancellationToken cancellationToken = default)
     {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        try
-        {
-            var json = await client.GetWindowsAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-            if (string.IsNullOrEmpty(json))
-            {
-                return [];
-            }
-
-            var list = JsonSerializer.Deserialize(json, GnomeJsonContext.Default.WindowInfoArray);
-            if (list is null)
-            {
-                return [];
-            }
-
-            return list.Select(static w => w with { ProcessName = Helpers.ProcessHelper.GetProcessName(w.Pid) }).ToArray();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { return []; }
+        var json = await InvokeAsync(static client => client.GetWindowsAsync(), cancellationToken).ConfigureAwait(false);
+        var list = JsonSerializer.Deserialize(json, GnomeJsonContext.Default.WindowInfoArray)
+            ?? throw new InvalidDataException("The GNOME Shell tracker returned no window list.");
+        return list.Select(static w => w with { ProcessName = Helpers.ProcessHelper.GetProcessName(w.Pid) }).ToArray();
     }
 
-    public async Task<bool> FocusWindowByAddressAsync(string address, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.FocusWindowAsync(address).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> FocusWindowByAddressAsync(string address, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.FocusWindowAsync(address), cancellationToken);
 
     public async Task<bool> FocusWindowByTitleAsync(string titleSubstring, CancellationToken cancellationToken = default)
     {
@@ -118,12 +98,8 @@ internal sealed class GnomeWindowManager : IWindowManager, IAsyncDisposable
         return false;
     }
 
-    public async Task<bool> CloseWindowByAddressAsync(string address, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.CloseWindowAsync(address).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> CloseWindowByAddressAsync(string address, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.CloseWindowAsync(address), cancellationToken);
 
     public async Task<bool> CloseWindowByTitleAsync(string titleSubstring, CancellationToken cancellationToken = default)
     {
@@ -137,82 +113,45 @@ internal sealed class GnomeWindowManager : IWindowManager, IAsyncDisposable
         return false;
     }
 
-    public async Task<bool> MoveActiveWindowAsync(int x, int y, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.MoveActiveWindowAsync(x, y).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> MoveActiveWindowAsync(int x, int y, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.MoveActiveWindowAsync(x, y), cancellationToken);
 
-    public async Task<bool> ResizeActiveWindowAsync(int width, int height, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.ResizeActiveWindowAsync(width, height).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> ResizeActiveWindowAsync(int width, int height, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.ResizeActiveWindowAsync(width, height), cancellationToken);
 
-    public async Task<bool> FullscreenActiveWindowAsync(CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.FullscreenActiveWindowAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> FullscreenActiveWindowAsync(CancellationToken cancellationToken = default)
+        => InvokeAsync(static client => client.FullscreenActiveWindowAsync(), cancellationToken);
 
-    public async Task<bool> MaximizeActiveWindowAsync(CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.MaximizeActiveWindowAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> MaximizeActiveWindowAsync(CancellationToken cancellationToken = default)
+        => InvokeAsync(static client => client.MaximizeActiveWindowAsync(), cancellationToken);
 
     public Task<bool> FloatActiveWindowAsync(CancellationToken cancellationToken = default)
     {
         return Task.FromResult(true); // GNOME is floating by default
     }
 
-    public async Task<bool> CenterActiveWindowAsync(CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.CenterActiveWindowAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> CenterActiveWindowAsync(CancellationToken cancellationToken = default)
+        => InvokeAsync(static client => client.CenterActiveWindowAsync(), cancellationToken);
 
     public async Task<string?> GetActiveWorkspaceAsync(CancellationToken cancellationToken = default)
     {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        try
-        {
-            var ws = await client.GetActiveWorkspaceAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
-            return string.IsNullOrEmpty(ws) ? null : ws;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { return null; }
+        var ws = await InvokeAsync(static client => client.GetActiveWorkspaceAsync(), cancellationToken).ConfigureAwait(false);
+        return string.IsNullOrEmpty(ws) ? null : ws;
     }
 
-    public async Task<bool> SwitchWorkspaceAsync(string workspace, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.SwitchWorkspaceAsync(workspace).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> SwitchWorkspaceAsync(string workspace, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.SwitchWorkspaceAsync(workspace), cancellationToken);
 
-    public async Task<bool> MoveActiveWindowToWorkspaceAsync(string workspace, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.MoveActiveWindowToWorkspaceAsync(workspace).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> MoveActiveWindowToWorkspaceAsync(string workspace, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.MoveActiveWindowToWorkspaceAsync(workspace), cancellationToken);
 
-    public async Task<bool> MoveWindowToWorkspaceByAddressAsync(string address, string workspace, CancellationToken cancellationToken = default)
-    {
-        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
-        var client = _trackerClient ?? throw new InvalidOperationException("Tracker client is not initialized.");
-        return await client.MoveWindowToWorkspaceByAddressAsync(address, workspace).WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<bool> MoveWindowToWorkspaceByAddressAsync(string address, string workspace, CancellationToken cancellationToken = default)
+        => InvokeAsync(client => client.MoveWindowToWorkspaceByAddressAsync(address, workspace), cancellationToken);
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        _dbusConnection?.Dispose();
+        _dbusSession?.Dispose();
         _initLock.Dispose();
+        return ValueTask.CompletedTask;
     }
 }

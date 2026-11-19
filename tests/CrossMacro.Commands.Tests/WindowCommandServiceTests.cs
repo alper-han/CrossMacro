@@ -55,6 +55,21 @@ public sealed class WindowCommandServiceTests
     }
 
     [Fact]
+    public async Task List_WhenTrackerDeniesAccess_ReportsAnEnvironmentErrorInsteadOfAnEmptyDesktop()
+    {
+        const string denial = "GNOME Shell tracker request failed: AccessDenied";
+        _ = _manager.GetWindowsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<WindowInfo>>(new IOException(denial)));
+
+        var result = await new WindowCommandService(_manager).ExecuteAsync(new WindowOptions(WindowAction.List), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Equal(ExecutionOutcomeCode.EnvironmentError, result.Outcome);
+        Assert.Contains(denial, result.Errors, StringComparer.Ordinal);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
     public async Task List_WhenThereIsNoWindowManager_ReturnsEnvironmentError()
     {
         var result = await new WindowCommandService(new NullWindowManager()).ExecuteAsync(new WindowOptions(WindowAction.List), CancellationToken.None);

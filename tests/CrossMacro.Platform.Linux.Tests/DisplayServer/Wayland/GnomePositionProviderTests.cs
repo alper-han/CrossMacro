@@ -22,7 +22,7 @@ public sealed class GnomePositionProviderTests
     }
 
     [Fact]
-    public void EmbeddedExtension_ShouldAnswerCaptureAreaFromAnInvocationBasedHandler()
+    public void EmbeddedExtension_ShouldAnswerEveryMethodFromAnAuthenticatedInvocationBasedHandler()
     {
         const string resourceName = "CrossMacro.Platform.Linux.DisplayServer.Wayland.GnomePositionProvider.js";
         using var stream = typeof(GnomePositionProvider).Assembly.GetManifestResourceStream(resourceName);
@@ -31,12 +31,28 @@ public sealed class GnomePositionProviderTests
         var script = reader.ReadToEnd();
 
         // GJS prefers a handler named like the method over <name>Async, and only the newest GJS
-        // understands a promise-returning one, so CaptureArea must be answered through the invocation.
-        Assert.Contains("CaptureAreaAsync(parameters, invocation)", script, StringComparison.Ordinal);
-        Assert.Contains("invocation.return_value(new GLib.Variant('(sib)'", script, StringComparison.Ordinal);
-        Assert.Contains("invocation.return_dbus_error(", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("    CaptureArea(", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("async CaptureArea(", script, StringComparison.Ordinal);
+        // understands a promise-returning one, so every method is answered through the invocation.
+        const string methodMarker = "<method name=\"";
+        var methods = script.Split(methodMarker, StringSplitOptions.None)
+            .Skip(1)
+            .Select(part => part[..part.IndexOf('"', StringComparison.Ordinal)])
+            .ToList();
+        Assert.Contains("CaptureArea", methods, StringComparer.Ordinal);
+        Assert.Contains("GetWindows", methods, StringComparer.Ordinal);
+        foreach (var method in methods)
+        {
+            Assert.Contains($"    {method}Async(", script, StringComparison.Ordinal);
+            Assert.DoesNotContain($"    {method}(", script, StringComparison.Ordinal);
+            Assert.DoesNotContain($"async {method}(", script, StringComparison.Ordinal);
+        }
+
+        // Authorization happens in one place, before any handler runs.
+        Assert.Contains("this._isAuthorized(invocation.get_sender())", script, StringComparison.Ordinal);
+        Assert.Contains("invocation.return_dbus_error(ERROR_ACCESS_DENIED", script, StringComparison.Ordinal);
+        Assert.Contains("io.github.alper_han.crossmacro.Tracker.Error.AccessDenied", script, StringComparison.Ordinal);
+        Assert.Contains("GetConnectionUnixProcessID", script, StringComparison.Ordinal);
+        Assert.Contains($"'{GnomeAllowedClients.FileName}'", script, StringComparison.Ordinal);
+        Assert.Equal(methods.Count, script.Split("this._respond(invocation, ", StringSplitOptions.None).Length - 1);
     }
 
     [Fact]

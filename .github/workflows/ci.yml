@@ -37,7 +37,7 @@ jobs:
         id: version
         run: bash scripts/ci/resolve-release-metadata.sh --mode ci
       - name: Setup .NET for CI contracts
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: '10.0.x'
       - name: Validate workflows and CI policy scenarios

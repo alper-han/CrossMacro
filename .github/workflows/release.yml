@@ -113,7 +113,7 @@ jobs:
           SOURCE_SHA="$SHA" python3 "$RUNNER_TEMP/release-policy.py" release-source
 
       - name: Setup .NET for file-based CI contracts
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: "10.0.x"
 
@@ -278,7 +278,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET for file-based CI contracts
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: "10.0.x"
 
@@ -469,7 +469,7 @@ jobs:
       - name: Upload to Release
         # Pinned from softprops/action-gh-release@v3.0.3 on 2026-09-08.
         # Update by checking the current v3 tag, reviewing upstream changes, then replacing this SHA.
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
         with:
           name: ${{ steps.release_meta.outputs.release_name }}
           tag_name: ${{ steps.release_meta.outputs.tag }}
@@ -500,7 +500,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET for file-based CI contracts
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: "10.0.x"
 
@@ -881,7 +881,7 @@ jobs:
           SOURCE_SHA: ${{ needs.build-core.outputs.source_tag_sha }}
         run: python scripts/ci/workflow_policy.py verify-external-release
       - name: Setup .NET for WinGetCreate
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: "6.x"
 

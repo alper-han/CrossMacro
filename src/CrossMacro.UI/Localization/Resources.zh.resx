@@ -264,14 +264,8 @@
   <data name="Recording_Tip" xml:space="preserve">
     <value>提示：在其他应用程序中使用全局热键控制录制</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>任务 {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} 项</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>快捷键 {0}</value>
@@ -435,6 +429,27 @@
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>添加新扩展</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>插入文本</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>运行宏</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>宏文件</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>未选择文件</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>选择宏文件</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>宏文件</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>请选择本地 .macro 文件。</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>触发词</value>
   </data>
@@ -480,9 +495,6 @@
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>已保存的扩展</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>没有保存的扩展</value>
   </data>
@@ -510,9 +522,6 @@
   <data name="Schedule_Title" xml:space="preserve">
     <value>计划任务</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>编辑任务</value>
   </data>
@@ -536,9 +545,6 @@
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>未选择文件</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>浏览</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>计划类型</value>
@@ -648,9 +654,6 @@
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>未安排</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>保存所有任务</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>未选择任务</value>
   </data>
@@ -696,9 +699,6 @@
   <data name="Shortcut_Title" xml:space="preserve">
     <value>快捷键</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>没有文件</value>
   </data>
@@ -721,7 +721,7 @@
     <value>触发器（键盘/鼠标）</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>添加一个或多个精确的键盘或鼠标快捷键。每个快捷键使用所选的运行模式。</value>
+    <value>添加一个或多个精确的键盘或鼠标快捷键。</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>无效的触发器：{0}</value>
@@ -732,20 +732,35 @@
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>此快捷键触发器已配置。</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>浏览</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>保存更改</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>活动配置文件或所选任务已更改。请重新打开文件选择器后重试。</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>播放速度</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>运行模式</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>触发方式</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>按下和松开时运行</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>按下时</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>按下时执行一次按下宏，松开时在按下宏完成后执行一次松开宏。两个文件都必须选择，也可以选择同一个文件。</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>松开时</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>可单选或同时选择两项。两项都选中时，松开宏会等待按下宏执行完毕。</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>按下宏文件</value>
@@ -759,14 +774,14 @@
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>循环播放</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>按下以开始/停止</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>切换</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>按快捷键开始运行，再按一次停止。启用循环播放可重复执行。</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>按一次开始循环，再按一次停止。</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>按住时运行</value>
+    <value>按住时</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>按住快捷键即可运行；松开即可停止。</value>
@@ -780,14 +795,8 @@
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>提示：循环次数为 0 表示无限循环</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>宏文件</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>未选择文件</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>浏览</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>仅在以下窗口中启用</value>
@@ -818,9 +827,6 @@
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>从未</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>保存所有快捷键</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>未选择快捷键</value>
@@ -864,9 +870,6 @@
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>触发器</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>触发器 {0}</value>
   </data>
@@ -909,9 +912,6 @@
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>未选择文件</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>浏览</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>选择宏文件</value>
   </data>
@@ -947,9 +947,6 @@
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>从未</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>全部保存</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>未选择触发器</value>

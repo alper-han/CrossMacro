@@ -7,6 +7,8 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
     private readonly TextExpansionClipboardInserter _clipboardInserter;
     private readonly TextExpansionDirectTypingInserter _directTypingInserter;
     private readonly TimeProvider _timeProvider;
+    private readonly IMacroFileManager? _macroFiles;
+    private readonly Func<IMacroPlayer>? _playerFactory;
     private readonly Lock _simulatorLock = new();
     private readonly SemaphoreSlim _simulatorLease = new(1, 1);
 
@@ -17,7 +19,9 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
         IClipboardService clipboardService,
         IKeyboardLayoutService layoutService,
         Func<IInputSimulator> inputSimulatorFactory,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IMacroFileManager? macroFiles = null,
+        Func<IMacroPlayer>? playerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(clipboardService);
         ArgumentNullException.ThrowIfNull(layoutService);
@@ -25,6 +29,8 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
 
         _inputSimulatorFactory = inputSimulatorFactory;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _macroFiles = macroFiles;
+        _playerFactory = playerFactory;
         _clipboardInserter = new TextExpansionClipboardInserter(clipboardService, _timeProvider);
         _directTypingInserter = new TextExpansionDirectTypingInserter(layoutService, _timeProvider);
     }
@@ -41,6 +47,12 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
                 ObjectDisposedException.ThrowIf(_isDisposed, this);
             }
 
+            if (expansion.MacroFilePath is { } path)
+            {
+                await RunMacroAsync(path, expansion.Trigger.Length, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             var inputSimulator = await GetOrCreateInputSimulatorAsync(cancellationToken).ConfigureAwait(false);
             var directTypingValidated = false;
 
@@ -53,7 +65,6 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
             if (expansion.InsertionMode is TextInsertionMode.DirectTyping)
             {
                 await BackspaceTriggerAsync(inputSimulator, expansion.Trigger.Length, cancellationToken).ConfigureAwait(false);
-                await Task.Delay(TextExpansionExecutionTimings.TriggerBackspaceSettleDelay, _timeProvider, cancellationToken).ConfigureAwait(false);
                 Log.Debug("Inserting expansion using direct typing mode");
                 await _directTypingInserter.InsertAsync(
                     inputSimulator,
@@ -69,7 +80,6 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
                 try
                 {
                     await BackspaceTriggerAsync(inputSimulator, expansion.Trigger.Length, cancellationToken).ConfigureAwait(false);
-                    await Task.Delay(TextExpansionExecutionTimings.TriggerBackspaceSettleDelay, _timeProvider, cancellationToken).ConfigureAwait(false);
                     await _clipboardInserter.CommitAsync(inputSimulator, preparedPaste, expansion.Method, cancellationToken).ConfigureAwait(false);
                 }
                 finally
@@ -88,7 +98,6 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
             }
 
             await BackspaceTriggerAsync(inputSimulator, expansion.Trigger.Length, cancellationToken).ConfigureAwait(false);
-            await Task.Delay(TextExpansionExecutionTimings.TriggerBackspaceSettleDelay, _timeProvider, cancellationToken).ConfigureAwait(false);
             await _directTypingInserter.InsertAsync(
                 inputSimulator,
                 expansion.Replacement,
@@ -99,6 +108,23 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
         {
             _ = _simulatorLease.Release();
         }
+    }
+
+    private async Task RunMacroAsync(string path, int triggerLength, CancellationToken cancellationToken)
+    {
+        if (_macroFiles is null || _playerFactory is null)
+        {
+            throw new InvalidOperationException("Macro playback is unavailable.");
+        }
+
+        // Load before erasing the trigger so a missing or unreadable file leaves the user's input intact.
+        var macro = await _macroFiles.LoadAsync(path).ConfigureAwait(false)
+            ?? throw new InvalidDataException("Failed to load the text expansion macro.");
+        cancellationToken.ThrowIfCancellationRequested();
+        using var player = _playerFactory();
+        var simulator = await GetOrCreateInputSimulatorAsync(cancellationToken).ConfigureAwait(false);
+        await BackspaceTriggerAsync(simulator, triggerLength, cancellationToken).ConfigureAwait(false);
+        await player.PlayAsync(macro, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()
@@ -183,5 +209,6 @@ public sealed class TextExpansionExecutor : ITextExpansionExecutor, IAsyncDispos
         {
             await TextExpansionKeyDispatcher.SendKeyAsync(inputSimulator, InputEventCode.KEY_BACKSPACE, cancellationToken: cancellationToken, timeProvider: _timeProvider).ConfigureAwait(false);
         }
+        await Task.Delay(TextExpansionExecutionTimings.TriggerBackspaceSettleDelay, _timeProvider, cancellationToken).ConfigureAwait(false);
     }
 }

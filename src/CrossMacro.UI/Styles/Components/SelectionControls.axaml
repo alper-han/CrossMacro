@@ -117,4 +117,60 @@
     <Style Selector="ToggleSwitch:pointerover:unchecked /template/ Border#OuterBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
+
+    <!-- Shared by exclusive choices (radio) and independent shortcut edges (checkbox). -->
+    <Style Selector="Border.segment-strip">
+        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="4"/>
+    </Style>
+
+    <Style Selector=":is(ToggleButton).segment">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="MinHeight" Value="38"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="Transparent">
+                    <Border CornerRadius="7" Background="{TemplateBinding Background}" Opacity="0.14"/>
+                    <Border CornerRadius="7" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Opacity="0.65"/>
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment:pointerover">
+        <Setter Property="Background" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment:checked">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment:checked:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHoverBrush}"/>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment TextBlock">
+        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector=":is(ToggleButton).segment PathIcon">
+        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}"/>
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+    </Style>
 </Styles>

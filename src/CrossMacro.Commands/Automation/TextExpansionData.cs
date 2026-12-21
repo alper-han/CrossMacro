@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CrossMacro.Commands.Automation;
 
 public sealed record TextExpansionData(
@@ -6,4 +8,5 @@ public sealed record TextExpansionData(
     bool IsEnabled,
     string Method,
     string InsertionMode,
-    string DirectTypingMethod);
+    string DirectTypingMethod,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MacroFilePath = null);

@@ -18,7 +18,6 @@ public sealed class TextExpansionViewModelTests : IDisposable
         _localizationService = TestLocalization.Echo(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["TextExpansion_Items"] = "{0} items",
                 ["TextExpansion_DeleteTitle"] = "Delete Expansion",
                 ["TextExpansion_DeleteMessage"] = "Are you sure you want to delete the expansion '{0}'?",
                 ["TextExpansion_StatusInitFailed"] = "load failed: {0}",
@@ -44,11 +43,12 @@ public sealed class TextExpansionViewModelTests : IDisposable
         var list = new List<TextExpansionEntry> { new TextExpansionEntry(":test", "result") };
         _ = _storageService.LoadAsync().Returns(list);
 
-        using var vm = CreateViewModel();
+        using var vm = CreateViewModel(localizationService: new LocalizationService());
 
         await vm.InitializeAsync();
         _ = vm.Expansions.Should().HaveCount(1);
         _ = vm.Expansions[0].Trigger.Should().Be(":test");
+        Assert.Equal("1 item", vm.ExpansionCountText);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class TextExpansionViewModelTests : IDisposable
         };
         _ = _storageService.LoadAsync().Returns(list);
 
-        using var vm = CreateViewModel();
+        using var vm = CreateViewModel(localizationService: new LocalizationService());
 
         await vm.InitializeAsync();
 
@@ -99,11 +99,8 @@ public sealed class TextExpansionViewModelTests : IDisposable
         _ = vm.Expansions[0].Trigger.Should().Be(":new");
         _ = vm.Expansions.Should().HaveCount(3);
 
-        vm.Expansions[0].Replacement = "edited";
-        vm.Expansions[0].IsEnabled = false;
         await vm.ToggleExpansionCommand.ExecuteAsync(vm.Expansions[0]);
         _ = vm.Expansions[0].IsEnabled.Should().BeFalse();
-        vm.Expansions[0].IsEnabled = true;
         await vm.ToggleExpansionCommand.ExecuteAsync(vm.Expansions[0]);
         _ = vm.Expansions[0].IsEnabled.Should().BeTrue();
         _ = _dialogService.ShowConfirmationAsync(Arg.Any<string>(), Arg.Any<string>(), "Yes", "No")
@@ -144,6 +141,86 @@ public sealed class TextExpansionViewModelTests : IDisposable
         _ = _viewModel.Expansions[0].Replacement.Should().Be(replacement);
         await _storageService.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(expansions =>
             expansions.Single().Replacement == replacement));
+    }
+
+    [Fact]
+    public async Task SwitchingAction_ClearsHiddenInputsWithoutChangingTrigger()
+    {
+        _viewModel.TriggerInput = ":switch";
+        _viewModel.ReplacementInput = "discarded";
+        _viewModel.SelectedInsertionMode = TextInsertionMode.DirectTyping;
+        _viewModel.SelectedDirectTypingMethod = DirectTypingMethod.CompatibleKeyByKey;
+        _viewModel.SelectedPasteMethod = PasteMethod.ShiftInsert;
+        _viewModel.IsRunMacro = true;
+
+        Assert.False(_viewModel.IsDirectTypingMethodSelectorVisible);
+        Assert.Empty(_viewModel.ReplacementInput);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        _ = _dialogService.ShowOpenFileDialogAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
+            .Returns(Path.GetFullPath("discarded.macro"));
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        Assert.True(_viewModel.AddExpansionCommand.CanExecute(null));
+
+        _viewModel.IsInsertText = true;
+        Assert.Null(_viewModel.SelectedMacroFilePath);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        _viewModel.ReplacementInput = "new text";
+        await _viewModel.AddExpansionCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(_viewModel.Expansions);
+        Assert.Equal(":switch", saved.Trigger);
+        Assert.Equal("new text", saved.Replacement);
+        Assert.Null(saved.MacroFilePath);
+        Assert.Equal(TextInsertionMode.Paste, saved.InsertionMode);
+        Assert.Equal(PasteMethod.CtrlV, saved.Method);
+        Assert.Equal(DirectTypingMethod.FastBatch, saved.DirectTypingMethod);
+    }
+
+    [Fact]
+    public async Task BrowseMacro_RequiresMacroAndTriggerAndPreservesSelectionOnCancel()
+    {
+        using var directory = new TempDirectory();
+        var macro = directory.WriteFile("selected.MACRO");
+        _ = _dialogService.ShowOpenFileDialogAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
+            .Returns(Task.FromResult<string?>(Path.GetFullPath("wrong.txt")), Task.FromResult<string?>(macro), Task.FromResult<string?>(null));
+        _viewModel.IsRunMacro = true;
+        _viewModel.TriggerInput = ":test";
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        Assert.Null(_viewModel.SelectedMacroFilePath);
+
+        _viewModel.TriggerInput = "  ";
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        _viewModel.TriggerInput = ":test";
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        Assert.Equal(macro, _viewModel.SelectedMacroFilePath);
+        Assert.True(_viewModel.AddExpansionCommand.CanExecute(null));
+        await _viewModel.AddExpansionCommand.ExecuteAsync(null);
+
+        await _storageService.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(entries =>
+            entries.Single().MacroFilePath == macro && entries.Single().Replacement == string.Empty));
+        Assert.Null(_viewModel.SelectedMacroFilePath);
+        Assert.True(_viewModel.IsInsertText);
+    }
+
+    [Fact]
+    public async Task BrowseMacro_WhenProfileChanges_DiscardsOldDialogResultEvenAfterReselectingMacroMode()
+    {
+        var selection = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = _dialogService.ShowOpenFileDialogAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
+            .Returns(selection.Task);
+        _viewModel.IsRunMacro = true;
+        var browse = _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+
+        await _viewModel.RefreshProfileDataAsync();
+        _viewModel.IsRunMacro = true;
+        _viewModel.TriggerInput = ":new";
+        selection.SetResult(Path.GetFullPath("previous.macro"));
+        await browse;
+
+        Assert.Null(_viewModel.SelectedMacroFilePath);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
     }
 
     [Fact]
@@ -313,11 +390,11 @@ public sealed class TextExpansionViewModelTests : IDisposable
         _ = manage.SetEnabledAsync(":toggle", enabled: false, cancellationToken: CancellationToken.None).Returns(updated);
         using var vm = CreateManagedViewModel(manage);
         await vm.InitializeAsync();
-        expansion.IsEnabled = false;
 
         await vm.ToggleExpansionCommand.ExecuteAsync(expansion);
 
-        _ = expansion.IsEnabled.Should().BeFalse();
+        Assert.True(expansion.IsEnabled);
+        Assert.Same(updated, Assert.Single(vm.Expansions));
         _ = await manage.Received(1).SetEnabledAsync(":toggle", enabled: false, cancellationToken: CancellationToken.None);
     }
 
@@ -331,7 +408,6 @@ public sealed class TextExpansionViewModelTests : IDisposable
             Task.FromException<TextExpansionEntry>(new IOException("persistence failure")));
         using var vm = CreateManagedViewModel(manage);
         await vm.InitializeAsync();
-        expansion.IsEnabled = false;
 
         var statuses = new List<string>();
         vm.StatusChanged += (_, status) => statuses.Add(status);
@@ -340,7 +416,32 @@ public sealed class TextExpansionViewModelTests : IDisposable
 
         _ = statuses.Should().ContainSingle().Which.Should().Be("toggle failed: persistence failure");
         _ = expansion.IsEnabled.Should().BeTrue();
+        Assert.True(Assert.Single(vm.Expansions).IsEnabled);
         _ = await manage.Received(1).SetEnabledAsync(":toggle", enabled: false, cancellationToken: CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ToggleExpansion_WhenProfileChanges_DoesNotReplaceTheNewProfilesMatchingTrigger()
+    {
+        var previous = new TextExpansionEntry(":shared", "previous");
+        var current = new TextExpansionEntry(":shared", "current");
+        var pending = new TaskCompletionSource<TextExpansionEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var manage = Substitute.For<IManageTextExpansion>();
+        _ = manage.ListAsync(cancellationToken: CancellationToken.None).Returns([previous]);
+        _ = manage.SetEnabledAsync(":shared", enabled: false, cancellationToken: CancellationToken.None).Returns(pending.Task);
+        using var vm = CreateManagedViewModel(manage);
+        await vm.InitializeAsync();
+
+        var toggle = vm.ToggleExpansionCommand.ExecuteAsync(previous);
+        _ = manage.ListAsync(cancellationToken: CancellationToken.None).Returns([current]);
+        await vm.RefreshProfileDataAsync();
+        pending.SetResult(new TextExpansionEntry(":shared", "previous", isEnabled: false));
+        await toggle;
+        await vm.ToggleExpansionCommand.ExecuteAsync(previous);
+
+        Assert.Same(current, Assert.Single(vm.Expansions));
+        Assert.True(current.IsEnabled);
+        _ = await manage.Received(1).SetEnabledAsync(":shared", enabled: false, cancellationToken: CancellationToken.None);
     }
 
     private TextExpansionViewModel CreateViewModel(
@@ -401,13 +502,13 @@ public sealed class TextExpansionViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ToggleExpansion_SavesCurrentState()
+    public async Task ToggleExpansion_SavesTheInverseOfTheDisplayedState()
     {
         var expansion = new TextExpansionEntry(":toggle", "val");
         _ = _storageService.LoadAsync().Returns(new List<TextExpansionEntry> { expansion });
         _viewModel.Expansions.Add(expansion);
         await _viewModel.ToggleExpansionCommand.ExecuteAsync(expansion);
-        await _storageService.Received(1).SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>());
+        await _storageService.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(entries => !entries.Single().IsEnabled));
     }
 
     [Theory]
@@ -488,7 +589,6 @@ public sealed class TextExpansionViewModelTests : IDisposable
     {
         var localizationService = Substitute.For<ILocalizationService>();
         _ = localizationService.CurrentCulture.Returns(CultureInfo.GetCultureInfo("en"));
-        _ = localizationService["TextExpansion_Items"].Returns("{0} items");
         using var vm = CreateViewModel(localizationService: localizationService);
         var changedProperties = new List<string?>();
         vm.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);

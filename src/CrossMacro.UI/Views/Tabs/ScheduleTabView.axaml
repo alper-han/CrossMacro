@@ -146,7 +146,7 @@
                     <!-- Playback Speed -->
                     <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Classes="label" Text="{localization:Loc Schedule_PlaybackSpeed}"/>
+                            <TextBlock Grid.Column="0" Classes="field-label" VerticalAlignment="Center" Text="{localization:Loc Schedule_PlaybackSpeed}"/>
                             <TextBlock Grid.Column="1"
                                       Text="{Binding SelectedTask?.PlaybackSpeed, StringFormat='{}{0:0.0}x', FallbackValue='1.0x'}"
                                       FontWeight="Medium"
@@ -174,13 +174,8 @@
                                           TextTrimming="CharacterEllipsis"
                                           ToolTip.Tip="{Binding SelectedMacroFilePath, FallbackValue=''}"/>
                             </Border>
-                            <Button Grid.Column="1"
-                                   Command="{Binding BrowseMacroCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:EmojiAppIcon Icon="FolderOpen" Classes="emoji-sm"/>
-                                    <TextBlock Text="{localization:Loc Schedule_Browse}"/>
-                                </StackPanel>
-                            </Button>
+                            <Button Grid.Column="1" Classes="secondary form-action macro-browse"
+                                    Content="{localization:Loc Automation_Browse}" Command="{Binding BrowseMacroCommand}"/>
                         </Grid>
                     </StackPanel>
 
@@ -392,7 +387,7 @@
                    IsVisible="{Binding HasSelectedTask}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <icons:EmojiAppIcon Icon="Save" Classes="emoji-sm"/>
-                    <TextBlock Text="{localization:Loc Schedule_SaveAllTasks}"/>
+                    <TextBlock Text="{localization:Loc Automation_SaveChanges}"/>
                 </StackPanel>
             </Button>
 

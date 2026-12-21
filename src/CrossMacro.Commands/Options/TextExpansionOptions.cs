@@ -11,5 +11,6 @@ public sealed record TextExpansionOptions(
     DirectTypingMethod DirectTypingMethod = DirectTypingMethod.FastBatch,
     string? ProfileIdentifier = null,
     bool JsonOutput = false,
-    string? LogLevel = null)
+    string? LogLevel = null,
+    string? MacroFilePath = null)
     : ProfileBackedOptions(JsonOutput, LogLevel);

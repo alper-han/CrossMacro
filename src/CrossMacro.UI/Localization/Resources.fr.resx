@@ -264,14 +264,8 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Recording_Tip" xml:space="preserve">
     <value>Astuce : utilisez les raccourcis clavier globaux pour contrôler l'enregistrement dans d'autres applications.</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} éléments</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Tâche {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} éléments</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Raccourci {0}</value>
@@ -435,6 +429,27 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>AJOUTER UNE NOUVELLE EXPANSION</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Insérer du texte</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Exécuter une macro</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Fichier de macros</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>Aucun fichier sélectionné</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Sélectionner un fichier macro</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Fichiers de macros</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Sélectionnez un fichier .macro local.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Déclencheur</value>
   </data>
@@ -480,9 +495,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>EXPANSIONS ENREGISTRÉES</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} éléments</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>Aucune expansion enregistrée</value>
   </data>
@@ -510,9 +522,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Schedule_Title" xml:space="preserve">
     <value>TÂCHES PRÉVUES</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} éléments</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Modifier la tâche</value>
   </data>
@@ -536,9 +545,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>Aucun fichier sélectionné</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Parcourir</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Type de planification</value>
@@ -648,9 +654,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>Non programmé</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Enregistrer toutes les tâches</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>Aucune tâche sélectionnée</value>
   </data>
@@ -696,9 +699,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Shortcut_Title" xml:space="preserve">
     <value>RACCOURCIS</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} éléments</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>Aucun fichier</value>
   </data>
@@ -721,7 +721,7 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
     <value>Déclencheurs (clavier/souris)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Ajoutez un ou plusieurs raccourcis clavier ou souris exacts. Chaque raccourci utilise le mode d’exécution sélectionné.</value>
+    <value>Ajoutez un ou plusieurs raccourcis clavier ou souris exacts.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Déclencheur non valide : {0}</value>
@@ -732,20 +732,35 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>Ce déclencheur de raccourci est déjà configuré.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} élément</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Parcourir</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>Le profil actif ou la tâche sélectionnée a changé. Rouvrez le sélecteur de fichiers et réessayez.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Vitesse de lecture</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Mode d’exécution</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Déclenchement</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Exécuter à l’appui et au relâchement</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>À l’appui</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>Exécute la macro d’appui une fois à l’appui, puis la macro de relâchement une fois au relâchement, après la fin de la première. Les deux fichiers sont requis ; ils peuvent être identiques.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>Au relâchement</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Choisissez une ou deux options. Si les deux sont activées, la macro de relâchement attend la fin de la première.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>Fichier macro d’appui</value>
@@ -759,14 +774,14 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Lecture en boucle</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Appuyez pour démarrer/arrêter</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Marche / Arrêt</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Appuyez sur le raccourci pour exécuter ; appuyez à nouveau pour arrêter. Activez la lecture en boucle pour répéter.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Appuyez une fois pour démarrer la boucle et à nouveau pour l’arrêter.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Exécuter lorsqu'il est maintenu</value>
+    <value>Appui maintenu</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Maintenez le raccourci pour exécuter ; relâchez pour arrêter.</value>
@@ -780,14 +795,8 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>Astuce : un nombre de boucles à 0 signifie une boucle infinie</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Fichier de macros</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>Aucun fichier sélectionné</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Parcourir</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Actif uniquement dans</value>
@@ -818,9 +827,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Jamais</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Enregistrer tous les raccourcis</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>Aucun raccourci sélectionné</value>
@@ -864,9 +870,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>Déclencheurs</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} éléments</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Déclencheur {0}</value>
   </data>
@@ -909,9 +912,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>Aucun fichier sélectionné</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Parcourir</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Sélectionner un fichier macro</value>
   </data>
@@ -947,9 +947,6 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Jamais</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Tout enregistrer</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>Aucun déclencheur sélectionné</value>

@@ -87,7 +87,6 @@ public sealed class ShortcutViewModelTests : IDisposable
     {
         var localizationService = Substitute.For<ILocalizationService>();
         _ = localizationService.CurrentCulture.Returns(CultureInfo.GetCultureInfo("en"));
-        _ = localizationService["Shortcut_ItemsText"].Returns("{0} items");
         _ = localizationService["Shortcut_NoFileSelected"].Returns("No file selected");
         using var vm = new ShortcutViewModel(UiAutomationTestComposition.Create(_shortcutService), _shortcutService, _dialogService, _hotkeyService, localizationService, new AcceptingShortcutHotkeyNormalizer(), uiDispatcher: ImmediateUiDispatcher.Instance);
         var changedProperties = new List<string?>();
@@ -98,6 +97,20 @@ public sealed class ShortcutViewModelTests : IDisposable
         _ = changedProperties.Should().Contain(nameof(ShortcutViewModel.TaskCountText));
         _ = changedProperties.Should().Contain(nameof(ShortcutViewModel.SelectedMacroFileName));
         _ = changedProperties.Should().Contain(nameof(ShortcutViewModel.SelectedTask));
+    }
+
+    [Fact]
+    public async Task TaskCount_UsesSingularOnlyForOneShortcut()
+    {
+        using var vm = new ShortcutViewModel(UiAutomationTestComposition.Create(_shortcutService), _shortcutService,
+            _dialogService, _hotkeyService, new LocalizationService(), new AcceptingShortcutHotkeyNormalizer(),
+            uiDispatcher: ImmediateUiDispatcher.Instance);
+        await vm.InitializeAsync();
+        Assert.Equal("0 items", vm.TaskCountText);
+        await vm.AddTaskCommand.ExecuteAsync(null);
+        Assert.Equal("1 item", vm.TaskCountText);
+        await vm.AddTaskCommand.ExecuteAsync(null);
+        Assert.Equal("2 items", vm.TaskCountText);
     }
 
     [Fact]

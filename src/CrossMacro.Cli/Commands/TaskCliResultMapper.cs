@@ -42,7 +42,8 @@ internal static class TaskCliResultMapper
     public static TaskCliResultMapper<ShortcutTask> Shortcut { get; } = new(
         static tasks => ToList(tasks, MapShortcutTask),
         MapShortcutTask,
-        static task => new ShortcutTaskRunData(task.Id, task.Name, task.IsEnabled, task.Hotkeys.ToArray(), task.MacroFilePath, task.LastTriggeredTime, task.LastStatus, task.RunOnPressAndRelease, task.ReleaseMacroFilePath));
+        static task => new ShortcutTaskRunData(task.Id, task.Name, task.IsEnabled, task.Hotkeys.ToArray(), task.MacroFilePath,
+            task.LastTriggeredTime, task.LastStatus, task.RunOnPressAndRelease, task.ReleaseMacroFilePath, task.RunOnRelease));
 
     public static TaskCliResultMapper<TriggerTask> Trigger { get; } = new(
         static tasks => ToList(tasks, MapTriggerTask),
@@ -109,7 +110,8 @@ internal static class TaskCliResultMapper
             task.LastTriggeredTime,
             task.LastStatus,
             task.RunOnPressAndRelease,
-            task.ReleaseMacroFilePath);
+            task.ReleaseMacroFilePath,
+            task.RunOnRelease);
     }
 
     private static TriggerTaskData MapTriggerTask(TriggerTask task)

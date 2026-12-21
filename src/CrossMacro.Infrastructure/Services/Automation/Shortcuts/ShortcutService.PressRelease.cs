@@ -2,7 +2,7 @@ namespace CrossMacro.Infrastructure.Services.Automation.Shortcuts;
 
 public sealed partial class ShortcutService
 {
-    private readonly Dictionary<Guid, PressReleaseSession> _pressedShortcuts = new();
+    private readonly HashSet<int> _pressedReleaseKeys = [];
     private readonly Dictionary<Guid, PressReleaseSession> _pressReleaseTails = new();
     private readonly HashSet<PressReleaseSession> _pressReleaseSessions = [];
 
@@ -12,11 +12,15 @@ public sealed partial class ShortcutService
         List<PressReleaseSession>? sessions = null;
         lock (_lock)
         {
+            if (_disposed || !IsListening || _pressedReleaseKeys.Contains(input.KeyCode))
+            {
+                return [];
+            }
+
             for (var index = 0; index < candidates.Count; index++)
             {
                 var task = candidates[index].Task;
-                if (_disposed || !IsListening || !Tasks.Contains(task) || !task.IsEnabled
-                    || !task.RunOnPressAndRelease || _pressedShortcuts.ContainsKey(task.Id))
+                if (!Tasks.Contains(task) || !task.IsEnabled || !task.UsesReleaseTrigger)
                 {
                     continue;
                 }
@@ -24,22 +28,44 @@ public sealed partial class ShortcutService
                 var session = CreatePressReleaseSession(task, CancellationToken.None);
                 session.Keys.UnionWith(input.PressedModifiers);
                 _ = session.Keys.Add(input.KeyCode);
-                _pressedShortcuts[task.Id] = session;
+                _ = _pressedReleaseKeys.Add(input.KeyCode);
                 (sessions ??= []).Add(session);
             }
         }
         return sessions ?? (IReadOnlyList<PressReleaseSession>)[];
     }
 
-    // Called under _lock. Register before asynchronous window matching so a quick
-    // release and subsequent gesture cannot overtake the first gesture.
+    // Pairs queue on press. Release-only aliases queue on key-up, so holding one
+    // alias cannot delay a different alias that was released first.
     private PressReleaseSession CreatePressReleaseSession(ShortcutTask task, CancellationToken cancellationToken)
     {
-        _ = _pressReleaseTails.TryGetValue(task.Id, out var previous);
-        var session = new PressReleaseSession(task, previous?.Completion.Task ?? Task.CompletedTask, cancellationToken);
-        _pressReleaseTails[task.Id] = session;
+        var session = new PressReleaseSession(task, cancellationToken);
+        if (session.PressPath is not null)
+        {
+            EnqueueSession(session);
+        }
         _ = _pressReleaseSessions.Add(session);
         return session;
+    }
+
+    // Both the physical event and manual execution reserve their place under _lock,
+    // before asynchronous window matching or playback can reorder the actions.
+    private void EnqueueSession(PressReleaseSession session)
+    {
+        if (_pressReleaseTails.TryGetValue(session.Task.Id, out var previous))
+        {
+            session.PreviousExecution = previous.Completion.Task;
+        }
+        _pressReleaseTails[session.Task.Id] = session;
+    }
+
+    private void SignalRelease(PressReleaseSession session)
+    {
+        if (session.PressPath is null)
+        {
+            EnqueueSession(session);
+        }
+        _ = session.Released.TrySetResult();
     }
 
     private Task? ResolvePressReleaseSessionsAsync(IReadOnlyList<PressReleaseSession> sessions, ShortcutTask? selected)
@@ -62,29 +88,35 @@ public sealed partial class ShortcutService
         try
         {
             var token = session.Cancellation.Token;
-            await session.PreviousExecution.WaitAsync(token).ConfigureAwait(false);
             if (!accepted)
             {
                 return;
             }
 
+            if (session.PressPath is null)
+            {
+                await session.Released.Task.WaitAsync(token).ConfigureAwait(false);
+            }
+            await session.PreviousExecution.WaitAsync(token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             lock (_lock)
             {
-                if (!Tasks.Contains(session.Task) || !session.Task.RunOnPressAndRelease)
+                if (!Tasks.Contains(session.Task) || !session.Task.UsesReleaseTrigger)
                 {
                     return;
                 }
             }
 
-            var succeeded = await ExecuteTaskAsync(session.Task,
-                cancellationToken: token, macroFilePath: session.PressPath, forceSingleShot: true, propagateDenial: propagateDenial).ConfigureAwait(false);
-            if (!succeeded)
+            if (session.PressPath is { } pressPath)
             {
-                return;
+                if (!await ExecuteTaskAsync(session.Task, cancellationToken: token, macroFilePath: pressPath,
+                    forceSingleShot: true, propagateDenial: propagateDenial).ConfigureAwait(false))
+                {
+                    return;
+                }
+                await session.Released.Task.WaitAsync(token).ConfigureAwait(false);
             }
 
-            await session.Released.Task.WaitAsync(token).ConfigureAwait(false);
             _ = await ExecuteTaskAsync(session.Task,
                 cancellationToken: token, macroFilePath: session.ReleasePath, forceSingleShot: true, propagateDenial: propagateDenial).ConfigureAwait(false);
         }
@@ -121,15 +153,16 @@ public sealed partial class ShortcutService
     {
         lock (_lock)
         {
-            // Physical admission stays latched even after matching or playback fails.
-            foreach (var (taskId, session) in _pressedShortcuts)
+            // Reconfiguration cancels actions, not the physical key-down. Auto-repeat
+            // must not arm the new configuration until the main key has come up.
+            _ = _pressedReleaseKeys.Remove(keyCode);
+            foreach (var session in _pressReleaseSessions)
             {
-                if (!session.Keys.Contains(keyCode))
+                if (!session.Released.Task.IsCompleted && !session.Cancellation.IsCancellationRequested
+                    && session.Keys.Contains(keyCode))
                 {
-                    continue;
+                    SignalRelease(session);
                 }
-                _ = _pressedShortcuts.Remove(taskId);
-                _ = session.Released.TrySetResult();
             }
         }
     }
@@ -150,22 +183,20 @@ public sealed partial class ShortcutService
         }
         if (taskId is { } id)
         {
-            _ = _pressedShortcuts.Remove(id);
             _ = _pressReleaseTails.Remove(id);
         }
         else
         {
-            _pressedShortcuts.Clear();
             _pressReleaseTails.Clear();
         }
     }
 
-    private sealed class PressReleaseSession(ShortcutTask task, Task previousExecution, CancellationToken cancellationToken)
+    private sealed class PressReleaseSession(ShortcutTask task, CancellationToken cancellationToken)
     {
         public ShortcutTask Task { get; } = task;
-        public string PressPath { get; } = task.MacroFilePath;
-        public string ReleasePath { get; } = task.ReleaseMacroFilePath;
-        public Task PreviousExecution { get; } = previousExecution;
+        public string? PressPath { get; } = task.RunOnPressAndRelease ? task.MacroFilePath : null;
+        public string ReleasePath { get; } = task.RunOnPressAndRelease ? task.ReleaseMacroFilePath : task.MacroFilePath;
+        public Task PreviousExecution { get; set; } = System.Threading.Tasks.Task.CompletedTask;
         public HashSet<int> Keys { get; } = [];
         public CancellationTokenSource Cancellation { get; } = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

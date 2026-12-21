@@ -203,11 +203,19 @@ All tools return structured content. For exact request and response schemas, use
 | `profile.rename` | Effectful | `ProfileManage` | `profile`, `newName` | Renames a profile. |
 | `profile.delete` | Effectful | `ProfileManage` | `profile`; optional `force` | Deletes a profile. |
 | `text_expansion.list` | Read | `TextExpansionRead` | Optional `profile` | Lists text expansions. |
-| `text_expansion.test` | Read | `TextExpansionRead` | `trigger`; optional `profile` | Resolves an expansion without sending input. |
-| `text_expansion.add` | Effectful | `TextExpansionWrite` | `trigger`, `replacement` | Adds an expansion; optional method and insertion arguments use the live schema. |
+| `text_expansion.test` | Read | `TextExpansionRead` | `trigger`; optional `profile` | Resolves an expansion without sending input or running a macro. |
+| `text_expansion.add` | Effectful | `TextExpansionWrite`; additional checks for macros below | `trigger`, either `replacement` or absolute `macroPath`; optional `profile` | Adds an expansion. Insertion options apply only to replacement text. |
 | `text_expansion.remove` | Effectful | `TextExpansionWrite` | `trigger`; optional `profile` | Removes an expansion. |
-| `text_expansion.enable` | Effectful | `TextExpansionWrite` | `trigger`; optional `profile` | Enables an expansion. |
+| `text_expansion.enable` | Effectful | `TextExpansionWrite`; additional checks for macros below | `trigger`; optional `profile` | Enables an expansion after checking any stored macro path. |
 | `text_expansion.disable` | Effectful | `TextExpansionWrite` | `trigger`; optional `profile` | Disables an expansion. |
+
+For example, call `text_expansion.add` with
+`{"trigger":":job","macroPath":"/home/user/macros/job.macro"}` to run a saved
+macro when you type `:job`. Adding or enabling a macro expansion also requires
+`InputAutomation`, `MacroRead`, and an existing `.macro` file under an allowed
+`mcp.paths.macroRead` root. These checks apply to `command.execute` too.
+`text_expansion.list` and `text_expansion.test` return an empty `macroFilePath`
+for macro entries when `MacroRead` is disabled or the path is not allowed.
 
 ### Schedules, Shortcuts, And Triggers
 
@@ -237,6 +245,13 @@ All tools return structured content. For exact request and response schemas, use
 | `trigger.disable` | Effectful | `TaskManage` | `taskId` | Disables a trigger. |
 
 Shortcut mutation rules: `add` and `bind` require a non-empty `hotkeys` array. `edit` preserves the existing list when `hotkeys` is omitted and replaces it when supplied; an empty supplied list is invalid. Returned shortcut task objects expose canonical `hotkeys` arrays, and `Space`, `Shift+Space`, and `Ctrl+Space` remain exact distinct chords.
+
+For `shortcut.add` and `shortcut.edit`, set `runOnRelease: true` to run the
+primary `macroPath` once on release and do nothing on press. Use
+`runOnPressAndRelease: true` with `releaseMacroFilePath` instead for separate
+press and release macros. Neither mode accepts held, loop, or repeat options.
+Omit mode fields to keep the current mode on edit, or set `runOnRelease: false`
+to return to normal playback. `shortcut.run` runs an on-release task immediately.
 
 ### Automation, Command Compatibility, And Macros
 

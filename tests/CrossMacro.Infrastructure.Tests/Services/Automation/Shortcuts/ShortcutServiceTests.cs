@@ -565,6 +565,28 @@ public sealed class ShortcutServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SwitchingToReleaseOnlyDuringLoad_DiscardsTheOriginalPress()
+    {
+        var path = Path.Combine(_testRootDirectory, "switch.macro");
+        await File.WriteAllTextAsync(path, "macro", TestContext.Current.CancellationToken);
+        var task = new ShortcutTask { MacroFilePath = path, IsEnabled = true, Hotkeys = { "F5" } };
+        _service.Tasks.Add(task);
+        _service.Start();
+        var loaded = new TaskCompletionSource<MacroSequence?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = _fileManager.LoadAsync(path).Returns(loaded.Task);
+
+        var press = _service.HandleRawInputAsync(new RawHotkeyInputEventArgs(63, new HashSet<int>(), "F5"));
+        _ = _fileManager.Received(1).LoadAsync(path);
+        var edited = AutomationTaskSnapshots.Copy(task);
+        edited.RunOnRelease = true;
+        await _service.CommitAsync([edited], TestContext.Current.CancellationToken);
+        loaded.SetResult(new MacroSequence { Events = { new MacroEvent() } });
+        await press.WaitAsync(TimeSpan.FromSeconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
+
+        await _player.DidNotReceive().PlayAsync(Arg.Any<MacroSequence>(), Arg.Any<PlaybackOptions>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RunTaskAsync_WhenRunWhileHeld_ExecutesWithoutAnActiveHotkey()
     {
         var task = new ShortcutTask

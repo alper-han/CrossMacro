@@ -21,7 +21,9 @@ internal static class TextExpansionRuntimeServiceRegistration
             sp.GetRequiredService<IClipboardService>(),
             sp.GetRequiredService<IKeyboardLayoutService>(),
             sp.GetRequiredService<Func<IInputSimulator>>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IMacroFileManager>(),
+            sp.GetRequiredService<Func<IMacroPlayer>>()));
         _ = services.AddSingleton<ITextExpansionService, TextExpansionService>();
     }
 }

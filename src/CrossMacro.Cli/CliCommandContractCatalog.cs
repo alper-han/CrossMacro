@@ -39,6 +39,7 @@ public static class CliCommandContractCatalog
                 [
                     .. CommonOptions,
                     StringOption("--profile"),
+                    PathOption("--macro"),
                     EnumOption("--method", ["CtrlV", "CtrlShiftV", "ShiftInsert"], "CtrlV"),
                     EnumOption("--insertion-mode", ["Paste", "DirectTyping"], "Paste"),
                     EnumOption("--direct-typing-method", ["FastBatch", "CompatibleKeyByKey"], "FastBatch"),
@@ -67,6 +68,7 @@ public static class CliCommandContractCatalog
                     IntegerOption("--repeat-delay-ms"),
                     CompositeOption("--random-repeat-delay"),
                     BooleanOption("--run-while-held"),
+                    BooleanOption("--on-release"),
                     BooleanOption("--press-release"),
                     PathOption("--release-macro"),
                     BooleanOption("--normal"),

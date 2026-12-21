@@ -21,5 +21,6 @@ public sealed record ShortcutOptions(
     IReadOnlyList<ShortcutWindowRule>? WindowRules = null,
     bool ClearWindowRules = false,
     bool? RunOnPressAndRelease = null,
-    string? ReleaseMacroFilePath = null)
+    string? ReleaseMacroFilePath = null,
+    bool? RunOnRelease = null)
     : ProfileBackedOptions(JsonOutput, LogLevel);

@@ -1,4 +1,5 @@
 using CrossMacro.Core.Models.Automation.Scheduling;
+using CrossMacro.Core.Models.Automation.TextExpansion;
 
 namespace CrossMacro.Application.Automation;
 
@@ -27,6 +28,16 @@ public static class AutomationTaskSnapshots
         var result = new TriggerTask();
         CopyTo(source, result);
         return result;
+    }
+
+    public static TextExpansionEntry Copy(TextExpansionEntry source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return new TextExpansionEntry(source.Trigger, source.Replacement, source.IsEnabled,
+            source.Method, source.InsertionMode, source.DirectTypingMethod)
+        {
+            MacroFilePath = source.MacroFilePath,
+        };
     }
 
     public static void CopyTo(ScheduledTask source, ScheduledTask destination)
@@ -104,6 +115,7 @@ public static class AutomationTaskSnapshots
         destination.RepeatDelayMaxMs = source.RepeatDelayMaxMs;
         destination.RunWhileHeld = source.RunWhileHeld;
         destination.RunOnPressAndRelease = source.RunOnPressAndRelease;
+        destination.RunOnRelease = source.RunOnRelease;
         destination.ReleaseMacroFilePath = source.ReleaseMacroFilePath;
         destination.IsEnabled = source.IsEnabled;
         destination.WindowRules.Clear();
@@ -157,6 +169,7 @@ public static class AutomationTaskSnapshots
             && left.RepeatDelayMinMs == right.RepeatDelayMinMs && left.RepeatDelayMaxMs == right.RepeatDelayMaxMs
             && left.RunWhileHeld == right.RunWhileHeld && left.IsEnabled == right.IsEnabled
             && left.RunOnPressAndRelease == right.RunOnPressAndRelease
+            && left.RunOnRelease == right.RunOnRelease
             && string.Equals(left.ReleaseMacroFilePath, right.ReleaseMacroFilePath, StringComparison.Ordinal)
             && left.WindowRules.Select(rule => (rule.Field, rule.MatchMode, rule.Value))
                 .SequenceEqual(right.WindowRules.Select(rule => (rule.Field, rule.MatchMode, rule.Value)));

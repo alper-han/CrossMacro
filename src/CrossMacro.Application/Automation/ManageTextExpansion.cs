@@ -35,6 +35,7 @@ public sealed class ManageTextExpansion(
                 throw new InvalidOperationException($"Text expansion trigger already exists: {expansion.Trigger}");
             }
 
+            ValidateMacro(expansion);
             expansions.Add(expansion);
             await target.Save(expansions).ConfigureAwait(false);
             return expansion;
@@ -56,9 +57,17 @@ public sealed class ManageTextExpansion(
         {
             var expansions = await target.Load().ConfigureAwait(false);
             var expansion = FindEntry(expansions, trigger) ?? throw NotFound(trigger);
-            expansion.IsEnabled = enabled;
+            if (enabled)
+            {
+                ValidateMacro(expansion);
+            }
+
+            // The list is a snapshot, but its entries may still be live in the active store.
+            var updated = AutomationTaskSnapshots.Copy(expansion);
+            updated.IsEnabled = enabled;
+            expansions[expansions.IndexOf(expansion)] = updated;
             await target.Save(expansions).ConfigureAwait(false);
-            return expansion;
+            return updated;
         }, cancellationToken);
 
     public Task<TextExpansionEntry?> FindAsync(string trigger, string? profileIdentifier = null, CancellationToken cancellationToken = default) =>
@@ -66,6 +75,20 @@ public sealed class ManageTextExpansion(
             profileIdentifier,
             async target => FindEntry(await target.Load().ConfigureAwait(false), trigger),
             cancellationToken);
+
+    private void ValidateMacro(TextExpansionEntry expansion)
+    {
+        if (expansion.MacroFilePath is not { } path)
+        {
+            return;
+        }
+
+        _mutationGate.AuthorizeMacroPath(path);
+        if (!Path.IsPathFullyQualified(path) || !path.EndsWith(".macro", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+        {
+            throw new FileNotFoundException("Text expansion requires an existing .macro file at an absolute path.", path);
+        }
+    }
 
     private Task<T> WithTargetAsync<T>(string? profileIdentifier, Func<Target, Task<T>> operation, CancellationToken cancellationToken) =>
         _mutationGate.RunAsync(() => operation(ResolveTarget(profileIdentifier, cancellationToken)), cancellationToken);

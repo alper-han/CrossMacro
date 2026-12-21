@@ -14,6 +14,7 @@ internal static class TextExpansionKeyDispatcher
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(simulator);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (ctrl)
         {
@@ -36,27 +37,29 @@ internal static class TextExpansionKeyDispatcher
         }
 
         SendKeyState(simulator, keyCode, pressed: true);
-        await Task.Delay(TextExpansionExecutionTimings.KeyPressReleaseDelay, timeProvider ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
-        SendKeyState(simulator, keyCode, pressed: false);
-
-        if (altGr)
+        try
         {
-            SendKeyState(simulator, InputEventCode.KEY_RIGHTALT, pressed: false);
+            await Task.Delay(TextExpansionExecutionTimings.KeyPressReleaseDelay, timeProvider ?? TimeProvider.System, cancellationToken).ConfigureAwait(false);
         }
-
-        if (shift)
+        finally
         {
-            SendKeyState(simulator, InputEventCode.KEY_LEFTSHIFT, pressed: false);
-        }
-
-        if (meta)
-        {
-            SendKeyState(simulator, InputEventCode.KEY_LEFTMETA, pressed: false);
-        }
-
-        if (ctrl)
-        {
-            SendKeyState(simulator, InputEventCode.KEY_LEFTCTRL, pressed: false);
+            SendKeyState(simulator, keyCode, pressed: false);
+            if (altGr)
+            {
+                SendKeyState(simulator, InputEventCode.KEY_RIGHTALT, pressed: false);
+            }
+            if (shift)
+            {
+                SendKeyState(simulator, InputEventCode.KEY_LEFTSHIFT, pressed: false);
+            }
+            if (meta)
+            {
+                SendKeyState(simulator, InputEventCode.KEY_LEFTMETA, pressed: false);
+            }
+            if (ctrl)
+            {
+                SendKeyState(simulator, InputEventCode.KEY_LEFTCTRL, pressed: false);
+            }
         }
     }
 

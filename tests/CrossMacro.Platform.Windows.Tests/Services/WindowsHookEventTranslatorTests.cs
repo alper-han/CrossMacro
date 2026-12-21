@@ -38,6 +38,26 @@ public sealed class WindowsHookEventTranslatorTests
         Assert.Empty(events);
     }
 
+    [Theory]
+    [InlineData(true, User32.WM_KEYDOWN, 0x10u)]
+    [InlineData(false, User32.WM_KEYUP, 0x90u)]
+    public void OnKeyboardHook_WhenPlaybackReturnsThroughHook_IgnoresOnlyOurInjection(bool pressed, uint message, uint flags)
+    {
+        var (translator, events) = Create();
+        Assert.True(WindowsInputSimulator.TryCreateKeyboardInput(InputEventCode.KEY_A, pressed, marker: null, out var input));
+        var hook = Key(input.U.ki.wVk) with { flags = flags, dwExtraInfo = input.U.ki.dwExtraInfo };
+
+        translator.OnKeyboardHook(message, hook);
+        Assert.Empty(events);
+
+        translator.OnKeyboardHook(message, hook with { flags = flags & ~0x10u });
+        translator.OnKeyboardHook(message, hook with { dwExtraInfo = new IntPtr(123) });
+        Assert.Collection(
+            events,
+            physical => AssertKey(physical, InputEventCode.KEY_A, pressed ? 1 : 0),
+            external => AssertKey(external, InputEventCode.KEY_A, pressed ? 1 : 0));
+    }
+
     [Fact]
     public void OnKeyboardHook_NeverWritesKeyPressesToTheLog()
     {
@@ -81,6 +101,37 @@ public sealed class WindowsHookEventTranslatorTests
         Assert.Equal(InputEventType.MouseButton, emitted.Type);
         Assert.Equal(code, emitted.Code);
         Assert.Equal(value, emitted.Value);
+    }
+
+    [Theory]
+    [InlineData(InputEventCode.BTN_MIDDLE, true, User32.WM_MBUTTONDOWN)]
+    [InlineData(InputEventCode.BTN_MIDDLE, false, User32.WM_MBUTTONUP)]
+    [InlineData(InputEventCode.BTN_SIDE, true, User32.WM_XBUTTONDOWN)]
+    [InlineData(InputEventCode.BTN_SIDE, false, User32.WM_XBUTTONUP)]
+    public void OnMouseHook_WhenPlaybackReturnsThroughHook_IgnoresOnlyOurInjection(int button, bool pressed, uint message)
+    {
+        var (translator, events) = Create();
+        Assert.True(WindowsInputSimulator.TryCreateMouseButtonInput(button, pressed, out var input));
+        var hook = new MsllHookStruct
+        {
+            flags = 0x01,
+            mouseData = input.U.mi.mouseData << 16,
+            dwExtraInfo = input.U.mi.dwExtraInfo,
+        };
+
+        translator.OnMouseHook(message, hook);
+        Assert.Empty(events);
+
+        translator.OnMouseHook(message, hook with { flags = 0 });
+        translator.OnMouseHook(message, hook with { dwExtraInfo = IntPtr.Zero });
+        translator.OnMouseHook(message, hook with { dwExtraInfo = new IntPtr(123) });
+        Assert.Equal(3, events.Count);
+        Assert.All(events, emitted =>
+        {
+            Assert.Equal(InputEventType.MouseButton, emitted.Type);
+            Assert.Equal(button, emitted.Code);
+            Assert.Equal(pressed ? 1 : 0, emitted.Value);
+        });
     }
 
     [Theory]

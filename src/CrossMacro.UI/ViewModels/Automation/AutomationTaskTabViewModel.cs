@@ -38,7 +38,7 @@ public abstract partial class AutomationTaskTabViewModel<TTask, TEditor> : Autom
 
     public ObservableCollection<TEditor> Tasks => _projection.Items;
 
-    public string TaskCountText => FormatLocalized("ItemsText", Tasks.Count);
+    public string TaskCountText => FormatItemCount(Tasks.Count);
 
     public bool HasSelectedTask => SelectedTask is not null;
 

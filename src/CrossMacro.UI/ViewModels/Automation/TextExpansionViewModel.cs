@@ -9,7 +9,7 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
     private readonly IDialogService _dialogService;
     private readonly IEnvironmentInfoProvider _environmentInfoProvider;
     private readonly IManageTextExpansion _manageTextExpansion;
-    private readonly Dictionary<TextExpansionEntry, bool> _managedEnabledState = new();
+    private int _actionGeneration;
 
     public TextExpansionViewModel(
         IManageTextExpansion manageTextExpansion,
@@ -28,10 +28,10 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
     public bool IsPasteMethodVisible => MainWindowPresentationPolicy.IsLinux(_environmentInfoProvider.CurrentEnvironment);
 
     public bool IsPasteMethodSelectorVisible =>
-        IsPasteMethodVisible && SelectedInsertionMode is TextInsertionMode.Paste;
+        IsInsertText && IsPasteMethodVisible && SelectedInsertionMode is TextInsertionMode.Paste;
 
     public bool IsDirectTypingMethodSelectorVisible =>
-        SelectedInsertionMode is TextInsertionMode.DirectTyping;
+        IsInsertText && SelectedInsertionMode is TextInsertionMode.DirectTyping;
 
     protected override Task InitializeCoreAsync() => LoadExpansionsAsync();
 
@@ -42,11 +42,9 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
         await RunOnUiThreadAsync(() =>
         {
             Expansions.Clear();
-            _managedEnabledState.Clear();
             foreach (var expansion in loadedExpansions)
             {
                 Expansions.Add(expansion);
-                _managedEnabledState[expansion] = expansion.IsEnabled;
             }
 
             OnPropertyChanged(nameof(HasExpansions));
@@ -111,11 +109,56 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
             _pasteMethods = Enum.GetValues<PasteMethod>();
             _directTypingMethods = Enum.GetValues<DirectTypingMethod>();
             OnPropertyChanged(nameof(ExpansionCountText));
+            OnPropertyChanged(nameof(SelectedMacroFileName));
             OnPropertyChanged(nameof(InsertionModes));
             OnPropertyChanged(nameof(PasteMethods));
             OnPropertyChanged(nameof(DirectTypingMethods));
         });
     }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInsertText))]
+    [NotifyPropertyChangedFor(nameof(IsPasteMethodSelectorVisible))]
+    [NotifyPropertyChangedFor(nameof(IsDirectTypingMethodSelectorVisible))]
+    [NotifyCanExecuteChangedFor(nameof(AddExpansionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseMacroCommand))]
+    private bool _isRunMacro;
+
+    public bool IsInsertText
+    {
+        get => !IsRunMacro;
+        set => IsRunMacro = !value;
+    }
+
+    partial void OnIsRunMacroChanged(bool value)
+    {
+        _actionGeneration++;
+        if (value)
+        {
+            ResetTextInputs();
+        }
+        else
+        {
+            SelectedMacroFilePath = null;
+        }
+    }
+
+    public string? SelectedMacroFilePath
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(SelectedMacroFileName));
+                AddExpansionCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public string SelectedMacroFileName => SelectedMacroFilePath is { } path
+        ? Path.GetFileName(path)
+        : Localize("NoFileSelected");
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddExpansionCommand))]
@@ -129,24 +172,56 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
 
     public bool HasExpansions => Expansions.Count > 0;
 
-    public string ExpansionCountText => FormatLocalized("Items", Expansions.Count);
+    public string ExpansionCountText => FormatItemCount(Expansions.Count);
+
+    [RelayCommand(CanExecute = nameof(IsRunMacro))]
+    private async Task BrowseMacroAsync()
+    {
+        var generation = _actionGeneration;
+        var path = await _dialogService.ShowOpenFileDialogAsync(
+            Localize("OpenMacroDialogTitle"),
+            MacroFileFormat.CreateDialogFilters(Localize("OpenMacroDialogFilter"))).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        await RunOnUiThreadAsync(() =>
+        {
+            if (IsDisposed || generation != _actionGeneration)
+            {
+                ReportStatus(LocalizationService["Automation_StatusFilePickerStale"]);
+                return;
+            }
+
+            if (!Path.IsPathFullyQualified(path) || !MacroFileFormat.HasMacroExtension(path))
+            {
+                ReportStatus(Localize("StatusInvalidMacroFile"));
+                return;
+            }
+
+            SelectedMacroFilePath = path;
+        }).ConfigureAwait(false);
+    }
 
     private bool CanAddExpansion()
     {
         return !string.IsNullOrWhiteSpace(TriggerInput) &&
-               !string.IsNullOrWhiteSpace(ReplacementInput);
+               (IsRunMacro ? SelectedMacroFilePath is not null : !string.IsNullOrWhiteSpace(ReplacementInput));
     }
 
     [RelayCommand(CanExecute = nameof(CanAddExpansion))]
     private async Task AddExpansionAsync()
     {
-        var newExpansion = new TextExpansionEntry(
-            TriggerInput,
-            ReplacementInput,
-            isEnabled: true,
-            SelectedPasteMethod,
-            SelectedInsertionMode,
-            SelectedDirectTypingMethod);
+        if (!CanAddExpansion())
+        {
+            return;
+        }
+
+        var newExpansion = IsRunMacro
+            ? new TextExpansionEntry(TriggerInput, string.Empty) { MacroFilePath = SelectedMacroFilePath }
+            : new TextExpansionEntry(TriggerInput, ReplacementInput, isEnabled: true,
+                SelectedPasteMethod, SelectedInsertionMode, SelectedDirectTypingMethod);
 
         try
         {
@@ -190,35 +265,36 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
     [RelayCommand]
     private async Task ToggleExpansionAsync(TextExpansionEntry? expansion)
     {
-        if (expansion is null)
+        if (expansion is null || !Expansions.Contains(expansion))
         {
             return;
         }
 
-        var requestedEnabled = expansion.IsEnabled;
-        var previousEnabled = _managedEnabledState.TryGetValue(expansion, out var knownEnabled)
-            ? knownEnabled
-            : requestedEnabled;
         try
         {
-            var updatedExpansion = await _manageTextExpansion.SetEnabledAsync(expansion.Trigger, requestedEnabled, cancellationToken: default).ConfigureAwait(false);
-            await RunOnUiThreadAsync(() =>
-            {
-                expansion.IsEnabled = updatedExpansion.IsEnabled;
-                _managedEnabledState[expansion] = updatedExpansion.IsEnabled;
-            }).ConfigureAwait(false);
+            var updated = await _manageTextExpansion.SetEnabledAsync(expansion.Trigger, !expansion.IsEnabled, cancellationToken: default).ConfigureAwait(false);
+            await RunOnUiThreadAsync(() => ReplaceExpansion(expansion, updated)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await RunOnUiThreadAsync(() => expansion.IsEnabled = previousEnabled).ConfigureAwait(false);
+            // A fresh row rebinds the checkbox to the unchanged value after a rejected click.
+            await RunOnUiThreadAsync(() => ReplaceExpansion(expansion, AutomationTaskSnapshots.Copy(expansion))).ConfigureAwait(false);
             ReportFailure(ex, "StatusToggleFailed", "Failed to change text expansion state");
+        }
+    }
+
+    private void ReplaceExpansion(TextExpansionEntry original, TextExpansionEntry replacement)
+    {
+        var index = Expansions.IndexOf(original);
+        if (index >= 0)
+        {
+            Expansions[index] = replacement;
         }
     }
 
     private void AddExpansionToUi(TextExpansionEntry expansion)
     {
         Expansions.Insert(0, expansion);
-        _managedEnabledState[expansion] = expansion.IsEnabled;
 
         OnPropertyChanged(nameof(HasExpansions));
         OnPropertyChanged(nameof(ExpansionCountText));
@@ -228,7 +304,6 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
     private void RemoveExpansionFromUi(TextExpansionEntry expansion)
     {
         _ = Expansions.Remove(expansion);
-        _ = _managedEnabledState.Remove(expansion);
         OnPropertyChanged(nameof(HasExpansions));
         OnPropertyChanged(nameof(ExpansionCountText));
     }
@@ -236,6 +311,12 @@ public partial class TextExpansionViewModel : AutomationTabViewModelBase
     private void ResetInputs()
     {
         TriggerInput = string.Empty;
+        IsRunMacro = false;
+        ResetTextInputs();
+    }
+
+    private void ResetTextInputs()
+    {
         ReplacementInput = string.Empty;
         SelectedInsertionMode = TextInsertionMode.Paste;
         SelectedPasteMethod = PasteMethod.CtrlV;

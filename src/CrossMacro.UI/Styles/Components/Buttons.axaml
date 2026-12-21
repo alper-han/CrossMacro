@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="using:CrossMacro.UI.Icons">
     <!-- Base button style for controls without explicit classes -->
     <Style Selector="Button">
         <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
@@ -153,6 +154,23 @@
 
     <Style Selector="Button.secondary:pointerover">
         <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+    </Style>
+
+    <Style Selector="Button.form-action">
+        <Setter Property="MinHeight" Value="38"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.macro-browse">
+        <Setter Property="ContentTemplate">
+            <DataTemplate x:DataType="x:String">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <icons:EmojiAppIcon Icon="FolderOpen" Classes="emoji-sm"/>
+                    <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DataTemplate>
+        </Setter>
     </Style>
 
     <!-- Compact utility variant: keeps color semantics from primary/secondary/danger

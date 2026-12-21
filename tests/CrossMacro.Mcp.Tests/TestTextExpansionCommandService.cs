@@ -15,7 +15,7 @@ internal sealed class TestTextExpansionCommandService : ITextExpansionCommandSer
     public Task<OperationResult> ListAsync(string? profileIdentifier, CancellationToken cancellationToken) =>
         Task.FromResult(ListResult ?? OperationResult.Ok("0 text expansion(s).", new TextExpansionListData([], profileIdentifier ?? string.Empty, 0)));
 
-    public Task<OperationResult> AddAsync(string trigger, string replacement, PasteMethod method, TextInsertionMode insertionMode, DirectTypingMethod directTypingMethod, string? profileIdentifier, CancellationToken cancellationToken)
+    public Task<OperationResult> AddAsync(string trigger, string replacement, PasteMethod method, TextInsertionMode insertionMode, DirectTypingMethod directTypingMethod, string? profileIdentifier, CancellationToken cancellationToken, string? macroFilePath = null)
     {
         LastTrigger = trigger;
         LastReplacement = replacement;
@@ -28,7 +28,8 @@ internal sealed class TestTextExpansionCommandService : ITextExpansionCommandSer
             IsEnabled: true,
             Method: method.ToString(),
             InsertionMode: insertionMode.ToString(),
-            DirectTypingMethod: directTypingMethod.ToString())));
+            DirectTypingMethod: directTypingMethod.ToString(),
+            MacroFilePath: macroFilePath)));
     }
 
     public Task<OperationResult> RemoveAsync(string trigger, string? profileIdentifier, CancellationToken cancellationToken) => Task.FromResult(OperationResult.Ok("Text expansion removed."));

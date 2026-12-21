@@ -280,14 +280,8 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Recording_Tip" xml:space="preserve">
     <value>İpucu: Diğer uygulamalardayken kaydı denetlemek için genel kısayolları kullan</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} öğe</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Görev {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} öğe</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Kısayol {0}</value>
@@ -451,6 +445,27 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>YENİ GENİŞLETME EKLE</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Metin Ekle</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Makro Çalıştır</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Makro Dosyası</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>Dosya seçilmedi</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Makro Dosyası Seç</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Makro Dosyaları</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Yerel bir .macro dosyası seçin.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Tetikleyici</value>
   </data>
@@ -496,9 +511,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>KAYITLI GENİŞLETMELER</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} öğe</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>Kayıtlı genişletme yok</value>
   </data>
@@ -526,9 +538,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Schedule_Title" xml:space="preserve">
     <value>ZAMANLANMIŞ GÖREVLER</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} öğe</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Görevi düzenle</value>
   </data>
@@ -552,9 +561,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>Dosya seçilmedi</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Gözat</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Zamanlama Türü</value>
@@ -664,9 +670,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>Zamanlanmadı</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Tüm Görevleri Kaydet</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>Görev Seçilmedi</value>
   </data>
@@ -712,9 +715,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Shortcut_Title" xml:space="preserve">
     <value>KISAYOLLAR</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} öğe</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>Dosya yok</value>
   </data>
@@ -737,7 +737,7 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
     <value>Tetikleyiciler (Klavye/Fare)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Bir veya daha fazla tam klavye ya da fare kısayolu ekleyin. Her kısayol seçilen çalışma modunu kullanır.</value>
+    <value>Bir veya daha fazla klavye ya da fare kısayolu ekleyin.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Geçersiz tetikleyici: {0}</value>
@@ -748,26 +748,41 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>Bu kısayol tetikleyicisi zaten yapılandırılmış.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} öğe</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} öğe</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Gözat</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Değişiklikleri Kaydet</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>Etkin profil veya seçili görev değişti. Dosya seçiciyi yeniden açıp tekrar deneyin.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Oynatma Hızı</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Çalışma modu</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Tetikleme davranışı</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Basınca ve bırakınca çalıştır</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>Basınca</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>Basınca basma makrosu bir kez çalışır; bırakınca, basma makrosu bittikten sonra bırakma makrosu bir kez çalışır. İki dosya da gereklidir; aynı dosya olabilir.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>Bırakınca</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Birini veya ikisini seçin. İkisi de seçiliyse tuşu bıraktığınızda ikinci makro ilkinin bitmesini bekler.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
-    <value>Basma makrosu dosyası</value>
+    <value>Basınca çalışacak makro</value>
   </data>
   <data name="Shortcut_ReleaseMacroFile" xml:space="preserve">
-    <value>Bırakma makrosu dosyası</value>
+    <value>Bırakınca çalışacak makro</value>
   </data>
   <data name="Shortcut_OpenReleaseMacroDialogTitle" xml:space="preserve">
     <value>Bırakma makrosu dosyasını seçin</value>
@@ -775,14 +790,14 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Oynatmayı Döngüye Al</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Basınca başlat, tekrar basınca durdur</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Başlat / Durdur</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Çalıştırmak için kısayola basın; durdurmak için tekrar basın. Tekrarlamak için döngü oynatmayı etkinleştirin.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Döngüyü başlatmak için bir kez, durdurmak için tekrar basın.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Basılı tutulduğu sürece çalıştır</value>
+    <value>Basılı Tutarken</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Kısayol basılı tutulduğu sürece çalışır; bıraktığınızda durur.</value>
@@ -796,14 +811,8 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>İpucu: Döngü Sayısı 0 ise sonsuz döngü anlamına gelir</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Makro Dosyası</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>Dosya seçilmedi</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Gözat</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Yalnızca Şu Pencerelerde Etkin</value>
@@ -834,9 +843,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Hiç</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Tüm Kısayolları Kaydet</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>Kısayol Seçilmedi</value>
@@ -880,9 +886,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>Tetikleyiciler</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} öğe</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Tetikleyici {0}</value>
   </data>
@@ -925,9 +928,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>Dosya seçilmedi</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Gözat</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Makro Dosyası Seç</value>
   </data>
@@ -963,9 +963,6 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Hiç</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Tümünü Kaydet</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>Tetikleyici Seçilmedi</value>

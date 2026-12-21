@@ -28,12 +28,33 @@
                                    Classes="field-label"
                                    FontWeight="Bold"/>
 
+                        <Border Classes="segment-strip">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                <RadioButton x:Name="InsertTextAction" Classes="segment" GroupName="TextExpansionAction"
+                                             AutomationProperties.Name="{localization:Loc TextExpansion_InsertText}"
+                                             IsChecked="{Binding IsInsertText, Mode=TwoWay}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <PathIcon Data="{icons:AppIcon Keyboard}"/>
+                                        <TextBlock Grid.Column="1" Text="{localization:Loc TextExpansion_InsertText}"/>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="RunMacroAction" Grid.Column="1" Classes="segment" GroupName="TextExpansionAction"
+                                             AutomationProperties.Name="{localization:Loc TextExpansion_RunMacro}"
+                                             IsChecked="{Binding IsRunMacro, Mode=TwoWay}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <PathIcon Data="{icons:AppIcon Play}" Width="12"/>
+                                        <TextBlock Grid.Column="1" Text="{localization:Loc TextExpansion_RunMacro}"/>
+                                    </Grid>
+                                </RadioButton>
+                            </Grid>
+                        </Border>
+
                         <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
                             <!-- Trigger -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
                                 <TextBlock Text="{localization:Loc TextExpansion_Trigger}" Classes="field-label"/>
-                                <TextBox PlaceholderText="{localization:Loc TextExpansion_TriggerPlaceholder}"
-                                          Text="{Binding TriggerInput, FallbackValue=''}"
+                                <TextBox x:Name="TriggerText" PlaceholderText="{localization:Loc TextExpansion_TriggerPlaceholder}"
+                                         Text="{Binding TriggerInput, FallbackValue='', UpdateSourceTrigger=PropertyChanged}"
                                          CornerRadius="6"
                                          Padding="10"/>
                             </StackPanel>
@@ -48,9 +69,9 @@
                                       Margin="12,34,12,0"/>
 
                             <!-- Replacement -->
-                            <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                            <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6" IsVisible="{Binding IsInsertText}">
                                 <TextBlock Text="{localization:Loc TextExpansion_Replacement}" Classes="field-label"/>
-                                <TextBox PlaceholderText="{localization:Loc TextExpansion_ReplacementPlaceholder}"
+                                <TextBox x:Name="ReplacementText" PlaceholderText="{localization:Loc TextExpansion_ReplacementPlaceholder}"
                                            Text="{Binding ReplacementInput, FallbackValue='', UpdateSourceTrigger=PropertyChanged}"
                                            AcceptsReturn="True"
                                            TextWrapping="Wrap"
@@ -61,8 +82,26 @@
                                            CornerRadius="6"
                                            Padding="10"/>
                             </StackPanel>
+
+                            <StackPanel x:Name="MacroPicker" Grid.Row="0" Grid.Column="2" Spacing="6"
+                                        IsVisible="{Binding IsRunMacro}">
+                                <TextBlock Text="{localization:Loc TextExpansion_MacroFile}" Classes="field-label"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="6"
+                                            Padding="12,8" Margin="0,0,8,0">
+                                        <TextBlock x:Name="MacroFileName" Text="{Binding SelectedMacroFileName}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding SelectedMacroFilePath}"/>
+                                    </Border>
+                                    <Button x:Name="BrowseMacroButton" Grid.Column="1" Classes="secondary form-action macro-browse"
+                                            AutomationProperties.Name="{localization:Loc TextExpansion_OpenMacroDialogTitle}"
+                                            Content="{localization:Loc Automation_Browse}" Command="{Binding BrowseMacroCommand}"/>
+                                </Grid>
+                            </StackPanel>
+
                             <!-- Insertion Mode -->
-                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6" Margin="0,16,0,0">
+                            <StackPanel x:Name="InsertionModeSelector" Grid.Row="1" Grid.ColumnSpan="3" Spacing="6" Margin="0,16,0,0"
+                                        IsVisible="{Binding IsInsertText}">
                                 <TextBlock Text="{localization:Loc TextExpansion_InsertionMode}" Classes="field-label"/>
                                 <ComboBox ItemsSource="{Binding InsertionModes}"
                                           SelectedItem="{Binding SelectedInsertionMode}"
@@ -77,7 +116,7 @@
                             </StackPanel>
 
                             <!-- Paste Method -->
-                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6" Margin="0,12,0,0"
+                            <StackPanel x:Name="PasteMethodSelector" Grid.Row="2" Grid.ColumnSpan="3" Spacing="6" Margin="0,12,0,0"
                                         IsVisible="{Binding IsPasteMethodSelectorVisible}">
                                 <TextBlock Text="{localization:Loc TextExpansion_PasteMethod}" Classes="field-label"/>
                                 <ComboBox ItemsSource="{Binding PasteMethods}"
@@ -109,7 +148,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Button Content="{localization:Loc TextExpansion_Add}"
+                        <Button x:Name="AddExpansionButton" Content="{localization:Loc TextExpansion_Add}"
                                 Classes="primary"
                                 Command="{Binding AddExpansionCommand}"
                                 HorizontalAlignment="Stretch"
@@ -154,7 +193,7 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto">
 
                                             <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding IsEnabled}"
+                                                      IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                                       Command="{Binding #Root.((vmAutomation:TextExpansionViewModel)DataContext)?.ToggleExpansionCommand}"
                                                       CommandParameter="{Binding}"
                                                       VerticalAlignment="Center"
@@ -175,7 +214,13 @@
                                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                                           Margin="8,0"/>
 
-                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                <StackPanel Grid.Column="2" Spacing="4" IsVisible="{Binding RunsMacro}">
+                                                    <TextBlock Text="{localization:Loc TextExpansion_RunMacro}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14"/>
+                                                    <TextBlock Text="{Binding MacroFilePath}" Classes="field-hint"
+                                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MacroFilePath}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4" IsVisible="{Binding !RunsMacro}">
                                                     <TextBlock Text="{Binding Replacement, FallbackValue=''}"
                                                                Foreground="{DynamicResource TextPrimaryBrush}"
                                                                FontSize="14"

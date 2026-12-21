@@ -13,14 +13,49 @@ public sealed class McpTextExpansionTools(ITextExpansionCommandService textExpan
         await ExecuteAsync("list", McpCapability.TextExpansionRead, token => _textExpansionCommandService.ListAsync(profile, token), cancellationToken).ConfigureAwait(false);
 
     [McpServerTool(Name = "text_expansion.add", Title = "Add a text expansion", ReadOnly = false, Destructive = true, Idempotent = false, UseStructuredContent = true, OutputSchemaType = typeof(McpTextExpansionsResult))]
-    public async Task<McpTextExpansionsResult> AddTextExpansionAsync(string trigger, string replacement, string? method = null, string? insertionMode = null, string? directTypingMethod = null, string? profile = null, CancellationToken cancellationToken = default)
+    [Description("Provide exactly one of replacement (insert text) or macroPath (run an allowed absolute .macro file). Method and insertion options apply only to text.")]
+    public async Task<McpTextExpansionsResult> AddTextExpansionAsync(
+        string trigger,
+        string? replacement = null,
+        string? method = null,
+        string? insertionMode = null,
+        string? directTypingMethod = null,
+        string? profile = null,
+        string? macroPath = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(trigger);
-        ArgumentNullException.ThrowIfNull(replacement);
-        var capability = _authorization.Require(McpCapability.TextExpansionWrite);
+        var capability = macroPath is null
+            ? _authorization.Require(McpCapability.TextExpansionWrite)
+            : _authorization.RequireMacroExpansion();
         if (capability is not null)
         {
             return Create("add", capability);
+        }
+
+        if ((replacement is null) == (macroPath is null))
+        {
+            return Create("add", McpToolOutcomeMapper.InvalidArguments("Provide exactly one of replacement or macroPath."));
+        }
+
+        if (macroPath is not null)
+        {
+            if (method is not null || insertionMode is not null || directTypingMethod is not null)
+            {
+                return Create("add", McpToolOutcomeMapper.InvalidArguments("Text insertion options cannot be used with macroPath."));
+            }
+
+            if (!_authorization.TryNormalizeMacroPath(macroPath, out var normalizedPath, out var error))
+            {
+                return Create("add", error);
+            }
+
+            return await _authorization.RunWithTaskAuthorizationAsync(
+                async () => Create("add", await _textExpansionCommandService.AddAsync(
+                    trigger, string.Empty, PasteMethod.CtrlV, TextInsertionMode.Paste, DirectTypingMethod.FastBatch,
+                    profile, cancellationToken, normalizedPath).ConfigureAwait(false)),
+                outcome => Create("add", outcome),
+                requireInputAutomationForMacro: true).ConfigureAwait(false);
         }
 
         if (!CommandValueTokens.TryParseDefinedEnum(method ?? nameof(PasteMethod.CtrlV), out PasteMethod pasteMethod)
@@ -30,7 +65,7 @@ public sealed class McpTextExpansionTools(ITextExpansionCommandService textExpan
             return Create("add", McpToolOutcomeMapper.InvalidArguments("Text expansion method options are invalid."));
         }
 
-        var result = await _textExpansionCommandService.AddAsync(trigger, replacement, pasteMethod, insertion, directTyping, profile, cancellationToken).ConfigureAwait(false);
+        var result = await _textExpansionCommandService.AddAsync(trigger, replacement!, pasteMethod, insertion, directTyping, profile, cancellationToken).ConfigureAwait(false);
         return Create("add", result);
     }
 
@@ -39,8 +74,11 @@ public sealed class McpTextExpansionTools(ITextExpansionCommandService textExpan
         await ExecuteAsync("remove", McpCapability.TextExpansionWrite, token => _textExpansionCommandService.RemoveAsync(trigger, profile, token), cancellationToken).ConfigureAwait(false);
 
     [McpServerTool(Name = "text_expansion.enable", Title = "Enable a text expansion", ReadOnly = false, Destructive = true, Idempotent = true, UseStructuredContent = true, OutputSchemaType = typeof(McpTextExpansionsResult))]
-    public async Task<McpTextExpansionsResult> EnableTextExpansionAsync(string trigger, string? profile = null, CancellationToken cancellationToken = default) =>
-        await ExecuteAsync("enable", McpCapability.TextExpansionWrite, token => _textExpansionCommandService.EnableAsync(trigger, profile, token), cancellationToken).ConfigureAwait(false);
+    public Task<McpTextExpansionsResult> EnableTextExpansionAsync(string trigger, string? profile = null, CancellationToken cancellationToken = default) =>
+        _authorization.RunWithTaskAuthorizationAsync(
+            () => ExecuteAsync("enable", McpCapability.TextExpansionWrite, token => _textExpansionCommandService.EnableAsync(trigger, profile, token), cancellationToken),
+            outcome => Create("enable", outcome),
+            requireInputAutomationForMacro: true);
 
     [McpServerTool(Name = "text_expansion.disable", Title = "Disable a text expansion", ReadOnly = false, Destructive = true, Idempotent = true, UseStructuredContent = true, OutputSchemaType = typeof(McpTextExpansionsResult))]
     public async Task<McpTextExpansionsResult> DisableTextExpansionAsync(string trigger, string? profile = null, CancellationToken cancellationToken = default) =>
@@ -64,7 +102,7 @@ public sealed class McpTextExpansionTools(ITextExpansionCommandService textExpan
     private static McpTextExpansionsResult Create(string action, McpToolOutcome outcome) =>
         new(action, outcome, [], ProfileId: null, Found: false);
 
-    private static McpTextExpansionsResult Create(string action, OperationResult result)
+    private McpTextExpansionsResult Create(string action, OperationResult result)
     {
         var expansions = new List<McpTextExpansion>();
         string? profileId = null;
@@ -97,6 +135,7 @@ public sealed class McpTextExpansionTools(ITextExpansionCommandService textExpan
         return new(action, outcome, expansions, profileId, found);
     }
 
-    private static McpTextExpansion ToTextExpansion(TextExpansionData expansion) =>
-        new(expansion.Trigger, expansion.Replacement, expansion.IsEnabled, expansion.Method, expansion.InsertionMode, expansion.DirectTypingMethod);
+    private McpTextExpansion ToTextExpansion(TextExpansionData expansion) =>
+        new(expansion.Trigger, expansion.Replacement, expansion.IsEnabled, expansion.Method, expansion.InsertionMode,
+            expansion.DirectTypingMethod, _authorization.VisibleMacroPath(expansion.MacroFilePath));
 }

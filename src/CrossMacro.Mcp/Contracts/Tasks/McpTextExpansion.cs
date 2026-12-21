@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CrossMacro.Mcp.Contracts.Tasks;
 
 public sealed record McpTextExpansion(
@@ -6,4 +8,5 @@ public sealed record McpTextExpansion(
     bool IsEnabled,
     string Method,
     string InsertionMode,
-    string DirectTypingMethod);
+    string DirectTypingMethod,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MacroFilePath = null);

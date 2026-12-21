@@ -24,7 +24,7 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
 
     // Track currently executing tasks and their players for toggle behavior
     private readonly Dictionary<Guid, IMacroPlayer> _activePlayers = new();
-    private readonly HashSet<Guid> _startingTasks = [];
+    private readonly Dictionary<Guid, CancellationTokenSource> _normalRuns = new();
 
     // Track which key codes are part of active RunWhileHeld hotkeys (main key + modifiers)
     private readonly Dictionary<Guid, HashSet<int>> _activeHotkeyKeys = new();
@@ -66,20 +66,39 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
             Save = taskRepository.SaveAsync,
             PrepareCommit = (task, live) => task.Normalize(),
             PrepareLoaded = task => task.Normalize(),
-            Replacing = () =>
-            {
-                CancelPressReleaseSessions();
-                _lastTriggerTimes.Clear();
-            },
-            Removed = task =>
-            {
-                CancelPressReleaseSessions(task.Id);
-                _ = _lastTriggerTimes.Remove(task.Id);
-            },
-            Reconfiguring = task => CancelPressReleaseSessions(task.Id),
+            Replacing = CancelAllRuns,
+            Removed = CancelTaskRuns,
+            Reconfiguring = CancelTaskRuns,
         });
         _lock = _store.Gate;
         _store.EnsureSyncContext();
+    }
+
+    // Called under the store lock. Cancel pending loads as well as playing loops:
+    // after a mode change the original toggle may no longer be reachable.
+    private void CancelTaskRuns(ShortcutTask task)
+    {
+        CancelPressReleaseSessions(task.Id);
+        if (_normalRuns.Remove(task.Id, out var run))
+        {
+            _ = run.CancelAsync();
+        }
+        _ = _activePlayers.Remove(task.Id);
+        _ = _activeHotkeyKeys.Remove(task.Id);
+        _ = _lastTriggerTimes.Remove(task.Id);
+    }
+
+    private void CancelAllRuns()
+    {
+        CancelPressReleaseSessions();
+        foreach (var run in _normalRuns.Values)
+        {
+            _ = run.CancelAsync();
+        }
+        _normalRuns.Clear();
+        _activePlayers.Clear();
+        _activeHotkeyKeys.Clear();
+        _lastTriggerTimes.Clear();
     }
 
     public void Start()
@@ -111,10 +130,9 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
                 _hotkeyService.RawInputReceived -= OnRawInputReceived;
                 _hotkeyService.RawKeyReleased -= OnRawKeyReleased;
             }
-            CancelPressReleaseSessions();
             playersToStop = _activePlayers.Values.ToList();
-            _activePlayers.Clear();
-            _activeHotkeyKeys.Clear();
+            CancelAllRuns();
+            _pressedReleaseKeys.Clear();
         }
 
         foreach (var player in playersToStop)
@@ -143,7 +161,7 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
 
     internal async Task HandleRawInputAsync(RawHotkeyInputEventArgs e)
     {
-        var candidates = CollectCandidates(e.HotkeyString);
+        var candidates = CollectCandidates(e);
 
         if (candidates.Count is 0)
         {
@@ -168,7 +186,7 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
         }
 
         RemovePendingHeldHotkeys(pendingHeldTaskIds, matchingTask.RunWhileHeld ? matchingTask.Id : null);
-        if (matchingTask.RunOnPressAndRelease || pressReleaseExecution is not null)
+        if (matchingTask.UsesReleaseTrigger || pressReleaseExecution is not null)
         {
             if (pressReleaseExecution is not null)
             {
@@ -177,7 +195,7 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
             return;
         }
 
-        var (playerToStop, shouldStart) = ReserveHotkeyAction(matchingTask, pendingHeldTaskIds);
+        var (playerToStop, run) = ReserveHotkeyAction(matchingTask, pendingHeldTaskIds);
         if (playerToStop is not null)
         {
             playerToStop.StopPlayback();
@@ -185,24 +203,25 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
             return;
         }
 
-        if (shouldStart)
+        if (run is not null)
         {
-            _ = await ExecuteTaskAsync(
-                matchingTask,
-                requiresHeldHotkey: matchingTask.RunWhileHeld,
-                startReservation: true,
-                cancellationToken: CancellationToken.None).ConfigureAwait(false);
+            await ExecuteNormalRunAsync(matchingTask, run, requiresHeldHotkey: matchingTask.RunWhileHeld).ConfigureAwait(false);
         }
     }
 
-    private List<ShortcutCandidate> CollectCandidates(string hotkey)
+    private List<ShortcutCandidate> CollectCandidates(RawHotkeyInputEventArgs input)
     {
         lock (_lock)
         {
+            if (_pressedReleaseKeys.Contains(input.KeyCode))
+            {
+                return [];
+            }
+
             return Tasks
                 .Where(task => task.IsEnabled
                     && task.CanBeEnabled
-                    && task.Hotkeys.Any(configured => string.Equals(configured, hotkey, StringComparison.OrdinalIgnoreCase)))
+                    && task.Hotkeys.Any(configured => string.Equals(configured, input.HotkeyString, StringComparison.OrdinalIgnoreCase)))
                 .Select(task => new ShortcutCandidate(task, task.WindowRules
                     .Where(rule => rule is not null)
                     .Select(rule => new ShortcutWindowRule
@@ -220,11 +239,11 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
     /// Under the lock, decides whether a matched hotkey stops a running player or reserves a start slot.
     /// Neither is set when the press must be ignored.
     /// </summary>
-    private (IMacroPlayer? PlayerToStop, bool ShouldStart) ReserveHotkeyAction(ShortcutTask matchingTask, HashSet<Guid> pendingHeldTaskIds)
+    private (IMacroPlayer? PlayerToStop, CancellationTokenSource? Run) ReserveHotkeyAction(ShortcutTask matchingTask, HashSet<Guid> pendingHeldTaskIds)
     {
         lock (_lock)
         {
-            if (!Tasks.Contains(matchingTask) || !matchingTask.IsEnabled)
+            if (!Tasks.Contains(matchingTask) || !matchingTask.IsEnabled || matchingTask.UsesReleaseTrigger)
             {
                 return default;
             }
@@ -243,10 +262,10 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
 
             if (_activePlayers.Remove(matchingTask.Id, out var playerToStop))
             {
-                return (playerToStop, ShouldStart: false);
+                return (playerToStop, null);
             }
 
-            if (_startingTasks.Contains(matchingTask.Id))
+            if (_normalRuns.ContainsKey(matchingTask.Id))
             {
                 return default;
             }
@@ -259,8 +278,9 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
             }
 
             _lastTriggerTimes[matchingTask.Id] = now;
-            _ = _startingTasks.Add(matchingTask.Id);
-            return (null, ShouldStart: true);
+            var run = new CancellationTokenSource();
+            _normalRuns.Add(matchingTask.Id, run);
+            return (null, run);
         }
     }
 
@@ -304,7 +324,7 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
     {
         lock (_lock)
         {
-            return candidates.FirstOrDefault(task => !task.RunWhileHeld && !task.RunOnPressAndRelease && _activePlayers.ContainsKey(task.Id));
+            return candidates.FirstOrDefault(task => !task.RunWhileHeld && !task.UsesReleaseTrigger && _activePlayers.ContainsKey(task.Id));
         }
     }
 
@@ -415,30 +435,39 @@ public sealed partial class ShortcutService : IShortcutService, IShortcutTaskOpe
         cancellationToken.ThrowIfCancellationRequested();
 
         ShortcutTask? task;
+        PressReleaseSession? session = null;
+        CancellationTokenSource? run = null;
         lock (_lock)
         {
             task = Tasks.FirstOrDefault(x => x.Id == taskId);
-        }
+            if (task is null)
+            {
+                return;
+            }
 
-        if (task is null)
-        {
-            return;
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        if (task.RunOnPressAndRelease)
-        {
-            PressReleaseSession session;
-            lock (_lock)
+            if (task.UsesReleaseTrigger)
             {
                 session = CreatePressReleaseSession(task, cancellationToken);
-                _ = session.Released.TrySetResult();
+                SignalRelease(session);
             }
+            else if (!_normalRuns.ContainsKey(taskId))
+            {
+                run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                _normalRuns.Add(taskId, run);
+            }
+        }
+
+        if (session is not null)
+        {
             await ExecutePressReleaseSessionAsync(session, accepted: true, propagateDenial: true).ConfigureAwait(false);
+        }
+        else if (run is not null)
+        {
+            await ExecuteNormalRunAsync(task, run, propagateDenial: true).ConfigureAwait(false);
         }
         else
         {
-            _ = await ExecuteTaskAsync(task, propagateDenial: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            ReportOutcome(task, "Skipped (playback busy)", success: false, "Playback was busy");
         }
     }
 

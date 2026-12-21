@@ -90,7 +90,6 @@ public sealed class ScheduleViewModelTests : IDisposable
     {
         var localizationService = Substitute.For<ILocalizationService>();
         _ = localizationService.CurrentCulture.Returns(CultureInfo.GetCultureInfo("en"));
-        _ = localizationService["Schedule_ItemsText"].Returns("{0} items");
         _ = localizationService["Schedule_NoFileSelected"].Returns("No file selected");
         var timeProvider = Substitute.For<TimeProvider>();
         _ = timeProvider.GetUtcNow().Returns(new DateTimeOffset(2026, 1, 1, 7, 0, 0, TimeSpan.Zero));

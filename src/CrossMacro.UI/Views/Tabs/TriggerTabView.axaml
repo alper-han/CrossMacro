@@ -255,12 +255,8 @@
                                      Text="{Binding SelectedTask.MacroFilePath, Mode=TwoWay}"
                                      PlaceholderText="{localization:Loc Trigger_MacroFilePlaceholder}"
                                      IsReadOnly="True"/>
-                            <Button Grid.Column="1"
-                                    Classes="secondary"
-                                    Command="{Binding BrowseMacroCommand}"
-                                    Margin="8,0,0,0">
-                                <TextBlock Text="{localization:Loc Trigger_MacroFileBrowse}"/>
-                            </Button>
+                            <Button Grid.Column="1" Classes="secondary form-action macro-browse" Margin="8,0,0,0"
+                                    Content="{localization:Loc Automation_Browse}" Command="{Binding BrowseMacroCommand}"/>
                         </Grid>
                     </StackPanel>
 
@@ -312,7 +308,7 @@
                     IsVisible="{Binding HasSelectedTask}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <icons:EmojiAppIcon Icon="Save" Classes="emoji-sm"/>
-                    <TextBlock Text="{localization:Loc Trigger_SaveAll}"/>
+                    <TextBlock Text="{localization:Loc Automation_SaveChanges}"/>
                 </StackPanel>
             </Button>
 

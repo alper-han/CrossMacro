@@ -12,6 +12,8 @@ internal static class WindowsInputEventPolicy
     private const uint LowLevelKeyboardHookFlagExtended = 0x01;
     private const uint LowLevelKeyboardHookFlagLowerIntegrityInjected = 0x02;
     private const uint LowLevelKeyboardHookFlagInjected = 0x10;
+    private const uint LowLevelMouseHookFlagInjected = 0x01;
+    private const uint LowLevelMouseHookFlagLowerIntegrityInjected = 0x02;
     private const int WtsSessionUnlock = 0x8;
     private const int WtsSessionDesktopReady = 0xF;
 
@@ -140,7 +142,15 @@ internal static class WindowsInputEventPolicy
     internal static bool ShouldIgnoreKeyboardHookEvent(uint hookFlags, IntPtr extraInfo)
     {
         var isInjected = (hookFlags & (LowLevelKeyboardHookFlagInjected | LowLevelKeyboardHookFlagLowerIntegrityInjected)) != 0;
-        return isInjected && extraInfo == InputEventMarkers.ToIntPtr(InputEventMarkers.TextExpansionKeyboardEvent);
+        return isInjected
+            && (extraInfo == InputEventMarkers.ToIntPtr(InputEventMarkers.PlaybackEvent)
+                || extraInfo == InputEventMarkers.ToIntPtr(InputEventMarkers.TextExpansionKeyboardEvent));
+    }
+
+    internal static bool ShouldIgnoreMouseButtonHookEvent(uint hookFlags, IntPtr extraInfo)
+    {
+        var isInjected = (hookFlags & (LowLevelMouseHookFlagInjected | LowLevelMouseHookFlagLowerIntegrityInjected)) != 0;
+        return isInjected && extraInfo == InputEventMarkers.ToIntPtr(InputEventMarkers.PlaybackEvent);
     }
 
     internal static bool IsSessionRecoveryMessage(uint message, IntPtr wParam)

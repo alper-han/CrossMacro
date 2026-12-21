@@ -60,6 +60,30 @@ public sealed class TextExpansionCommandHandlerTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_AddMacro_StoresAnAbsolutePathInsteadOfReplacementText()
+    {
+        using var files = new TempDirectory();
+        var path = files.WriteFile("run job.macro");
+        var relative = Path.GetRelativePath(Environment.CurrentDirectory, path);
+        var parsed = CliCommandRouter.Parse(["text", "add", ":job", "--macro", relative, "--profile", "work", "--json"]);
+        var options = Assert.IsType<TextExpansionOptions>(parsed.Options);
+        Assert.True(options.JsonOutput);
+        Assert.Null(options.Replacement);
+        var manage = Substitute.For<IManageTextExpansion>();
+        var handler = new TextExpansionCommandHandler(new TextExpansionCommandService(manage));
+
+        var result = await handler.ExecuteAsync(options, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        var added = Assert.IsType<TextExpansionData>(result.Data);
+        Assert.Equal(path, added.MacroFilePath);
+        Assert.Empty(added.Replacement);
+        _ = await manage.Received().AddAsync(
+            Arg.Is<TextExpansionEntry>(entry => entry.Trigger == ":job" && entry.MacroFilePath == path && entry.IsEnabled),
+            "work", TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_UnknownAction_ReturnsInvalidArgumentsWithoutCallingService()
     {
         var service = Substitute.For<ITextExpansionCommandService>();

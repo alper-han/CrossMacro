@@ -91,11 +91,11 @@
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                    <TextBlock Text="{Binding MacroFilePath}"
-                                                               Classes="field-hint"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               MaxWidth="200"/>
-                                                </StackPanel>
+                                                <TextBlock Text="{Binding MacroFilePath}" IsVisible="{Binding RunOnPress}"
+                                                           Classes="field-hint" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+                                                <TextBlock Text="{Binding ReleaseMacroFilePath}" IsVisible="{Binding RunOnRelease}"
+                                                           Classes="field-hint" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
+                                            </StackPanel>
                                         </Button>
                                         
                                         <!-- Toggle Switch -->
@@ -143,7 +143,7 @@
                     CornerRadius="12" 
                     Padding="16"
                     IsVisible="{Binding HasSelectedTask}">
-                <StackPanel Spacing="16">
+                <StackPanel Spacing="16" Grid.IsSharedSizeScope="True">
                     <TextBlock Text="{localization:Loc Shortcut_Settings}" 
                               FontWeight="SemiBold" 
                               Classes="field-label"/>
@@ -199,7 +199,7 @@
                     <!-- Playback Speed -->
                     <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Classes="label" Text="{localization:Loc Shortcut_PlaybackSpeed}"/>
+                            <TextBlock Grid.Column="0" Classes="field-label" VerticalAlignment="Center" Text="{localization:Loc Shortcut_PlaybackSpeed}"/>
                             <TextBlock Grid.Column="1" 
                                        Text="{Binding SelectedTask?.PlaybackSpeed, StringFormat='{}{0:0.0}x', FallbackValue='1.0x'}"
                                       FontWeight="Medium"
@@ -213,34 +213,55 @@
                                IsSnapToTickEnabled="True"/>
                     </StackPanel>
                     
-                    <!-- Work mode is independent of loop playback. -->
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="{localization:Loc Shortcut_WorkMode}" Classes="caption"/>
-                        <RadioButton x:Name="PressToStartStopMode" GroupName="ShortcutWorkMode"
-                                     Content="{localization:Loc Shortcut_PressToStartStop}"
-                                     IsChecked="{Binding SelectedTask?.IsPressToStartStop, Mode=TwoWay}"
-                                     ToolTip.Tip="{localization:Loc Shortcut_PressToStartStopTooltip}"/>
-                        <RadioButton x:Name="RunWhileHeldMode" GroupName="ShortcutWorkMode"
-                                     Content="{localization:Loc Shortcut_RunWhenHeld}"
-                                     IsChecked="{Binding SelectedTask?.RunWhileHeld, Mode=TwoWay}"
-                                     ToolTip.Tip="{localization:Loc Shortcut_RunWhenHeldTooltip}"/>
-                        <RadioButton x:Name="PressReleaseMode" GroupName="ShortcutWorkMode"
-                                     Content="{localization:Loc Shortcut_RunOnPressAndRelease}"
-                                     IsChecked="{Binding SelectedTask?.RunOnPressAndRelease, Mode=TwoWay}"
-                                     ToolTip.Tip="{localization:Loc Shortcut_RunOnPressAndReleaseTooltip}"/>
+                    <!-- A shortcut can have a press action, a release action, or both. -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{localization:Loc Shortcut_TriggerBehavior}" Classes="field-label"/>
+                        <Border Classes="segment-strip">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                <CheckBox x:Name="OnPressTrigger" Classes="segment"
+                                          AutomationProperties.Name="{localization:Loc Shortcut_OnPress}"
+                                          IsChecked="{Binding SelectedTask?.RunOnPress, Mode=TwoWay}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <PathIcon Data="{icons:AppIcon Success}" IsVisible="{Binding #OnPressTrigger.IsChecked}"/>
+                                        <TextBlock Grid.Column="1" Text="{localization:Loc Shortcut_OnPress}"/>
+                                    </Grid>
+                                </CheckBox>
+                                <CheckBox x:Name="OnReleaseTrigger" Grid.Column="1" Classes="segment"
+                                          AutomationProperties.Name="{localization:Loc Shortcut_OnRelease}"
+                                          IsChecked="{Binding SelectedTask?.RunOnRelease, Mode=TwoWay}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <PathIcon Data="{icons:AppIcon Success}" IsVisible="{Binding #OnReleaseTrigger.IsChecked}"/>
+                                        <TextBlock Grid.Column="1" Text="{localization:Loc Shortcut_OnRelease}"/>
+                                    </Grid>
+                                </CheckBox>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{localization:Loc Shortcut_TriggerBehaviorHint}" Classes="caption" TextWrapping="Wrap"/>
                         <CheckBox x:Name="LoopPlaybackCheckBox" Content="{localization:Loc Shortcut_LoopPlayback}"
-                                  IsVisible="{Binding !SelectedTask?.RunOnPressAndRelease}"
-                                  IsChecked="{Binding SelectedTask?.IsLoopEnabled, Mode=TwoWay}"/>
-                        <StackPanel x:Name="LoopControls" Spacing="8" IsVisible="{Binding SelectedTask?.IsLoopEnabled, FallbackValue=False}">
+                                  IsVisible="{Binding !SelectedTask?.RunOnRelease, FallbackValue=False}"
+                                  IsChecked="{Binding SelectedTask?.LoopEnabled, Mode=TwoWay}"/>
+                        <StackPanel x:Name="LoopControls" Spacing="8" IsVisible="{Binding SelectedTask?.LoopEnabled, FallbackValue=False}">
+                            <Border Classes="segment-strip">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                    <RadioButton x:Name="ToggleLoop" Classes="segment" GroupName="ShortcutLoop"
+                                                 Content="{localization:Loc Shortcut_ToggleLoop}"
+                                                 IsChecked="{Binding SelectedTask?.IsToggleLoop, Mode=TwoWay}"
+                                                 ToolTip.Tip="{localization:Loc Shortcut_ToggleLoopTooltip}"/>
+                                    <RadioButton x:Name="WhileHeldLoop" Grid.Column="1" Classes="segment" GroupName="ShortcutLoop"
+                                                 Content="{localization:Loc Shortcut_RunWhenHeld}"
+                                                 IsChecked="{Binding SelectedTask?.RunWhileHeld, Mode=TwoWay}"
+                                                 ToolTip.Tip="{localization:Loc Shortcut_RunWhenHeldTooltip}"/>
+                                </Grid>
+                            </Border>
                             <CheckBox Content="{localization:Loc Playback_RandomizeLoopDelay}"
                                        IsChecked="{Binding SelectedTask?.UseRandomRepeatDelay, Mode=TwoWay}"/>
-                            <Grid ColumnDefinitions="*,*"
-                                   IsVisible="{Binding SelectedTask?.LoopEnabled}">
-                                <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,8,0">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <StackPanel x:Name="LoopCountControls" Spacing="4" Margin="0,0,16,0" MinWidth="124"
+                                            IsVisible="{Binding SelectedTask?.IsToggleLoop}">
                                     <TextBlock Classes="label" Text="{localization:Loc Shortcut_LoopCount}"/>
                                      <NumericUpDown Value="{Binding SelectedTask?.RepeatCount, Mode=TwoWay, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}" Minimum="0" Maximum="10000" FormatString="0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="4" Margin="8,0,0,0">
+                                <StackPanel Grid.Column="1" Spacing="4">
                                     <TextBlock Classes="label" Text="{localization:Loc Shortcut_LoopDelayMs}"/>
                                      <NumericUpDown Value="{Binding SelectedTask?.RepeatDelayMs, Mode=TwoWay, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0"
                                                     IsVisible="{Binding !SelectedTask?.UseRandomRepeatDelay}"/>
@@ -251,82 +272,76 @@
                                     </Grid>
                                 </StackPanel>
                             </Grid>
-                            <StackPanel Spacing="4"
-                                       IsVisible="{Binding SelectedTask?.RunWhileHeld}">
-                                <TextBlock Classes="label" Text="{localization:Loc Shortcut_LoopDelayMs}"/>
-                                 <NumericUpDown Value="{Binding SelectedTask?.RepeatDelayMs, Mode=TwoWay, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0"
-                                                IsVisible="{Binding !SelectedTask?.UseRandomRepeatDelay}"/>
-                                <Grid ColumnDefinitions="*,8,*"
-                                      IsVisible="{Binding SelectedTask?.UseRandomRepeatDelay}">
-                                     <NumericUpDown Value="{Binding SelectedTask?.RepeatDelayMinMs, Mode=TwoWay, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0"/>
-                                     <NumericUpDown Grid.Column="2" Value="{Binding SelectedTask?.RepeatDelayMaxMs, Mode=TwoWay, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}" Minimum="0" Maximum="2147483647" Increment="100" FormatString="0"/>
-                                </Grid>
-                            </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,4,0,0"
-                                        IsVisible="{Binding SelectedTask?.LoopEnabled}">
+                                        IsVisible="{Binding SelectedTask?.IsToggleLoop}">
                                 <icons:EmojiAppIcon Icon="Tip" Classes="caption-colored-icon"/>
                                 <TextBlock Text="{localization:Loc Shortcut_LoopTip}" Classes="caption"/>
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
                     
-                    <!-- Macro File -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{Binding SelectedMacroLabel}" Classes="caption"/>
-                        <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel x:Name="PressMacroPicker" Spacing="4"
+                                IsVisible="{Binding SelectedTask?.RunOnPress, FallbackValue=False}">
+                        <TextBlock Text="{localization:Loc Shortcut_PressMacroFile}" Classes="caption"/>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ShortcutActions"/>
+                            </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" 
                                    Background="{DynamicResource BackgroundBrush}" 
                                    CornerRadius="6" 
-                                   Padding="12,8"
-                                   Margin="0,0,8,0">
+                                   Padding="12,8">
                                 <TextBlock x:Name="PressMacroFileName" Text="{Binding SelectedMacroFileName}"
                                           VerticalAlignment="Center"
                                           TextTrimming="CharacterEllipsis"
                                           ToolTip.Tip="{Binding SelectedMacroFilePath, FallbackValue=''}"/>
                             </Border>
-                            <Button x:Name="BrowsePressMacroButton" Grid.Column="1"
-                                    AutomationProperties.Name="{Binding SelectedMacroLabel}"
-                                   Command="{Binding BrowseMacroCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:EmojiAppIcon Icon="FolderOpen" Classes="emoji-sm"/>
-                                    <TextBlock Text="{localization:Loc Shortcut_Browse}"/>
-                                </StackPanel>
-                            </Button>
+                            <Button x:Name="BrowsePressMacroButton" Grid.Column="1" Classes="secondary form-action macro-browse"
+                                    AutomationProperties.Name="{localization:Loc Shortcut_PressMacroFile}"
+                                    Content="{localization:Loc Automation_Browse}" Command="{Binding BrowseMacroCommand}"/>
                         </Grid>
                     </StackPanel>
 
                     <StackPanel x:Name="ReleaseMacroPicker" Spacing="4"
-                                IsVisible="{Binding SelectedTask?.RunOnPressAndRelease, FallbackValue=False}">
+                                IsVisible="{Binding SelectedTask?.RunOnRelease, FallbackValue=False}">
                         <TextBlock Text="{localization:Loc Shortcut_ReleaseMacroFile}" Classes="caption"/>
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ShortcutActions"/>
+                            </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="{DynamicResource BackgroundBrush}"
-                                    CornerRadius="6" Padding="12,8" Margin="0,0,8,0">
+                                    CornerRadius="6" Padding="12,8">
                                 <TextBlock x:Name="ReleaseMacroFileName" Text="{Binding SelectedReleaseMacroFileName}"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            ToolTip.Tip="{Binding SelectedReleaseMacroFilePath, FallbackValue=''}"/>
                             </Border>
-                            <Button x:Name="BrowseReleaseMacroButton" Grid.Column="1"
+                            <Button x:Name="BrowseReleaseMacroButton" Grid.Column="1" Classes="secondary form-action macro-browse"
                                     AutomationProperties.Name="{localization:Loc Shortcut_ReleaseMacroFile}"
-                                    Command="{Binding BrowseReleaseMacroCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:EmojiAppIcon Icon="FolderOpen" Classes="emoji-sm"/>
-                                    <TextBlock Text="{localization:Loc Shortcut_Browse}"/>
-                                </StackPanel>
-                            </Button>
+                                    Content="{localization:Loc Automation_Browse}" Command="{Binding BrowseReleaseMacroCommand}"/>
                         </Grid>
                     </StackPanel>
 
                     <!-- Focused Window Scope -->
                     <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="{localization:Loc Shortcut_WindowScope}" Classes="caption"/>
-                            <Button Grid.Column="1"
-                                    Classes="secondary"
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ShortcutActions"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{localization:Loc Shortcut_WindowScope}" Classes="field-label"/>
+                                <TextBlock Text="{localization:Loc Shortcut_WindowScopeHint}" Classes="caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="AddWindowRuleButton" Grid.Column="1" Classes="secondary form-action"
                                     Command="{Binding AddWindowRuleCommand}">
-                                <TextBlock Text="{localization:Loc Shortcut_AddWindowRule}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{icons:AppIcon Add}" Classes="app-icon" Foreground="{DynamicResource PrimaryBrush}"/>
+                                    <TextBlock Text="{localization:Loc Shortcut_AddWindowRule}" VerticalAlignment="Center"/>
+                                </StackPanel>
                             </Button>
                         </Grid>
-                        <TextBlock Text="{localization:Loc Shortcut_WindowScopeHint}" Classes="caption" TextWrapping="Wrap"/>
                         <ItemsControl ItemsSource="{Binding SelectedTask?.WindowRules}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vmAutomation:ShortcutWindowRuleEditor">
@@ -419,7 +434,7 @@
                    IsVisible="{Binding HasSelectedTask}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <icons:EmojiAppIcon Icon="Save" Classes="emoji-sm"/>
-                    <TextBlock Text="{localization:Loc Shortcut_SaveAll}"/>
+                    <TextBlock Text="{localization:Loc Automation_SaveChanges}"/>
                 </StackPanel>
             </Button>
             

@@ -8,6 +8,7 @@ public sealed class McpShortcutTaskRun
     public IReadOnlyList<string> Hotkeys { get; init; } = [];
     public string MacroFilePath { get; init; } = string.Empty;
     public bool RunOnPressAndRelease { get; init; }
+    public bool RunOnRelease { get; init; }
     public string ReleaseMacroFilePath { get; init; } = string.Empty;
     public DateTime? LastTriggeredTime { get; init; }
     public string? LastStatus { get; init; }

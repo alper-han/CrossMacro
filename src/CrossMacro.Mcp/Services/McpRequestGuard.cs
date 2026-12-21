@@ -55,6 +55,13 @@ public sealed class McpRequestGuard(IMcpCapabilityPolicy capabilityPolicy)
         McpToolDefinition definition,
         IDictionary<string, JsonElement>? arguments)
     {
+        if (definition.Name is "text_expansion.add" && arguments is not null
+            && arguments.Any(static argument => string.Equals(argument.Key, "macroPath", StringComparison.OrdinalIgnoreCase)
+                && argument.Value.ValueKind is JsonValueKind.String))
+        {
+            return (CrossMacroMcpToolCatalog.MacroExpansionCapabilities, McpCapabilityRequirement.All);
+        }
+
         if (definition.Name is not "automation.start")
         {
             return (definition.Capabilities, definition.CapabilityRequirement);

@@ -2,10 +2,30 @@ namespace CrossMacro.Infrastructure.Services.Automation.Shortcuts;
 
 public sealed partial class ShortcutService
 {
+    private async Task ExecuteNormalRunAsync(ShortcutTask task, CancellationTokenSource run,
+        bool requiresHeldHotkey = false, bool propagateDenial = false)
+    {
+        try
+        {
+            _ = await ExecuteTaskAsync(task, requiresHeldHotkey, propagateDenial: propagateDenial,
+                cancellationToken: run.Token).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                if (_normalRuns.TryGetValue(task.Id, out var current) && ReferenceEquals(current, run))
+                {
+                    _ = _normalRuns.Remove(task.Id);
+                }
+            }
+            run.Dispose();
+        }
+    }
+
     private async Task<bool> ExecuteTaskAsync(
         ShortcutTask task,
         bool requiresHeldHotkey = false,
-        bool startReservation = false,
         string? macroFilePath = null,
         bool forceSingleShot = false,
         bool propagateDenial = false,
@@ -41,16 +61,7 @@ public sealed partial class ShortcutService
                 return false;
             }
 
-            var playbackTask = player.PlayAsync(macro, CreatePlaybackOptions(task, forceSingleShot), cancellationToken);
-            if (startReservation)
-            {
-                lock (_lock)
-                {
-                    _ = _startingTasks.Remove(task.Id);
-                }
-            }
-
-            await playbackTask.ConfigureAwait(false);
+            await player.PlayAsync(macro, CreatePlaybackOptions(task, forceSingleShot), cancellationToken).ConfigureAwait(false);
 
             _store.Post(() =>
             {
@@ -92,7 +103,7 @@ public sealed partial class ShortcutService
         }
         finally
         {
-            ReleaseTaskResources(task, player, startReservation);
+            ReleaseTaskResources(task, player);
         }
     }
 
@@ -177,17 +188,13 @@ public sealed partial class ShortcutService
         ShortcutExecuted.RaiseSafely(this, new ShortcutExecutedEventArgs(task, success, message), nameof(ShortcutService));
     }
 
-    private void ReleaseTaskResources(ShortcutTask task, IMacroPlayer? player, bool startReservation)
+    private void ReleaseTaskResources(ShortcutTask task, IMacroPlayer? player)
     {
         lock (_lock)
         {
             if (player is not null && _activePlayers.TryGetValue(task.Id, out var active) && ReferenceEquals(active, player))
             {
                 _ = _activePlayers.Remove(task.Id);
-            }
-            if (startReservation)
-            {
-                _ = _startingTasks.Remove(task.Id);
             }
         }
         player?.Dispose();

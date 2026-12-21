@@ -13,7 +13,8 @@ public interface ITextExpansionCommandService
         TextInsertionMode insertionMode,
         DirectTypingMethod directTypingMethod,
         string? profileIdentifier,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? macroFilePath = null);
 
     public Task<OperationResult> RemoveAsync(string trigger, string? profileIdentifier, CancellationToken cancellationToken);
 

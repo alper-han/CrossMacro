@@ -264,14 +264,8 @@
   <data name="Recording_Tip" xml:space="preserve">
     <value>Совет: используйте глобальные горячие клавиши для управления записью в других приложениях</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} элементов</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Задача {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} элементов</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Сочетание {0}</value>
@@ -435,6 +429,27 @@
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>ДОБАВИТЬ НОВОЕ РАСШИРЕНИЕ</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Вставить текст</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Запустить макрос</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Файл макроса</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>Файл не выбран</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Выберите файл макроса</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Файлы макросов</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Выберите локальный файл .macro.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Триггер</value>
   </data>
@@ -480,9 +495,6 @@
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>СОХРАНЕННЫЕ РАСШИРЕНИЯ</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} шт.</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>Нет сохраненных расширений</value>
   </data>
@@ -510,9 +522,6 @@
   <data name="Schedule_Title" xml:space="preserve">
     <value>ЗАПЛАНИРОВАННЫЕ ЗАДАЧИ</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} шт.</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Редактировать задачу</value>
   </data>
@@ -536,9 +545,6 @@
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>Файл не выбран</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Обзор</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Тип расписания</value>
@@ -648,9 +654,6 @@
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>Не запланировано</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Сохранить все задачи</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>Задача не выбрана</value>
   </data>
@@ -696,9 +699,6 @@
   <data name="Shortcut_Title" xml:space="preserve">
     <value>СОЧЕТАНИЯ КЛАВИШ</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} шт.</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>Нет файла</value>
   </data>
@@ -721,7 +721,7 @@
     <value>Триггеры (клавиатура/мышь)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Добавьте одну или несколько точных комбинаций клавиатуры или мыши. Каждая комбинация использует выбранный режим работы.</value>
+    <value>Добавьте одну или несколько точных комбинаций клавиатуры или мыши.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Недопустимый триггер: {0}</value>
@@ -732,20 +732,35 @@
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>Этот триггер сочетания уже настроен.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} элемент</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} шт.</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Обзор</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Сохранить изменения</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>Активный профиль или выбранная задача изменились. Снова откройте выбор файла и повторите попытку.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Скорость воспроизведения</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Режим работы</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Условия запуска</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Запуск при нажатии и отпускании</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>При нажатии</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>При нажатии макрос нажатия запускается один раз, а при отпускании, после завершения первого, один раз запускается макрос отпускания. Оба файла обязательны; можно выбрать один и тот же файл.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>При отпускании</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Выберите один или оба варианта. Если выбраны оба, макрос отпускания дождётся завершения первого макроса.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>Файл макроса нажатия</value>
@@ -759,14 +774,14 @@
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Циклическое воспроизведение</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Нажмите, чтобы начать/остановить</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Старт / Стоп</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Нажмите сочетание для запуска; нажмите снова для остановки. Включите циклическое воспроизведение для повторения.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Нажмите один раз для запуска цикла и ещё раз для остановки.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Выполнять при удержании</value>
+    <value>При удержании</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Удерживайте сочетание для запуска; отпустите, чтобы остановиться.</value>
@@ -780,14 +795,8 @@
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>Совет: при количестве циклов 0 воспроизведение бесконечно</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Файл макроса</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>Файл не выбран</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Обзор</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Активен только в</value>
@@ -818,9 +827,6 @@
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Никогда</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Сохранить все сочетания</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>Сочетание не выбрано</value>
@@ -864,9 +870,6 @@
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>Триггеры</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} элементов</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Триггер {0}</value>
   </data>
@@ -909,9 +912,6 @@
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>Файл не выбран</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Обзор</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Выберите файл макроса</value>
   </data>
@@ -947,9 +947,6 @@
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Никогда</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Сохранить все</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>Триггер не выбран</value>

@@ -7,7 +7,7 @@ public sealed class McpRequestGuardTests
     public static TheoryData<string> EffectfulTools()
     {
         var names = new TheoryData<string>();
-        foreach (var tool in CrossMacroMcpToolCatalog.V1.Where(static tool => tool.Access is McpToolAccess.Effectful && tool.OperationCapabilities.Count is 0))
+        foreach (var tool in CrossMacroMcpToolCatalog.V1.Where(static tool => tool.Access is McpToolAccess.Effectful && tool.Name is not "automation.start"))
         {
             names.Add(tool.Name);
         }
@@ -58,6 +58,30 @@ public sealed class McpRequestGuardTests
 
         Assert.Equal(anotherSuffices ? 1 : 0, next.CallCount);
         Assert.Equal(!anotherSuffices, result.IsError is true);
+    }
+
+    [Theory]
+    [InlineData(McpCapability.InputAutomation)]
+    [InlineData(McpCapability.MacroRead)]
+    public async Task TextExpansionAdd_RejectsMacroBeforeDispatchWithoutBlockingText(McpCapability missing)
+    {
+        var guard = new McpRequestGuard(new SelectiveCapabilityPolicy(
+            McpCapability.TextExpansionWrite, missing is McpCapability.MacroRead ? McpCapability.InputAutomation : McpCapability.MacroRead));
+        var next = new CountingNext();
+        var arguments = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            ["trigger"] = JsonSerializer.SerializeToElement(":job"),
+            ["macroPath"] = JsonSerializer.SerializeToElement("/macros/job.macro"),
+        };
+        var denied = await guard.InvokeAsync("text_expansion.add", next.InvokeAsync, arguments);
+        Assert.True(denied.IsError);
+        Assert.Equal(0, next.CallCount);
+
+        _ = arguments.Remove("macroPath");
+        arguments["replacement"] = JsonSerializer.SerializeToElement("job");
+        var allowed = await guard.InvokeAsync("text_expansion.add", next.InvokeAsync, arguments);
+        Assert.NotEqual(true, allowed.IsError);
+        Assert.Equal(1, next.CallCount);
     }
 
     [Theory]

@@ -264,14 +264,8 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Recording_Tip" xml:space="preserve">
     <value>Dica: Use teclas de atalho globais para controlar a gravação enquanto estiver em outros aplicativos</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} itens</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Tarefa {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} itens</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Atalho {0}</value>
@@ -435,6 +429,27 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>ADICIONAR NOVA EXPANSÃO</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Inserir texto</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Executar macro</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Arquivo de macro</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>Nenhum arquivo selecionado</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Selecionar arquivo de macro</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Arquivos de macro</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Selecione um arquivo .macro local.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Gatilho</value>
   </data>
@@ -480,9 +495,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>EXPANSÕES SALVAS</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} itens</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>Nenhuma expansão salva</value>
   </data>
@@ -510,9 +522,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Schedule_Title" xml:space="preserve">
     <value>TAREFAS AGENDADAS</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} itens</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Editar tarefa</value>
   </data>
@@ -536,9 +545,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>Nenhum arquivo selecionado</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Procurar</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Tipo de agendamento</value>
@@ -648,9 +654,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>Não agendado</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Salvar todas as tarefas</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>Nenhuma tarefa selecionada</value>
   </data>
@@ -696,9 +699,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Shortcut_Title" xml:space="preserve">
     <value>ATALHOS</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} itens</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>Nenhum arquivo</value>
   </data>
@@ -721,7 +721,7 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
     <value>Gatilhos (teclado/mouse)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Adicione um ou mais atalhos exatos de teclado ou mouse. Cada atalho usa o modo de execução selecionado.</value>
+    <value>Adicione um ou mais atalhos exatos de teclado ou mouse.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Gatilho inválido: {0}</value>
@@ -732,20 +732,35 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>Este gatilho de atalho já está configurado.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} item</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Procurar</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Salvar alterações</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>O perfil ativo ou a tarefa selecionada mudou. Reabra o seletor de arquivos e tente novamente.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Velocidade de reprodução</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Modo de execução</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Acionamento</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Executar ao pressionar e soltar</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>Ao pressionar</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>Executa a macro de pressionamento uma vez ao pressionar e a macro de liberação uma vez ao soltar, após o término da primeira. Ambos os arquivos são necessários; podem ser o mesmo.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>Ao soltar</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Escolha uma ou ambas as opções. Se escolher ambas, a macro de liberação aguarda o fim da primeira.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>Arquivo de macro de pressionamento</value>
@@ -759,14 +774,14 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Reprodução em loop</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Pressione para iniciar/parar</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Iniciar / Parar</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Pressione o atalho para executar; pressione novamente para parar. Ative a reprodução em loop para repetir.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Pressione uma vez para iniciar o loop e outra vez para parar.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Executar enquanto pressionado</value>
+    <value>Enquanto pressionado</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Segure o atalho para executar; solte para parar.</value>
@@ -780,14 +795,8 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>Dica: um número de loops igual a 0 significa loop infinito</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Arquivo de macro</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>Nenhum arquivo selecionado</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Procurar</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Ativo somente em</value>
@@ -818,9 +827,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Nunca</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Salvar todos os atalhos</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>Nenhum atalho selecionado</value>
@@ -864,9 +870,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>Gatilhos</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} itens</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Gatilho {0}</value>
   </data>
@@ -909,9 +912,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>Nenhum arquivo selecionado</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Procurar</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Selecionar arquivo de macro</value>
   </data>
@@ -947,9 +947,6 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Nunca</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Salvar tudo</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>Nenhum gatilho selecionado</value>

@@ -1,4 +1,5 @@
 using CrossMacro.Application.Profiles;
+using CrossMacro.Commands.Automation;
 using CrossMacro.Commands.Execution;
 using CrossMacro.Mcp.Services.Operations;
 
@@ -126,12 +127,20 @@ public sealed class McpCommandTools(
             return await _authorization.RunWithTaskAuthorizationAsync(async () =>
             {
                 var result = await _commandLine.ExecuteAsync(authorizedOptions, cancellationToken).ConfigureAwait(false);
+                var outcome = McpToolOutcomeMapper.FromResultRedactingErrorDetails(result);
+                if (outcome.Success && result.Data is TextExpansionTestData { Expansion.MacroFilePath: not null })
+                {
+                    // The CLI test message can contain a stored path outside the MCP read roots.
+                    outcome = outcome with { Message = "Text expansion resolved." };
+                }
+
                 return CreateCommandExecuteToolResult(
-                    McpToolOutcomeMapper.FromResultRedactingErrorDetails(result),
+                    outcome,
                     normalizedCommand,
                     operationStarted: false,
                     operationId: null);
-            }, outcome => CreateCommandExecuteToolResult(outcome, normalizedCommand, operationStarted: false, operationId: null)).ConfigureAwait(false);
+            }, outcome => CreateCommandExecuteToolResult(outcome, normalizedCommand, operationStarted: false, operationId: null),
+                requireInputAutomationForMacro: authorizedOptions is TextExpansionOptions).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

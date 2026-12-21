@@ -46,6 +46,7 @@ internal sealed class McpShortcutToolKind(McpToolAuthorization authorization, IR
         MacroFilePath = redactMacroPath ? string.Empty : task.MacroFilePath,
         PlaybackSpeed = task.PlaybackSpeed,
         RunOnPressAndRelease = task.RunOnPressAndRelease,
+        RunOnRelease = task.RunOnRelease,
         ReleaseMacroFilePath = redactMacroPath ? string.Empty : task.ReleaseMacroFilePath,
         LoopEnabled = task.LoopEnabled,
         RunWhileHeld = task.RunWhileHeld,
@@ -69,6 +70,7 @@ internal sealed class McpShortcutToolKind(McpToolAuthorization authorization, IR
         LastTriggeredTime = task.LastTriggeredTime,
         LastStatus = task.LastStatus,
         RunOnPressAndRelease = task.RunOnPressAndRelease,
+        RunOnRelease = task.RunOnRelease,
         ReleaseMacroFilePath = redactMacroPath ? string.Empty : task.ReleaseMacroFilePath,
     };
 }

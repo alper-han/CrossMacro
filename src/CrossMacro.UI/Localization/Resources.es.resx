@@ -264,14 +264,8 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Recording_Tip" xml:space="preserve">
     <value>Consejo: usa atajos de teclado globales para controlar la grabación mientras estás en otras aplicaciones</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} elementos</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Tarea {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} elementos</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Atajo {0}</value>
@@ -435,6 +429,27 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>AÑADIR NUEVA EXPANSIÓN</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Insertar texto</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Ejecutar macro</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Archivo de macros</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>Ningún archivo seleccionado</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Seleccionar archivo de macros</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Archivos de macros</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Selecciona un archivo .macro local.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Disparador</value>
   </data>
@@ -480,9 +495,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>EXPANSIONES GUARDADAS</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} elementos</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>No hay expansiones guardadas</value>
   </data>
@@ -510,9 +522,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Schedule_Title" xml:space="preserve">
     <value>TAREAS PROGRAMADAS</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} elementos</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Editar tarea</value>
   </data>
@@ -536,9 +545,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>Ningún archivo seleccionado</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Examinar</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Tipo de programación</value>
@@ -648,9 +654,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>No programado</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Guardar todas las tareas</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>Ninguna tarea seleccionada</value>
   </data>
@@ -696,9 +699,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Shortcut_Title" xml:space="preserve">
     <value>ATAJOS</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} elementos</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>Sin archivo</value>
   </data>
@@ -721,7 +721,7 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
     <value>Disparadores (teclado/ratón)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Añade uno o más atajos exactos de teclado o ratón. Cada atajo utiliza el modo de ejecución seleccionado.</value>
+    <value>Añade uno o más atajos exactos de teclado o ratón.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Disparador no válido: {0}</value>
@@ -732,20 +732,35 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>Este disparador de atajo ya está configurado.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} elemento</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} elementos</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Examinar</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Guardar cambios</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>El perfil activo o la tarea seleccionada cambió. Vuelve a abrir el selector de archivos e inténtalo de nuevo.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Velocidad de reproducción</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Modo de ejecución</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Activación</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Ejecutar al pulsar y soltar</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>Al pulsar</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>Ejecuta la macro de pulsación una vez al pulsar y la macro de liberación una vez al soltar, después de que termine la primera. Ambos archivos son necesarios; pueden ser el mismo.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>Al soltar</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Elige una opción o ambas. Si eliges ambas, la macro de liberación espera a que termine la primera.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>Archivo de macro de pulsación</value>
@@ -759,14 +774,14 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Reproducción en bucle</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Pulsa para iniciar/detener</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Iniciar / Detener</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Pulsa el atajo para ejecutar; vuelve a pulsarlo para detener. Activa la reproducción en bucle para repetir.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Pulsa una vez para iniciar el bucle y otra vez para detenerlo.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Ejecutar mientras se mantenga pulsado</value>
+    <value>Mientras se mantiene pulsado</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Mantén pulsado el atajo para ejecutar; suéltalo para detenerlo.</value>
@@ -780,14 +795,8 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>Consejo: un número de bucles igual a 0 significa un bucle infinito</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Archivo de macros</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>Ningún archivo seleccionado</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Examinar</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Activo solo en</value>
@@ -818,9 +827,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Nunca</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Guardar todos los atajos</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>No se ha seleccionado ningún atajo</value>
@@ -864,9 +870,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>Disparadores</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} elementos</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Disparador {0}</value>
   </data>
@@ -909,9 +912,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>Ningún archivo seleccionado</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Examinar</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Seleccionar archivo de macros</value>
   </data>
@@ -947,9 +947,6 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Nunca</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Guardar todo</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>Ningún disparador seleccionado</value>

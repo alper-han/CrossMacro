@@ -8,6 +8,74 @@ namespace CrossMacro.Cli.Tests;
 public sealed class ShortcutPressReleaseTests
 {
     [Fact]
+    public async Task Handler_OnReleaseUsesPrimaryMacroAndSurvivesUnrelatedEdits()
+    {
+        using var files = new TempDirectory();
+        var primary = files.WriteFile("primary.macro");
+        var store = new JsonStore();
+        using var manage = new ManageRunnableAutomationTasks<ShortcutTask>(ShortcutTaskKind.Instance, store, store.RunTaskAsync);
+        var handler = TaskCommandHandlers.Shortcut(TaskCommandTestFactory.Shortcut(manage));
+        var added = await ExecuteAsync(handler, ["shortcut", "add", "--name", "Release", "--macro", primary, "--hotkey", "F7", "--on-release", "--enabled", "true"]);
+        Assert.True(added.Success);
+        var data = Assert.IsType<ShortcutTaskData>(added.Data);
+        Assert.True(data.RunOnRelease);
+        Assert.True(data.Enabled);
+        var id = data.Id.ToString();
+
+        Assert.True((await ExecuteAsync(handler, ["shortcut", "edit", id, "--speed", "2"])).Success);
+        await store.LoadAsync();
+        var task = Assert.Single(store.Tasks);
+        Assert.True(task.RunOnRelease);
+        Assert.Equal(primary, task.MacroFilePath);
+        Assert.Empty(task.ReleaseMacroFilePath);
+        Assert.False(task.RunOnPressAndRelease);
+
+        Assert.True((await ExecuteAsync(handler, ["shortcut", "edit", id, "--normal"])).Success);
+        await store.LoadAsync();
+        var normal = Assert.Single(store.Tasks);
+        Assert.False(normal.RunOnRelease);
+        Assert.False(AutomationTaskSnapshots.HasSameConfiguration(task, normal));
+    }
+
+    [Theory]
+    [InlineData("--run-while-held")]
+    [InlineData("--loop")]
+    public async Task Handler_SwitchingBetweenOnReleaseAndLoopModesReplacesTheMode(string mode)
+    {
+        using var files = new TempDirectory();
+        var store = new JsonStore();
+        using var manage = new ManageRunnableAutomationTasks<ShortcutTask>(ShortcutTaskKind.Instance, store, store.RunTaskAsync);
+        var handler = TaskCommandHandlers.Shortcut(TaskCommandTestFactory.Shortcut(manage));
+        var added = await ExecuteAsync(handler, ["shortcut", "add", "--name", "Loop", "--macro", files.WriteFile("primary.macro"), "--hotkey", "F7", mode]);
+        var id = Assert.IsType<ShortcutTaskData>(added.Data).Id.ToString();
+
+        var release = Assert.IsType<ShortcutTaskData>((await ExecuteAsync(handler, ["shortcut", "edit", id, "--on-release"])).Data);
+        Assert.True(release.RunOnRelease);
+        Assert.False(release.RunWhileHeld);
+        Assert.False(release.LoopEnabled);
+
+        var loop = Assert.IsType<ShortcutTaskData>((await ExecuteAsync(handler, ["shortcut", "edit", id, mode])).Data);
+        Assert.False(loop.RunOnRelease);
+        Assert.Equal(mode is "--run-while-held", loop.RunWhileHeld);
+        Assert.Equal(mode is "--loop", loop.LoopEnabled);
+    }
+
+    [Theory]
+    [InlineData("--normal")]
+    [InlineData("--press-release")]
+    [InlineData("--run-while-held")]
+    [InlineData("--loop")]
+    [InlineData("--repeat", "2")]
+    [InlineData("--repeat-delay-ms", "10")]
+    [InlineData("--random-repeat-delay", "10", "30")]
+    [InlineData("--release-macro", "release.macro")]
+    public void Parser_RejectsConflictingOnReleaseEditOptions(params string[] conflicting)
+    {
+        var result = CliCommandRouter.Parse(["shortcut", "edit", Guid.NewGuid().ToString(), "--on-release", .. conflicting]);
+        Assert.False(result.IsSuccess);
+    }
+
+    [Fact]
     public async Task Handler_AddEditReloadAndSwitchModes_PersistsPairAndReturnsJson()
     {
         using var files = new TempDirectory();
@@ -44,6 +112,7 @@ public sealed class ShortcutPressReleaseTests
     [InlineData("--loop")]
     [InlineData("--run-while-held")]
     [InlineData("--normal")]
+    [InlineData("--on-release")]
     public void Parser_RejectsConflictingModes(string conflicting)
     {
         var result = CliCommandRouter.Parse(["shortcut", "add", "--name", "Pair", "--macro", "press.macro", "--hotkey", "F7", "--press-release", "--release-macro", "release.macro", conflicting]);

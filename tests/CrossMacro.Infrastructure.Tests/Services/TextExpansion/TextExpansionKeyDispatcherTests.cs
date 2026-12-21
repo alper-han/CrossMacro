@@ -3,6 +3,28 @@ namespace CrossMacro.Infrastructure.Tests.Services.TextExpansion;
 public sealed class TextExpansionKeyDispatcherTests
 {
     [Fact]
+    public async Task CancellationWhileErasingTrigger_ReleasesBackspaceAndStopsSendingInput()
+    {
+        var simulator = new TaggedTestInputSimulator(supportsTaggedKeyboardInput: true);
+        using var cancellation = new CancellationTokenSource();
+        var clock = new FakeTimeProvider();
+        var press = TextExpansionKeyDispatcher.SendKeyAsync(simulator, InputEventCode.KEY_BACKSPACE,
+            timeProvider: clock, cancellationToken: cancellation.Token);
+        await cancellation.CancelAsync();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => press);
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            TextExpansionKeyDispatcher.SendKeyAsync(simulator, InputEventCode.KEY_BACKSPACE,
+                timeProvider: clock, cancellationToken: cancellation.Token));
+
+        Assert.Equal(
+            [
+                (InputEventCode.KEY_BACKSPACE, true, InputEventMarkers.TextExpansionKeyboardEvent),
+                (InputEventCode.KEY_BACKSPACE, false, InputEventMarkers.TextExpansionKeyboardEvent),
+            ],
+            simulator.TaggedKeyPresses);
+    }
+
+    [Fact]
     public async Task SendKeyAsync_WhenTaggedKeyboardIsSupported_PropagatesTextExpansionMarker()
     {
         var simulator = new TaggedTestInputSimulator(supportsTaggedKeyboardInput: true);

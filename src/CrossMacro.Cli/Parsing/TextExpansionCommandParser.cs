@@ -55,6 +55,7 @@ internal static class TextExpansionCommandParser
         var state = new TextExpansionParseState();
         string? trigger = null;
         string? replacement = null;
+        string? macroFilePath = null;
         for (var i = 2; i < args.Length; i++)
         {
             if (TryHandleOption(args, ref i, "text-expansion.add", state, out var optionResult))
@@ -64,6 +65,22 @@ internal static class TextExpansionCommandParser
                     return optionResult;
                 }
 
+                continue;
+            }
+
+            if (string.Equals(args[i], "--macro", StringComparison.OrdinalIgnoreCase))
+            {
+                if (macroFilePath is not null)
+                {
+                    return CliParseHelpers.ErrorWithRemainingOptionsJson(args, i, "Specify --macro only once.", state.JsonOutput);
+                }
+
+                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || CliParseHelpers.LooksLikeLongOptionToken(args[i + 1]))
+                {
+                    return CliParseHelpers.ErrorWithRemainingOptionsJson(args, i, "--macro requires a file path.", state.JsonOutput);
+                }
+
+                macroFilePath = args[++i];
                 continue;
             }
 
@@ -84,15 +101,21 @@ internal static class TextExpansionCommandParser
                 continue;
             }
 
-            return CliParseHelpers.Error("text-expansion add accepts <trigger> and <replacement>.", state.JsonOutput);
+            return CliParseHelpers.ErrorWithRemainingOptionsJson(args, i, "Unexpected argument for text-expansion add.", state.JsonOutput);
         }
 
-        if (string.IsNullOrWhiteSpace(trigger) || replacement is null)
+        if (string.IsNullOrWhiteSpace(trigger) || (replacement is null && macroFilePath is null))
         {
             return CliParseHelpers.MissingRequiredOperands(
-                "text-expansion add requires <trigger> and <replacement>.",
+                "text-expansion add requires <trigger> and either <replacement> or --macro <path>.",
                 state.JsonOutput,
-                CliUsage.TextExpansionAdd);
+                CliUsage.TextExpansionAdd,
+                CliUsage.TextExpansionAddMacro);
+        }
+
+        if (macroFilePath is not null && (replacement is not null || state.HasInsertionOptions))
+        {
+            return CliParseHelpers.Error("--macro cannot be combined with replacement text or insertion options.", state.JsonOutput);
         }
 
         return CliParseResult.Success(new TextExpansionOptions(
@@ -104,7 +127,8 @@ internal static class TextExpansionCommandParser
             state.DirectTypingMethod,
             state.ProfileIdentifier,
             JsonOutput: state.JsonOutput,
-            LogLevel: state.LogLevel));
+            LogLevel: state.LogLevel,
+            MacroFilePath: macroFilePath));
     }
 
     private static CliParseResult ParseTriggerCommand(string[] args, TextExpansionAction action, string helpTopic)
@@ -168,6 +192,7 @@ internal static class TextExpansionCommandParser
 
         if (string.Equals(args[index], "--method", StringComparison.OrdinalIgnoreCase))
         {
+            state.HasInsertionOptions = true;
             if (!TryReadEnum(args, ref index, out state.Method, out var error))
             {
                 result = CliParseHelpers.Error(error, state.JsonOutput);
@@ -180,6 +205,7 @@ internal static class TextExpansionCommandParser
 
         if (string.Equals(args[index], "--insertion-mode", StringComparison.OrdinalIgnoreCase))
         {
+            state.HasInsertionOptions = true;
             if (!TryReadEnum(args, ref index, out state.InsertionMode, out var error))
             {
                 result = CliParseHelpers.Error(error, state.JsonOutput);
@@ -192,6 +218,7 @@ internal static class TextExpansionCommandParser
 
         if (string.Equals(args[index], "--direct-typing-method", StringComparison.OrdinalIgnoreCase))
         {
+            state.HasInsertionOptions = true;
             if (!TryReadEnum(args, ref index, out state.DirectTypingMethod, out var error))
             {
                 result = CliParseHelpers.Error(error, state.JsonOutput);
@@ -232,6 +259,7 @@ internal static class TextExpansionCommandParser
         public bool JsonOutput;
         public string? LogLevel;
         public string? ProfileIdentifier;
+        public bool HasInsertionOptions;
         public PasteMethod Method = PasteMethod.CtrlV;
         public TextInsertionMode InsertionMode = TextInsertionMode.Paste;
         public DirectTypingMethod DirectTypingMethod = DirectTypingMethod.FastBatch;

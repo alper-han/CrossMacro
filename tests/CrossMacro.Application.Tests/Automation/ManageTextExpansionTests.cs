@@ -136,15 +136,75 @@ public sealed class ManageTextExpansionTests : IDisposable
     }
 
     [Fact]
-    public async Task SetEnabled_UpdatesAndSavesTheEntry()
+    public async Task SetEnabled_OnlyChangesTheRequestedEntryAndPreservesInsertionOptions()
     {
-        var entry = new TextExpansionEntry(":a", "1", isEnabled: true);
-        _ = _store.LoadAsync().Returns(new List<TextExpansionEntry> { entry });
+        var entry = new TextExpansionEntry(":a", "1", true, PasteMethod.ShiftInsert,
+            TextInsertionMode.DirectTyping, DirectTypingMethod.CompatibleKeyByKey);
+        _ = _store.LoadAsync().Returns(new List<TextExpansionEntry> { new(":other", "2"), entry });
 
-        var updated = await _manage.SetEnabledAsync(":a", enabled: false, cancellationToken: TestContext.Current.CancellationToken);
+        var updated = await _manage.SetEnabledAsync(":A", enabled: false, cancellationToken: TestContext.Current.CancellationToken);
 
+        Assert.True(entry.IsEnabled);
         Assert.False(updated.IsEnabled);
-        await _store.Received(1).SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>());
+        Assert.Equal(":a", updated.Trigger);
+        Assert.Equal("1", updated.Replacement);
+        Assert.Equal(PasteMethod.ShiftInsert, updated.Method);
+        Assert.Equal(TextInsertionMode.DirectTyping, updated.InsertionMode);
+        Assert.Equal(DirectTypingMethod.CompatibleKeyByKey, updated.DirectTypingMethod);
+        await _store.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(saved =>
+            saved.First().Trigger == ":other" && saved.First().IsEnabled && saved.Last() == updated));
+    }
+
+    [Fact]
+    public async Task SetEnabled_WhenSaveFails_LeavesTheCachedMacroDisabled()
+    {
+        using var directory = new TempDirectory();
+        var path = directory.WriteFile("job.macro");
+        var cached = new TextExpansionEntry(":job", "", isEnabled: false) { MacroFilePath = path };
+        _ = _store.IsLoaded.Returns(true);
+        _ = _store.GetCurrent().Returns(_ => new List<TextExpansionEntry> { cached });
+        _ = _store.SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>()).Returns(Task.FromException(new IOException("write failed")));
+
+        _ = await Assert.ThrowsAsync<IOException>(() =>
+            _manage.SetEnabledAsync(":job", enabled: true, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.False(cached.IsEnabled);
+        await _store.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(saved =>
+            saved.Single().IsEnabled && saved.Single().MacroFilePath == path));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AddOrEnableMacro_AuthorizesTheSelectedPathBeforeChangingTheStore(bool add)
+    {
+        var authorization = new AutomationTaskAuthorization();
+        using var gate = new AutomationTaskMutationGate(authorization);
+        var manage = new ManageTextExpansion(_store, _profiles, _profileStore, gate);
+        var path = Path.GetFullPath("denied.macro");
+        var entry = new TextExpansionEntry(":job", "", isEnabled: add) { MacroFilePath = path };
+        List<TextExpansionEntry> entries = add ? [] : [entry];
+        _ = _profileStore.LoadAsync(WorkDirectory, Arg.Any<CancellationToken>()).Returns(entries);
+        var token = TestContext.Current.CancellationToken;
+
+        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => authorization.RunAsync(candidate =>
+        {
+            Assert.Equal(path, candidate);
+            throw new UnauthorizedAccessException();
+        }, () => add
+            ? manage.AddAsync(entry, "work", token)
+            : manage.SetEnabledAsync(":JOB", true, "work", token)));
+
+        if (add)
+        {
+            Assert.Empty(entries);
+        }
+        else
+        {
+            Assert.False(Assert.Single(entries).IsEnabled);
+        }
+
+        await _profileStore.DidNotReceive().SaveAsync(WorkDirectory, Arg.Any<IEnumerable<TextExpansionEntry>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

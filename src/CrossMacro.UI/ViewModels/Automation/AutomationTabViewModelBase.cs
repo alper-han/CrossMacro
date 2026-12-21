@@ -43,6 +43,9 @@ public abstract class AutomationTabViewModelBase(
     protected string FormatLocalized(string keySuffix, params object?[] arguments) =>
         string.Format(LocalizationService.CurrentCulture, Localize(keySuffix), arguments);
 
+    protected string FormatItemCount(int count) =>
+        string.Format(LocalizationService.CurrentCulture, LocalizationService[count == 1 ? "Automation_Item" : "Automation_Items"], count);
+
     protected void ReportStatus(string message) => PostToUiThread(() => StatusChanged?.Invoke(this, message));
 
     /// <summary>Logs the failure and reports it as a localized status message.</summary>

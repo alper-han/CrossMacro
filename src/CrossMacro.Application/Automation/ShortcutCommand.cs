@@ -17,4 +17,5 @@ public sealed record ShortcutCommand(
     IReadOnlyList<ShortcutWindowRule>? WindowRules = null,
     bool ClearWindowRules = false,
     bool? RunOnPressAndRelease = null,
-    string? ReleaseMacroFilePath = null) : ITaskCommand;
+    string? ReleaseMacroFilePath = null,
+    bool? RunOnRelease = null) : ITaskCommand;

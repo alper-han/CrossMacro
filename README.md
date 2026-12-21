@@ -128,9 +128,9 @@ profiles on supported desktops.
 
 ### Text expansion and profiles
 
-Turn short abbreviations into reusable text. Separate work, testing, and other
-routines into named profiles that keep their macro libraries, shortcuts,
-schedules, triggers, text expansions, and settings together.
+Type an abbreviation to insert reusable text or run a saved macro. Separate
+work, testing, and other routines into named profiles that keep their macro
+libraries, shortcuts, schedules, triggers, text expansions, and settings together.
 
 ### CLI and local MCP integration
 

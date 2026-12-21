@@ -29,6 +29,7 @@ public class ShortcutTask
     public int RepeatDelayMaxMs { get; set; }
     public bool RunWhileHeld { get; set; }
     public bool RunOnPressAndRelease { get; set; }
+    public bool RunOnRelease { get; set; }
     public string ReleaseMacroFilePath { get; set; } = string.Empty;
 
     [System.Text.Json.Serialization.JsonObjectCreationHandling(
@@ -36,7 +37,10 @@ public class ShortcutTask
     public ICollection<ShortcutWindowRule> WindowRules { get; } = [];
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsLoopEnabled => !RunOnPressAndRelease && (LoopEnabled || RunWhileHeld);
+    public bool UsesReleaseTrigger => RunOnPressAndRelease || RunOnRelease;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsLoopEnabled => !UsesReleaseTrigger && (LoopEnabled || RunWhileHeld);
 
     public string? LastStatus { get; set; }
     public DateTime? LastTriggeredTime { get; set; }
@@ -59,8 +63,9 @@ public class ShortcutTask
         (RepeatDelayMinMs, RepeatDelayMaxMs) = PlaybackOptions.NormalizeDelayRange(RepeatDelayMinMs, RepeatDelayMaxMs);
         NormalizeHotkeys();
 
-        if (RunOnPressAndRelease)
+        if (UsesReleaseTrigger)
         {
+            RunOnRelease = !RunOnPressAndRelease;
             LoopEnabled = false;
             RunWhileHeld = false;
         }

@@ -3,7 +3,7 @@ namespace CrossMacro.Cli;
 /// <summary>Per-topic help text; every usage line comes from <see cref="CliUsage"/>.</summary>
 internal static class CliHelpCatalog
 {
-    private const string TextExpansionNote = "\nThe --profile option edits that profile's storage without switching the active profile. test only resolves an expansion; it does not type or paste.\n";
+    private const string TextExpansionNote = "\nThe --profile option edits that profile's storage without switching the active profile. Use --macro with an existing .macro file instead of replacement text. test only resolves an expansion; it never sends input or runs a macro.\n";
 
     public static string GetUsage(string? topic)
     {
@@ -166,10 +166,11 @@ internal static class CliHelpCatalog
             "  enable   Enable a shortcut task.\n" +
             "  disable  Disable a shortcut task.\n" +
             "  bind     Replace a shortcut task's hotkey aliases.\n\n" +
-            "Modes: --press-release requires --release-macro on add; on edit the stored release path may be reused.\n" +
+            "Modes: --on-release runs --macro once on release, with no action on press.\n" +
+            "--press-release requires --release-macro on add; on edit the stored release path may be reused.\n" +
             "--release-macro alone only updates an existing press/release task. Both macro files must exist.\n" +
-            "Press/release cannot be combined with held/loop/repeat options; --normal resets the mode.\n" +
-            "Selecting held or loop exits press/release mode and clears its release path.\n",
+            "Choose one release mode, without held/loop/repeat options. --normal resets the mode.\n" +
+            "Switching away from press/release clears its separate release path.\n",
         ["shortcut.list"] = static () =>
             CliUsage.Block(CliUsage.ShortcutList) +
             "\nExamples:\n" +

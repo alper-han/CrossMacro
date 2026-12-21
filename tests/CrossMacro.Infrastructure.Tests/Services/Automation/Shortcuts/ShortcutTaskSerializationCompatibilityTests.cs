@@ -40,6 +40,28 @@ public sealed class ShortcutTaskSerializationCompatibilityTests
     }
 
     [Fact]
+    public void ReleaseOnly_RoundTripKeepsSingleMacroEnabledWithoutLooping()
+    {
+        var task = new ShortcutTask
+        {
+            MacroFilePath = "release.macro",
+            Hotkeys = { "Ctrl+F9" },
+            RunOnRelease = true,
+            IsEnabled = true,
+            RunWhileHeld = true,
+        };
+        var json = JsonSerializer.Serialize(task, CrossMacroJsonContext.Default.ShortcutTask);
+        var restored = JsonSerializer.Deserialize(json, CrossMacroJsonContext.Default.ShortcutTask)!;
+        restored.Normalize();
+
+        _ = restored.RunOnRelease.Should().BeTrue();
+        _ = restored.RunOnPressAndRelease.Should().BeFalse();
+        _ = restored.IsEnabled.Should().BeTrue();
+        _ = restored.RunWhileHeld.Should().BeFalse();
+        _ = restored.IsLoopEnabled.Should().BeFalse();
+    }
+
+    [Fact]
     public void Deserialize_WhenWindowRulesIsMissing_UsesAnEmptyCollection()
     {
         const string json = "{}";
@@ -65,6 +87,7 @@ public sealed class ShortcutTaskSerializationCompatibilityTests
 
             _ = task.Hotkeys.Should().Equal("Ctrl+A");
             _ = task.IsEnabled.Should().BeTrue();
+            _ = task.UsesReleaseTrigger.Should().BeFalse();
         }
         finally
         {

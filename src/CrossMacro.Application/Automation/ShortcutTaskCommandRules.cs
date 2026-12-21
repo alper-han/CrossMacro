@@ -61,7 +61,7 @@ public sealed class ShortcutTaskCommandRules(IShortcutHotkeyNormalizer hotkeyNor
 
     private static TaskCommandResult<ShortcutTask>? ApplyModeAndOptions(ShortcutTask task, ShortcutCommand command)
     {
-        var modeError = ValidateModeOptions(task, command);
+        var modeError = TryApplyMode(task, command);
         if (modeError is not null)
         {
             return TaskCommandResult.Fail<ShortcutTask>("Invalid shortcut mode.", [modeError]);
@@ -126,32 +126,30 @@ public sealed class ShortcutTaskCommandRules(IShortcutHotkeyNormalizer hotkeyNor
         }
     }
 
-    private static string? ValidateModeOptions(ShortcutTask task, ShortcutCommand options)
+    private static string? TryApplyMode(ShortcutTask task, ShortcutCommand options)
     {
-        if (options.RunOnPressAndRelease is true && (options.RunWhileHeld || options.Loop is true
-            || options.RepeatCount is not null || options.RepeatDelayMs is not null
-            || options.RepeatDelayMinMs is not null || options.RepeatDelayMaxMs is not null))
+        var selectMode = options.RunOnPressAndRelease is not null || options.RunOnRelease is not null
+            || options.RunWhileHeld || options.Loop is true;
+        var pairMode = selectMode ? options.RunOnPressAndRelease is true : task.RunOnPressAndRelease;
+        var onRelease = selectMode ? options.RunOnRelease is true : task.RunOnRelease;
+        if (pairMode && onRelease)
         {
-            return "Press/release mode cannot be combined with held or loop/repeat options.";
+            return "On release and press/release modes cannot be combined.";
         }
-        var pairMode = options.RunOnPressAndRelease ?? (task.RunOnPressAndRelease && !options.RunWhileHeld && options.Loop is not true);
         if (options.ReleaseMacroFilePath is not null && !pairMode)
         {
             return "A release macro requires press/release mode.";
         }
-        if (pairMode && (options.RunWhileHeld || options.Loop is true || options.RepeatCount is not null
+        if ((pairMode || onRelease) && (options.RunWhileHeld || options.Loop is true || options.RepeatCount is not null
             || options.RepeatDelayMs is not null || options.RepeatDelayMinMs is not null || options.RepeatDelayMaxMs is not null))
         {
-            return "Press/release mode cannot use loop/repeat options.";
+            return "On release and press/release modes cannot be combined with held or loop/repeat options.";
         }
-        return null;
-    }
 
-    private static void ApplyOptions(ShortcutTask task, ShortcutCommand options)
-    {
-        if (options.RunOnPressAndRelease is not null || options.RunWhileHeld || options.Loop is true)
+        if (selectMode)
         {
-            task.RunOnPressAndRelease = options.RunOnPressAndRelease is true;
+            task.RunOnPressAndRelease = pairMode;
+            task.RunOnRelease = onRelease;
             task.RunWhileHeld = options.RunWhileHeld;
             task.LoopEnabled = options.Loop is true;
             if (!task.RunOnPressAndRelease)
@@ -159,18 +157,22 @@ public sealed class ShortcutTaskCommandRules(IShortcutHotkeyNormalizer hotkeyNor
                 task.ReleaseMacroFilePath = string.Empty;
             }
         }
+        else if (options.Loop is false)
+        {
+            task.LoopEnabled = false;
+        }
         if (options.ReleaseMacroFilePath is not null)
         {
             task.ReleaseMacroFilePath = options.ReleaseMacroFilePath;
         }
+        return null;
+    }
+
+    private static void ApplyOptions(ShortcutTask task, ShortcutCommand options)
+    {
         if (options.Speed is not null)
         {
             task.PlaybackSpeed = options.Speed.Value;
-        }
-
-        if (options.Loop is not null)
-        {
-            task.LoopEnabled = options.Loop.Value;
         }
 
         if (options.RepeatCount is not null)
@@ -188,11 +190,6 @@ public sealed class ShortcutTaskCommandRules(IShortcutHotkeyNormalizer hotkeyNor
             task.UseRandomRepeatDelay = true;
             task.RepeatDelayMinMs = options.RepeatDelayMinMs.Value;
             task.RepeatDelayMaxMs = options.RepeatDelayMaxMs.Value;
-        }
-
-        if (options.RunWhileHeld)
-        {
-            task.RunWhileHeld = true;
         }
 
         if (options.ClearWindowRules)

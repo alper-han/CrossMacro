@@ -110,7 +110,7 @@ internal sealed class WindowsInputSimulator :
                     mouseData = mouseData,
                     dwFlags = flags,
                     time = 0,
-                    dwExtraInfo = IntPtr.Zero,
+                    dwExtraInfo = InputEventMarkers.ToIntPtr(InputEventMarkers.PlaybackEvent),
                 },
             },
         };
@@ -201,7 +201,7 @@ internal sealed class WindowsInputSimulator :
                     wScan = 0,
                     dwFlags = flags,
                     time = 0,
-                    dwExtraInfo = marker is not null ? InputEventMarkers.ToIntPtr(marker.Value) : IntPtr.Zero,
+                    dwExtraInfo = InputEventMarkers.ToIntPtr(marker ?? InputEventMarkers.PlaybackEvent),
                 },
             },
         };
@@ -307,7 +307,7 @@ internal sealed class WindowsInputSimulator :
                     wScan = scanCode,
                     dwFlags = flags,
                     time = 0,
-                    dwExtraInfo = marker is not null ? InputEventMarkers.ToIntPtr(marker.Value) : IntPtr.Zero,
+                    dwExtraInfo = InputEventMarkers.ToIntPtr(marker ?? InputEventMarkers.PlaybackEvent),
                 },
             },
         };

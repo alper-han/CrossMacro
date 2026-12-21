@@ -49,10 +49,10 @@ public sealed class CliJsonPayloadContractTests
             "shortcut-list",
             new TaskListData<ShortcutTaskData>(1, [new ShortcutTaskData(
                 TaskId, "browser", Enabled: true, ["Ctrl+B"], "/m.macro", 1, LoopEnabled: false, RunWhileHeld: false, 0, 0, RandomRepeatDelay: false, RepeatDelayMinMs: null, RepeatDelayMaxMs: null,
-                [new ShortcutWindowRule { Field = TriggerField.WindowClass, MatchMode = TriggerMatchMode.Equals, Value = "firefox" }], LastTriggeredTime: null, LastStatus: null)]),
-            """{"count":1,"tasks":[{"id":"11111111-2222-3333-4444-555555555555","name":"browser","enabled":true,"hotkeys":["Ctrl+B"],"macroFilePath":"/m.macro","playbackSpeed":1,"loopEnabled":false,"runWhileHeld":false,"repeatCount":0,"repeatDelayMs":0,"randomRepeatDelay":false,"windowRules":[{"field":"WindowClass","matchMode":"Equals","value":"firefox"}],"lastTriggeredTime":null,"lastStatus":null,"runOnPressAndRelease":false,"releaseMacroFilePath":""}]}"""
+                [new ShortcutWindowRule { Field = TriggerField.WindowClass, MatchMode = TriggerMatchMode.Equals, Value = "firefox" }], LastTriggeredTime: null, LastStatus: null, RunOnRelease: true)]),
+            """{"count":1,"tasks":[{"id":"11111111-2222-3333-4444-555555555555","name":"browser","enabled":true,"hotkeys":["Ctrl+B"],"macroFilePath":"/m.macro","playbackSpeed":1,"loopEnabled":false,"runWhileHeld":false,"repeatCount":0,"repeatDelayMs":0,"randomRepeatDelay":false,"windowRules":[{"field":"WindowClass","matchMode":"Equals","value":"firefox"}],"lastTriggeredTime":null,"lastStatus":null,"runOnPressAndRelease":false,"releaseMacroFilePath":"","runOnRelease":true}]}"""
         },
-        { "shortcut-run", new ShortcutTaskRunData(TaskId, "browser", Enabled: true, ["F7"], "/m.macro", LastTriggeredTime: null, "ok"), """{"id":"11111111-2222-3333-4444-555555555555","name":"browser","enabled":true,"hotkeys":["F7"],"macroFilePath":"/m.macro","lastTriggeredTime":null,"lastStatus":"ok","runOnPressAndRelease":false,"releaseMacroFilePath":""}""" },
+        { "shortcut-run", new ShortcutTaskRunData(TaskId, "browser", Enabled: true, ["F7"], "/m.macro", LastTriggeredTime: null, "ok", RunOnRelease: true), """{"id":"11111111-2222-3333-4444-555555555555","name":"browser","enabled":true,"hotkeys":["F7"],"macroFilePath":"/m.macro","lastTriggeredTime":null,"lastStatus":"ok","runOnPressAndRelease":false,"releaseMacroFilePath":"","runOnRelease":true}""" },
         {
             "trigger-list",
             new TaskListData<TriggerTaskData>(1, [new TriggerTaskData(TaskId, "focus", Enabled: true, "WindowClass", "Equals", "firefox", "RunMacro", TargetProfileId: null, "/m.macro", "Once", 5, DebounceMs: null, LastTriggeredTime: null, LastStatus: null)]),
@@ -83,6 +83,11 @@ public sealed class CliJsonPayloadContractTests
             "text-expansion-list",
             new TextExpansionListData([new TextExpansionData(":sig", "Regards", IsEnabled: true, "Paste", "Clipboard", "Auto")], "p1", 1),
             """{"expansions":[{"trigger":":sig","replacement":"Regards","isEnabled":true,"method":"Paste","insertionMode":"Clipboard","directTypingMethod":"Auto"}],"profileId":"p1","count":1}"""
+        },
+        {
+            "text-expansion-macro",
+            new TextExpansionTestData(true, new TextExpansionData(":job", "", true, "CtrlV", "Paste", "FastBatch", "/job.macro")),
+            """{"found":true,"expansion":{"trigger":":job","replacement":"","isEnabled":true,"method":"CtrlV","insertionMode":"Paste","directTypingMethod":"FastBatch","macroFilePath":"/job.macro"}}"""
         },
         { "text-expansion-test", new TextExpansionTestData(Found: false, Expansion: null), """{"found":false,"expansion":null}""" },
     };

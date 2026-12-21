@@ -11,6 +11,7 @@ public sealed class McpShortcutTask
     public bool LoopEnabled { get; init; }
     public bool RunWhileHeld { get; init; }
     public bool RunOnPressAndRelease { get; init; }
+    public bool RunOnRelease { get; init; }
     public string ReleaseMacroFilePath { get; init; } = string.Empty;
     public int RepeatCount { get; init; }
     public int RepeatDelayMs { get; init; }

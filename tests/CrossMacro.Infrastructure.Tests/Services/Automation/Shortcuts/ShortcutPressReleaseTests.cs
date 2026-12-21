@@ -37,6 +37,106 @@ public sealed class ShortcutPressReleaseTests : IDisposable
         new(Path.Combine(_root, fileName), new ShortcutHotkeyNormalizer(_mapper, new HotkeyStringBuilder(_mapper)));
 
     [Fact]
+    public async Task ReleaseOnly_IgnoresRepeatedPressAndUnrelatedRelease_ThenRunsPrimaryMacroOnce()
+    {
+        await AddTaskAsync(releaseOnly: true);
+        Release();
+        var cycle = PressAsync();
+        await PressAsync();
+        Release(999);
+        _ = cycle.IsCompleted.Should().BeFalse();
+        _ = _output.Should().BeEmpty();
+
+        Release();
+        Release();
+        await cycle.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.ToArray().Should().Equal((248, true), (248, false));
+    }
+
+    [Fact]
+    public async Task ReleaseOnly_ChangingModeWhilePressed_CancelsPendingRelease()
+    {
+        var task = await AddTaskAsync(releaseOnly: true);
+        var cycle = PressAsync();
+        var edited = AutomationTaskSnapshots.Copy(task);
+        edited.RunOnRelease = false;
+        await _service.CommitAsync([edited], TestContext.Current.CancellationToken);
+        Release();
+        await cycle.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ReleaseOnly_OverlappingAliases_EachRunOnTheirOwnRelease()
+    {
+        var task = await AddTaskAsync(releaseOnly: true);
+        task.Hotkeys.Add("F7");
+        var first = PressAsync();
+        var second = _service.HandleRawInputAsync(new RawHotkeyInputEventArgs(65, new HashSet<int>(), "F7"));
+        Release(65);
+        await second.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.ToArray().Should().Equal((248, true), (248, false));
+        Assert.False(first.IsCompleted);
+
+        Release();
+        await first.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.ToArray().Should().Equal((248, true), (248, false), (248, true), (248, false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReleaseOnly_RepeatAfterEditOrReload_DoesNotArmANewGesture(bool reload)
+    {
+        var task = await AddTaskAsync(releaseOnly: true);
+        var original = PressAsync();
+        if (reload)
+        {
+            await _service.SaveAsync();
+            await _service.LoadAsync();
+        }
+        else
+        {
+            var edited = AutomationTaskSnapshots.Copy(task);
+            edited.PlaybackSpeed = 2;
+            await _service.CommitAsync([edited], TestContext.Current.CancellationToken);
+        }
+        var repeat = PressAsync();
+        Release();
+        await Task.WhenAll(original, repeat).WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        Assert.Empty(_output);
+
+        var fresh = PressAsync();
+        Release();
+        await fresh.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.ToArray().Should().Equal((248, true), (248, false));
+    }
+
+    [Fact]
+    public async Task SwitchingLoopToReleaseOnly_CancelsRunningLoopBeforeNextGesture()
+    {
+        _pausePress = true;
+        var task = await AddTaskAsync(releaseOnly: true);
+        task.RunOnRelease = false;
+        task.LoopEnabled = true;
+        var loop = PressAsync();
+        await _pressSeen.Task.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        Release();
+
+        var edited = AutomationTaskSnapshots.Copy(task);
+        edited.RunOnRelease = true;
+        await _service.CommitAsync([edited], TestContext.Current.CancellationToken);
+        await loop.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.Count(item => item.Down).Should().Be(1);
+        _pausePress = false;
+        var next = PressAsync();
+        _ = _output.Count(item => item.Down).Should().Be(1);
+        Release();
+        await next.WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
+        _ = _output.Count(item => item.Down).Should().Be(2);
+    }
+
+    [Fact]
     public async Task HeldGesture_RunsEachEdgeOnce_AndIgnoresUnrelatedRelease()
     {
         await AddTaskAsync(sameMacro: true);
@@ -331,21 +431,22 @@ public sealed class ShortcutPressReleaseTests : IDisposable
         this, new RawHotkeyInputEventArgs(code, new HashSet<int>(), string.Empty));
     private async Task<ShortcutExecutedEventArgs> NextExecutionAsync() => await _executions.Reader.ReadAsync().AsTask().WaitAsync(Timeout, TimeProvider.System, TestContext.Current.CancellationToken);
 
-    private async Task<ShortcutTask> AddTaskAsync(bool sameMacro = false)
+    private async Task<ShortcutTask> AddTaskAsync(bool sameMacro = false, bool releaseOnly = false)
     {
         var press = Path.Combine(_root, "press.macro");
         var release = sameMacro ? press : Path.Combine(_root, "release.macro");
         await SaveMacroAsync(press, 248, _pausePress ? 1000 : 0);
-        if (!sameMacro)
+        if (!sameMacro && !releaseOnly)
         {
             await SaveMacroAsync(release, 249, 0);
         }
         var task = new ShortcutTask
         {
             MacroFilePath = press,
-            ReleaseMacroFilePath = release,
+            ReleaseMacroFilePath = releaseOnly ? string.Empty : release,
             Hotkeys = { "Mouse Middle" },
-            RunOnPressAndRelease = true,
+            RunOnPressAndRelease = !releaseOnly,
+            RunOnRelease = releaseOnly,
             IsEnabled = true,
         };
         _service.Tasks.Add(task);

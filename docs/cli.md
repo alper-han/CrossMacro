@@ -385,8 +385,8 @@ crossmacro profile delete office --force
 
 ## Text expansion command
 
-The text expansion command manages stored expansion entries without typing or
-pasting into the desktop:
+Use a typed abbreviation to insert text or run a saved macro. The CLI manages
+the entries; the desktop app or headless runtime handles the typed trigger.
 
 ```bash
 crossmacro text-expansion list
@@ -394,17 +394,25 @@ crossmacro text-expansion list --profile work --json
 crossmacro text-expansion add ":mail" "me@example.com"
 crossmacro text-expansion add ":sig" "Regards" --method CtrlShiftV
 crossmacro text-expansion add ":sig" "Regards" --insertion-mode DirectTyping --direct-typing-method CompatibleKeyByKey
+crossmacro text-expansion add ":job" --macro ./my.macro
+crossmacro text-expansion test ":job" --json
 crossmacro text-expansion remove ":mail"
 crossmacro text-expansion enable ":mail"
 crossmacro text-expansion disable ":mail"
 crossmacro text-expansion test ":mail"
 ```
 
-- `--profile <name-or-id>` temporarily loads that profile's text-expansion
-  storage for the operation and restores the active profile storage afterward;
-  it does not switch the active profile.
-- `add` rejects duplicate triggers case-insensitively.
-- `test` only resolves and reports the matching expansion; it never sends input.
+- `--profile <name-or-id>` edits that profile without switching the active profile.
+- `add` takes either replacement text or `--macro <path>`, never both. It rejects
+  duplicate triggers case-insensitively.
+- Use an existing `.macro` file. Relative paths are stored as absolute paths.
+  If the file disappears, you can still disable or remove the entry, but you
+  must restore the file before enabling it again.
+- `list` and `test` report `macroFilePath` for macro entries. Neither sends
+  input nor runs a macro.
+
+The following options apply only to replacement text:
+
 - `--method` accepts `CtrlV`, `CtrlShiftV`, or `ShiftInsert`.
 - `--insertion-mode` accepts `Paste` or `DirectTyping`.
 - `--direct-typing-method` accepts `FastBatch` or `CompatibleKeyByKey`.
@@ -439,6 +447,8 @@ crossmacro shortcut list --json
 crossmacro shortcut run <task-id>
 crossmacro shortcut add --name Demo --macro ./my.macro --hotkey Ctrl+Alt+D --hotkey Alt+F12
 crossmacro shortcut add --name Loop --macro ./loop.macro --hotkey F7 --loop --repeat 3
+crossmacro shortcut add --name Release --macro ./finish.macro --hotkey F8 --on-release --enabled true
+crossmacro shortcut add --name Pair --macro ./start.macro --hotkey F9 --press-release --release-macro ./finish.macro
 crossmacro shortcut add --name Browser --macro ./browser.macro --hotkey Ctrl+Alt+B --window-rule WindowClass Equals org.mozilla.firefox
 crossmacro shortcut edit <task-id> --repeat-delay-ms 250
 crossmacro shortcut edit <task-id> --hotkey F8 --hotkey Shift+F8
@@ -454,6 +464,14 @@ crossmacro shortcut disable <task-id>
 - `edit` preserves the existing aliases when `--hotkey` is omitted; supplying one or more repeated `--hotkey` values replaces the complete alias list.
 - `bind` requires one or more repeated `--hotkey` options and replaces the complete alias list; it does not accept a positional hotkey.
 - Chords are exact: `Space`, `Shift+Space`, and `Ctrl+Space` are distinct triggers.
+- `--on-release` runs `--macro` once when you release the shortcut. Nothing
+  runs on press. An explicit `shortcut run` still runs the macro immediately.
+- `--press-release` runs `--macro` on press and `--release-macro` on release.
+  Both files must exist. On edit, `--release-macro` alone updates the second
+  file of an existing press/release shortcut.
+- Choose one release mode. Neither accepts held, loop, or repeat options.
+  Use `--normal` to return to playback on press. Switching away from
+  `--press-release` removes the second macro path.
 - `--speed`, `--loop`, `--repeat`, `--repeat-delay-ms`,
   `--random-repeat-delay`, `--run-while-held`, and `--enabled` mirror the GUI
   shortcut playback/task options.

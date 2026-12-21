@@ -264,14 +264,8 @@
   <data name="Recording_Tip" xml:space="preserve">
     <value>نصيحة: استخدم مفاتيح التشغيل السريع العامة للتحكم في التسجيل أثناء استخدام التطبيقات الأخرى</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} عنصر</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>المهمة {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} عنصر</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>الاختصار {0}</value>
@@ -435,6 +429,27 @@
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>إضافة توسيع جديد</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>إدراج نص</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>تشغيل ماكرو</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>ملف ماكرو</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>لم يتم تحديد أي ملف</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>حدد ملف ماكرو</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>ملفات ماكرو</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>حدد ملفًا محليًا بامتداد ‎.macro‎.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>المحفّز</value>
   </data>
@@ -480,9 +495,6 @@
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>التوسيعات المحفوظة</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} عنصر</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>لا توجد توسيعات محفوظة</value>
   </data>
@@ -510,9 +522,6 @@
   <data name="Schedule_Title" xml:space="preserve">
     <value>المهام المجدولة</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} عنصر</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>تحرير المهمة</value>
   </data>
@@ -536,9 +545,6 @@
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>لم يتم تحديد أي ملف</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>تصفح</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>نوع الجدول الزمني</value>
@@ -648,9 +654,6 @@
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>غير مجدولة</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>حفظ كافة المهام</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>لم يتم تحديد مهمة</value>
   </data>
@@ -696,9 +699,6 @@
   <data name="Shortcut_Title" xml:space="preserve">
     <value>الاختصارات</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} عنصر</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>لا يوجد ملف</value>
   </data>
@@ -721,7 +721,7 @@
     <value>المحفّزات (لوحة المفاتيح/الماوس)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>أضف اختصارًا واحدًا أو أكثر من اختصارات لوحة المفاتيح أو الماوس. يستخدم كل اختصار وضع التشغيل المحدد.</value>
+    <value>أضف اختصارًا واحدًا أو أكثر من اختصارات لوحة المفاتيح أو الماوس.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>محفّز اختصار غير صالح: {0}</value>
@@ -732,20 +732,35 @@
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>محفّز الاختصار هذا مُعدّ بالفعل.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} عنصر</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>عدد العناصر: {0}</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>تصفح</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>حفظ التغييرات</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>تغيّر الملف الشخصي النشط أو المهمة المحددة. أعد فتح منتقي الملفات وحاول مرة أخرى.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>سرعة التشغيل</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>وضع التشغيل</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>طريقة التفعيل</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>تشغيل عند الضغط والإفلات</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>عند الضغط</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>شغّل ماكرو الضغط مرة واحدة عند الضغط، ثم ماكرو الإفلات مرة واحدة عند الإفلات، بعد انتهاء ماكرو الضغط. كلا الملفين مطلوبان؛ ويمكن أن يكونا الملف نفسه.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>عند الإفلات</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>اختر أحد الخيارين أو كليهما. عند اختيار كليهما، ينتظر ماكرو الإفلات انتهاء ماكرو الضغط.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>ملف ماكرو الضغط</value>
@@ -759,14 +774,14 @@
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>تشغيل الحلقة</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>اضغط لبدء/إيقاف</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>بدء / إيقاف</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>اضغط على الاختصار للتشغيل؛ واضغط مرة أخرى للإيقاف. فعّل التشغيل المتكرر للتكرار.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>اضغط مرة لبدء التكرار ومرة أخرى لإيقافه.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>تشغيل عند الضغط المستمر</value>
+    <value>أثناء الضغط</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>اضغط مطولاً على الاختصار للتشغيل، واتركه للإيقاف.</value>
@@ -780,14 +795,8 @@
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>نصيحة: عدد الحلقات 0 يعني حلقة لا نهائية</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>ملف ماكرو</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>لم يتم تحديد أي ملف</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>تصفح</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>نشط فقط في</value>
@@ -818,9 +827,6 @@
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>أبدًا</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>حفظ كافة الاختصارات</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>لم يتم تحديد أي اختصار</value>
@@ -864,9 +870,6 @@
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>المحفّزات</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} عنصر</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>المحفّز {0}</value>
   </data>
@@ -909,9 +912,6 @@
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>لم يتم تحديد أي ملف</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>تصفح</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>حدد ملف ماكرو</value>
   </data>
@@ -947,9 +947,6 @@
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>أبدًا</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>حفظ الكل</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>لم يتم اختيار محفّز</value>

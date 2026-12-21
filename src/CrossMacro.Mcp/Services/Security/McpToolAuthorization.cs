@@ -22,7 +22,10 @@ public sealed class McpToolAuthorization(
     private readonly ITaskCommands<TriggerTask, TriggerCommand> _triggerCommands = triggerCommands;
     private readonly AutomationTaskAuthorization _taskAuthorization = taskAuthorization;
 
-    internal async Task<T> RunWithTaskAuthorizationAsync<T>(Func<Task<T>> operation, Func<McpToolOutcome, T> deniedResult)
+    internal async Task<T> RunWithTaskAuthorizationAsync<T>(
+        Func<Task<T>> operation,
+        Func<McpToolOutcome, T> deniedResult,
+        bool requireInputAutomationForMacro = false)
     {
         ArgumentNullException.ThrowIfNull(operation);
         ArgumentNullException.ThrowIfNull(deniedResult);
@@ -37,7 +40,8 @@ public sealed class McpToolAuthorization(
                 }
                 try
                 {
-                    denial = Require(McpCapability.MacroRead)
+                    denial = (requireInputAutomationForMacro ? Require(McpCapability.InputAutomation) : null)
+                        ?? Require(McpCapability.MacroRead)
                         ?? (_pathAuthorizer.TryNormalizeMacroPath(path, out _, out var error) ? null : error);
                 }
                 catch (Exception exception) when (exception is not OutOfMemoryException and not OperationCanceledException)
@@ -67,6 +71,23 @@ public sealed class McpToolAuthorization(
 
     public bool IsAnyAllowed(params McpCapability[] capabilities) =>
         _capabilityPolicy.IsAnyAllowed(capabilities);
+
+    internal McpToolOutcome? RequireMacroExpansion() => RequireAll(CrossMacroMcpToolCatalog.MacroExpansionCapabilities);
+
+    internal bool TryNormalizeMacroPath(string path, out string normalizedPath, out McpToolOutcome error) =>
+        _pathAuthorizer.TryNormalizeMacroPath(path, out normalizedPath, out error);
+
+    internal string? VisibleMacroPath(string? path)
+    {
+        if (path is null)
+        {
+            return null;
+        }
+
+        return _capabilityPolicy.IsAllowed(McpCapability.MacroRead) && TryNormalizeMacroPath(path, out var normalized, out _)
+            ? normalized
+            : string.Empty;
+    }
 
     public McpToolOutcome? RequireTaskManagement(bool requiresInputAutomation, bool requiresMacroRead = false)
     {
@@ -136,6 +157,7 @@ public sealed class McpToolAuthorization(
             SettingsSetOptions or SettingsResetOptions => [McpCapability.SettingsWrite],
             ProfileOptions => [McpCapability.ProfileManage],
             TextExpansionOptions { Action: TextExpansionAction.List or TextExpansionAction.Test } => [McpCapability.TextExpansionRead],
+            TextExpansionOptions { Action: TextExpansionAction.Add, MacroFilePath: not null } => CrossMacroMcpToolCatalog.MacroExpansionCapabilities,
             TextExpansionOptions => [McpCapability.TextExpansionWrite],
             ScheduleOptions schedule when McpTaskAdmission.RequiresInputAutomation(schedule) => [McpCapability.TaskManage, McpCapability.InputAutomation, McpCapability.MacroRead],
             ShortcutOptions shortcut when McpTaskAdmission.RequiresInputAutomation(shortcut) => [McpCapability.TaskManage, McpCapability.InputAutomation, McpCapability.MacroRead],
@@ -259,6 +281,14 @@ public sealed class McpToolAuthorization(
                 }
 
                 authorizedOptions = screenshot with { OutputPath = normalizedOutputPath };
+                return true;
+            case TextExpansionOptions { Action: TextExpansionAction.Add, MacroFilePath: { } path } expansion:
+                if (!_pathAuthorizer.TryNormalizeMacroPath(path, out var normalizedExpansionPath, out error))
+                {
+                    return false;
+                }
+
+                authorizedOptions = expansion with { MacroFilePath = normalizedExpansionPath };
                 return true;
             case ScheduleOptions schedule:
                 if (!TryAuthorizeTaskMacroPath(schedule.MacroFilePath, out var normalizedSchedulePath, out error))

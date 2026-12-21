@@ -37,6 +37,11 @@ internal sealed class WindowsHookEventTranslator(
         }
         else if (WindowsInputEventPolicy.TryMapMouseButtonOrScroll(message, hook.mouseData, out ushort code, out int value, out ushort type))
         {
+            if (type is InputEventCode.EV_KEY && WindowsInputEventPolicy.ShouldIgnoreMouseButtonHookEvent(hook.flags, hook.dwExtraInfo))
+            {
+                return;
+            }
+
             HandleMouseButtonOrScroll(code, value, type);
         }
     }

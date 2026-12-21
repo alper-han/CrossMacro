@@ -11,6 +11,41 @@ public sealed class McpShortcutPressReleaseTests
     private static readonly string[] ProtocolHotkeys = ["F7"];
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    [Fact]
+    public async Task OnRelease_UsesOnlyThePrimaryPathAndReturnsTheModeOnRun()
+    {
+        using var fixture = new Fixture();
+        var token = TestContext.Current.CancellationToken;
+        var added = await fixture.Tools.AddShortcutAsync("Release", fixture.Press, ["F7"],
+            runOnRelease: true, enabled: true, cancellationToken: token);
+        Assert.True(added.Outcome.Success);
+        Assert.True(added.Task!.RunOnRelease);
+        var id = added.Task.Id.ToString();
+        var run = await fixture.Tools.RunShortcutAsync(id, token);
+        Assert.True(run.Outcome.Success);
+        Assert.True(run.Run!.RunOnRelease);
+        Assert.Equal(fixture.Press, run.Run.MacroFilePath);
+        Assert.Empty(run.Run.ReleaseMacroFilePath);
+        Assert.Equal(1, fixture.Store.RunCount);
+
+        var pair = await fixture.Tools.EditShortcutAsync(id, runOnPressAndRelease: true,
+            releaseMacroFilePath: fixture.Release, cancellationToken: token);
+        Assert.True(pair.Outcome.Success);
+        Assert.False(pair.Task!.RunOnRelease);
+        Assert.True(pair.Task.RunOnPressAndRelease);
+
+        var release = await fixture.Tools.EditShortcutAsync(id, runOnRelease: true, cancellationToken: token);
+        Assert.True(release.Outcome.Success);
+        var stored = Assert.Single(fixture.Store.Tasks);
+        Assert.True(stored.RunOnRelease);
+        Assert.False(stored.RunOnPressAndRelease);
+        Assert.Empty(stored.ReleaseMacroFilePath);
+
+        var normal = await fixture.Tools.EditShortcutAsync(id, runOnRelease: false, cancellationToken: token);
+        Assert.True(normal.Outcome.Success);
+        Assert.False(Assert.Single(fixture.Store.Tasks).RunOnRelease);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -58,7 +58,8 @@ public static class TaskCommandOptionsMapper
         WindowRules: options.WindowRules,
         ClearWindowRules: options.ClearWindowRules,
         RunOnPressAndRelease: options.RunOnPressAndRelease,
-        ReleaseMacroFilePath: options.ReleaseMacroFilePath);
+        ReleaseMacroFilePath: options.ReleaseMacroFilePath,
+        RunOnRelease: options.RunOnRelease);
     }
 
     public static TriggerCommand ToApplication(TriggerOptions options)

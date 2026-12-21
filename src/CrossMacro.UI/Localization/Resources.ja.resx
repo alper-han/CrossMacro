@@ -264,14 +264,8 @@
   <data name="Recording_Tip" xml:space="preserve">
     <value>ヒント: 他のアプリを使用中でもグローバルホットキーで記録を操作できます</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} 件</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>タスク {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} 件</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>ショートカット {0}</value>
@@ -435,6 +429,27 @@
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>新しい展開を追加</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>テキストを挿入</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>マクロを実行</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>マクロファイル</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>ファイルが選択されていません</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>マクロファイルの選択</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>マクロファイル</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>ローカルの .macro ファイルを選択してください。</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>トリガー</value>
   </data>
@@ -480,9 +495,6 @@
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>保存された展開</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} 件</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>保存された展開はありません</value>
   </data>
@@ -510,9 +522,6 @@
   <data name="Schedule_Title" xml:space="preserve">
     <value>スケジュールされたタスク</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} 件</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>タスクの編集</value>
   </data>
@@ -536,9 +545,6 @@
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>ファイルが選択されていません</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>参照</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>スケジュールの種類</value>
@@ -648,9 +654,6 @@
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>予定されていません</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>すべてのタスクを保存</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>タスクが選択されていません</value>
   </data>
@@ -696,9 +699,6 @@
   <data name="Shortcut_Title" xml:space="preserve">
     <value>ショートカット</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} 件</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>ファイルがありません</value>
   </data>
@@ -721,7 +721,7 @@
     <value>トリガー（キーボード/マウス）</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>正確なキーボードまたはマウスのショートカットを1つ以上追加します。各ショートカットは選択した実行モードを使用します。</value>
+    <value>正確なキーボードまたはマウスのショートカットを1つ以上追加します。</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>無効なトリガー: {0}</value>
@@ -732,20 +732,35 @@
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>このショートカットトリガーはすでに設定されています。</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} 件</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} 件</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>参照</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>変更を保存</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>アクティブなプロファイルまたは選択中のタスクが変更されました。ファイル選択を開き直して、もう一度お試しください。</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>再生速度</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>実行モード</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>実行のタイミング</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>押した時と放した時に実行</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>押したとき</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>押した時に押下マクロを1回実行し、放した時に押下マクロの終了後に解放マクロを1回実行します。両方のファイルが必要です。同じファイルを選択できます。</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>放したとき</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>一方または両方を選択します。両方を選ぶと、放したときのマクロは押したときのマクロが終了してから実行されます。</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
     <value>押下マクロファイル</value>
@@ -759,14 +774,14 @@
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>ループ再生</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>押すと開始/停止します</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>開始 / 停止</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>ショートカットを押すと実行し、もう一度押すと停止します。繰り返すにはループ再生を有効にします。</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>一度押すとループを開始し、もう一度押すと停止します。</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>押している間だけ実行</value>
+    <value>押している間</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>ショートカットを長押しして実行します。放すと停止します。</value>
@@ -780,14 +795,8 @@
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>ヒント: ループ数 0 は無限ループを意味します</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>マクロファイル</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>ファイルが選択されていません</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>参照</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>有効にするウィンドウ</value>
@@ -818,9 +827,6 @@
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>なし</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>すべてのショートカットを保存</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>ショートカットが選択されていません</value>
@@ -864,9 +870,6 @@
   <data name="Navigation_Triggers" xml:space="preserve">
     <value>トリガー</value>
   </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} 件</value>
-  </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>トリガー {0}</value>
   </data>
@@ -909,9 +912,6 @@
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>ファイルが選択されていません</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>参照</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>マクロファイルの選択</value>
   </data>
@@ -947,9 +947,6 @@
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>なし</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>すべて保存</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>トリガーが選択されていません</value>

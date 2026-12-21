@@ -206,17 +206,21 @@ internal static class ShortcutCommandParser
 
     private static CliParseResult? ValidateMode(ShortcutParseState state, bool isAdd)
     {
-        if (state.ConflictingModes || (state.RunOnPressAndRelease is true && (state.RunWhileHeld || state.Loop is true
-            || state.RepeatDelayMs is not null || state.RepeatDelayMinMs is not null || state.RepeatDelayMaxMs is not null))
-            || (state.RunOnPressAndRelease is false && (state.RunWhileHeld || state.Loop is true)))
+        var releaseMode = state.RunOnRelease is true || state.RunOnPressAndRelease is true;
+        var heldOrLoop = state.RunWhileHeld || state.Loop is true;
+        if ((state.Normal && (releaseMode || heldOrLoop))
+            || (state.RunOnRelease is true && state.RunOnPressAndRelease is true)
+            || (releaseMode && (heldOrLoop || state.RepeatDelayMs is not null
+                || state.RepeatDelayMinMs is not null || state.RepeatDelayMaxMs is not null)))
         {
-            return CliParseHelpers.Error("Shortcut mode options cannot be combined with incompatible loop/held/normal options.", state.JsonOutput);
+            return CliParseHelpers.Error("Shortcut modes cannot be combined. Release modes also exclude loop/repeat options.", state.JsonOutput);
         }
         if (isAdd && state.RunOnPressAndRelease is true && state.ReleaseMacroFilePath is null)
         {
             return CliParseHelpers.Error("--press-release requires --release-macro <path>.", state.JsonOutput);
         }
-        if (state.ReleaseMacroFilePath is not null && (state.RunOnPressAndRelease is false || (isAdd && state.RunOnPressAndRelease is not true)))
+        if (state.ReleaseMacroFilePath is not null && (state.Normal || state.RunOnRelease is true
+            || heldOrLoop || (isAdd && state.RunOnPressAndRelease is not true)))
         {
             return CliParseHelpers.Error("--release-macro requires --press-release (or an existing press/release task on edit).", state.JsonOutput);
         }
@@ -288,12 +292,23 @@ internal static class ShortcutCommandParser
             return true;
         }
 
-        if (string.Equals(token, "--press-release", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(token, "--normal", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(token, "--on-release", StringComparison.OrdinalIgnoreCase))
         {
-            var mode = string.Equals(token, "--press-release", StringComparison.OrdinalIgnoreCase);
-            state.ConflictingModes |= state.RunOnPressAndRelease is not null && state.RunOnPressAndRelease != mode;
-            state.RunOnPressAndRelease = mode;
+            state.RunOnRelease = true;
+            result = null;
+            return true;
+        }
+
+        if (string.Equals(token, "--press-release", StringComparison.OrdinalIgnoreCase))
+        {
+            state.RunOnPressAndRelease = true;
+            result = null;
+            return true;
+        }
+
+        if (string.Equals(token, "--normal", StringComparison.OrdinalIgnoreCase))
+        {
+            state.Normal = true;
             result = null;
             return true;
         }
@@ -395,7 +410,8 @@ internal static class ShortcutCommandParser
         public bool RunWhileHeld;
         public bool? RunOnPressAndRelease;
         public string? ReleaseMacroFilePath;
-        public bool ConflictingModes;
+        public bool? RunOnRelease;
+        public bool Normal;
         public List<ShortcutWindowRule> WindowRules { get; } = [];
         public bool ClearWindowRules;
 
@@ -414,7 +430,8 @@ internal static class ShortcutCommandParser
                 RepeatDelayMinMs: RepeatDelayMinMs,
                 RepeatDelayMaxMs: RepeatDelayMaxMs,
                 RunWhileHeld: RunWhileHeld,
-                RunOnPressAndRelease: RunOnPressAndRelease,
+                RunOnPressAndRelease: Normal ? false : RunOnPressAndRelease,
+                RunOnRelease: Normal ? false : RunOnRelease,
                 ReleaseMacroFilePath: ReleaseMacroFilePath,
                 Enabled: Enabled,
                 JsonOutput: JsonOutput,

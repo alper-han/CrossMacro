@@ -72,6 +72,7 @@ internal static class CliCommandCatalog
         "--hotkey",
         "--random-repeat-delay",
         "--run-while-held",
+        "--on-release",
         "--press-release",
         "--release-macro",
         "--normal",

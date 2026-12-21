@@ -28,18 +28,44 @@ public sealed class TextExpansionCommandService(IManageTextExpansion manageTextE
         TextInsertionMode insertionMode,
         DirectTypingMethod directTypingMethod,
         string? profileIdentifier,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? macroFilePath = null)
     {
         if (string.IsNullOrWhiteSpace(trigger))
         {
             return OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "Text expansion trigger cannot be empty.");
         }
 
+        if (macroFilePath is not null)
+        {
+            if (!string.IsNullOrEmpty(replacement) || method != PasteMethod.CtrlV
+                || insertionMode != TextInsertionMode.Paste || directTypingMethod != DirectTypingMethod.FastBatch)
+            {
+                return OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "A macro expansion cannot include replacement text or insertion options.");
+            }
+
+            try
+            {
+                macroFilePath = Path.GetFullPath(macroFilePath);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return OperationResult.Fail(ExecutionOutcomeCode.FileError, "Invalid text expansion macro path.");
+            }
+        }
+
         try
         {
-            var expansion = new TextExpansionEntry(trigger, replacement, isEnabled: true, method, insertionMode, directTypingMethod);
+            var expansion = new TextExpansionEntry(trigger, replacement, isEnabled: true, method, insertionMode, directTypingMethod)
+            {
+                MacroFilePath = macroFilePath,
+            };
             _ = await _manageTextExpansion.AddAsync(expansion, profileIdentifier, cancellationToken).ConfigureAwait(false);
             return OperationResult.Ok($"Text expansion added: {trigger}.", ToData(expansion));
+        }
+        catch (FileNotFoundException ex)
+        {
+            return OperationResult.Fail(ExecutionOutcomeCode.FileError, ex.Message);
         }
         catch (InvalidOperationException)
         {
@@ -79,7 +105,7 @@ public sealed class TextExpansionCommandService(IManageTextExpansion manageTextE
                 return OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "Text expansion not found.", [$"Unknown trigger: {trigger}"], data: new TextExpansionTestData(Found: false, Expansion: null));
             }
             return OperationResult.Ok(
-                $"{expansion.Trigger} => {expansion.Replacement}",
+                expansion.RunsMacro ? $"{expansion.Trigger} => Run macro" : $"{expansion.Trigger} => {expansion.Replacement}",
                 new TextExpansionTestData(Found: true, ToData(expansion)));
         }
         catch (KeyNotFoundException)
@@ -124,6 +150,10 @@ public sealed class TextExpansionCommandService(IManageTextExpansion manageTextE
             var expansion = await apply(cancellationToken).ConfigureAwait(false);
             return OperationResult.Ok(successMessage, ToData(expansion));
         }
+        catch (FileNotFoundException ex)
+        {
+            return OperationResult.Fail(ExecutionOutcomeCode.FileError, ex.Message);
+        }
         catch (KeyNotFoundException)
         {
             // The trigger was removed between the lookup and the update.
@@ -154,6 +184,7 @@ public sealed class TextExpansionCommandService(IManageTextExpansion manageTextE
             expansion.IsEnabled,
             expansion.Method.ToString(),
             expansion.InsertionMode.ToString(),
-            expansion.DirectTypingMethod.ToString());
+            expansion.DirectTypingMethod.ToString(),
+            expansion.MacroFilePath);
     }
 }

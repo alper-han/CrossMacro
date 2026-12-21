@@ -283,14 +283,8 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Recording_Tip" xml:space="preserve">
     <value>Tip: Use global hotkeys to control recording while in other apps</value>
   </data>
-  <data name="Schedule_ItemsText" xml:space="preserve">
-    <value>{0} items</value>
-  </data>
   <data name="Schedule_DefaultTaskName" xml:space="preserve">
     <value>Task {0}</value>
-  </data>
-  <data name="Shortcut_ItemsText" xml:space="preserve">
-    <value>{0} items</value>
   </data>
   <data name="Shortcut_DefaultTaskName" xml:space="preserve">
     <value>Shortcut {0}</value>
@@ -454,6 +448,27 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="TextExpansion_AddNewExpansion" xml:space="preserve">
     <value>ADD NEW EXPANSION</value>
   </data>
+  <data name="TextExpansion_InsertText" xml:space="preserve">
+    <value>Insert Text</value>
+  </data>
+  <data name="TextExpansion_RunMacro" xml:space="preserve">
+    <value>Run Macro</value>
+  </data>
+  <data name="TextExpansion_MacroFile" xml:space="preserve">
+    <value>Macro File</value>
+  </data>
+  <data name="TextExpansion_NoFileSelected" xml:space="preserve">
+    <value>No file selected</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogTitle" xml:space="preserve">
+    <value>Select Macro File</value>
+  </data>
+  <data name="TextExpansion_OpenMacroDialogFilter" xml:space="preserve">
+    <value>Macro Files</value>
+  </data>
+  <data name="TextExpansion_StatusInvalidMacroFile" xml:space="preserve">
+    <value>Select a local .macro file.</value>
+  </data>
   <data name="TextExpansion_Trigger" xml:space="preserve">
     <value>Trigger</value>
   </data>
@@ -499,9 +514,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="TextExpansion_SavedExpansions" xml:space="preserve">
     <value>SAVED EXPANSIONS</value>
   </data>
-  <data name="TextExpansion_Items" xml:space="preserve">
-    <value>{0} items</value>
-  </data>
   <data name="TextExpansion_NoSavedExpansions" xml:space="preserve">
     <value>No saved expansions</value>
   </data>
@@ -529,9 +541,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Schedule_Title" xml:space="preserve">
     <value>SCHEDULED TASKS</value>
   </data>
-  <data name="Schedule_Items" xml:space="preserve">
-    <value>{0} items</value>
-  </data>
   <data name="Schedule_EditTask" xml:space="preserve">
     <value>Edit task</value>
   </data>
@@ -555,9 +564,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   </data>
   <data name="Schedule_NoFileSelected" xml:space="preserve">
     <value>No file selected</value>
-  </data>
-  <data name="Schedule_Browse" xml:space="preserve">
-    <value>Browse</value>
   </data>
   <data name="Schedule_Type" xml:space="preserve">
     <value>Schedule Type</value>
@@ -667,9 +673,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Schedule_NotScheduled" xml:space="preserve">
     <value>Not scheduled</value>
   </data>
-  <data name="Schedule_SaveAllTasks" xml:space="preserve">
-    <value>Save All Tasks</value>
-  </data>
   <data name="Schedule_NoTaskSelected" xml:space="preserve">
     <value>No Task Selected</value>
   </data>
@@ -715,9 +718,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Shortcut_Title" xml:space="preserve">
     <value>SHORTCUTS</value>
   </data>
-  <data name="Shortcut_Items" xml:space="preserve">
-    <value>{0} items</value>
-  </data>
   <data name="Shortcut_NoFile" xml:space="preserve">
     <value>No file</value>
   </data>
@@ -740,7 +740,7 @@ On records logical desktop-pixel deltas. This option requires access to the glob
     <value>Triggers (Keyboard/Mouse)</value>
   </data>
   <data name="Shortcut_TriggerHint" xml:space="preserve">
-    <value>Add one or more exact keyboard or mouse chords. Each chord uses the selected work mode.</value>
+    <value>Add one or more exact keyboard or mouse shortcuts.</value>
   </data>
   <data name="Shortcut_InvalidTrigger" xml:space="preserve">
     <value>Invalid shortcut trigger: {0}</value>
@@ -751,26 +751,41 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Shortcut_TriggerAlreadyConfigured" xml:space="preserve">
     <value>This shortcut trigger is already configured.</value>
   </data>
+  <data name="Automation_Item" xml:space="preserve">
+    <value>{0} item</value>
+  </data>
+  <data name="Automation_Items" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Automation_Browse" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="Automation_SaveChanges" xml:space="preserve">
+    <value>Save Changes</value>
+  </data>
   <data name="Automation_StatusFilePickerStale" xml:space="preserve">
     <value>The active profile or selected task changed. Reopen the file picker and try again.</value>
   </data>
   <data name="Shortcut_PlaybackSpeed" xml:space="preserve">
     <value>Playback Speed</value>
   </data>
-  <data name="Shortcut_WorkMode" xml:space="preserve">
-    <value>Work mode</value>
+  <data name="Shortcut_TriggerBehavior" xml:space="preserve">
+    <value>Trigger behavior</value>
   </data>
-  <data name="Shortcut_RunOnPressAndRelease" xml:space="preserve">
-    <value>Run on press and release</value>
+  <data name="Shortcut_OnPress" xml:space="preserve">
+    <value>On Press</value>
   </data>
-  <data name="Shortcut_RunOnPressAndReleaseTooltip" xml:space="preserve">
-    <value>Run the press macro once when pressed, then the release macro once when released, after the press macro finishes. Both files are required; they may be the same.</value>
+  <data name="Shortcut_OnRelease" xml:space="preserve">
+    <value>On Release</value>
+  </data>
+  <data name="Shortcut_TriggerBehaviorHint" xml:space="preserve">
+    <value>Choose one or both. If both are selected, the release macro waits for the press macro to finish.</value>
   </data>
   <data name="Shortcut_PressMacroFile" xml:space="preserve">
-    <value>Press macro file</value>
+    <value>On Press Macro</value>
   </data>
   <data name="Shortcut_ReleaseMacroFile" xml:space="preserve">
-    <value>Release macro file</value>
+    <value>On Release Macro</value>
   </data>
   <data name="Shortcut_OpenReleaseMacroDialogTitle" xml:space="preserve">
     <value>Select release macro file</value>
@@ -778,14 +793,14 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Shortcut_LoopPlayback" xml:space="preserve">
     <value>Loop Playback</value>
   </data>
-  <data name="Shortcut_PressToStartStop" xml:space="preserve">
-    <value>Press to start/stop</value>
+  <data name="Shortcut_ToggleLoop" xml:space="preserve">
+    <value>Toggle</value>
   </data>
-  <data name="Shortcut_PressToStartStopTooltip" xml:space="preserve">
-    <value>Press the shortcut to run; press again to stop. Enable loop playback to repeat.</value>
+  <data name="Shortcut_ToggleLoopTooltip" xml:space="preserve">
+    <value>Press once to start looping. Press again to stop.</value>
   </data>
   <data name="Shortcut_RunWhenHeld" xml:space="preserve">
-    <value>Run when held</value>
+    <value>While Held</value>
   </data>
   <data name="Shortcut_RunWhenHeldTooltip" xml:space="preserve">
     <value>Hold shortcut to run; release to stop.</value>
@@ -799,14 +814,8 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Shortcut_LoopTip" xml:space="preserve">
     <value>Tip: Loop Count 0 means infinite loop</value>
   </data>
-  <data name="Shortcut_MacroFile" xml:space="preserve">
-    <value>Macro File</value>
-  </data>
   <data name="Shortcut_NoFileSelected" xml:space="preserve">
     <value>No file selected</value>
-  </data>
-  <data name="Shortcut_Browse" xml:space="preserve">
-    <value>Browse</value>
   </data>
   <data name="Shortcut_WindowScope" xml:space="preserve">
     <value>Only Active In</value>
@@ -837,9 +846,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   </data>
   <data name="Shortcut_Never" xml:space="preserve">
     <value>Never</value>
-  </data>
-  <data name="Shortcut_SaveAll" xml:space="preserve">
-    <value>Save All Shortcuts</value>
   </data>
   <data name="Shortcut_NoSelected" xml:space="preserve">
     <value>No Shortcut Selected</value>
@@ -879,9 +885,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   </data>
   <data name="Shortcut_StatusFailed" xml:space="preserve">
     <value>Shortcut: {0} - {1}</value>
-  </data>
-  <data name="Trigger_ItemsText" xml:space="preserve">
-    <value>{0} items</value>
   </data>
   <data name="Trigger_DefaultTaskName" xml:space="preserve">
     <value>Trigger {0}</value>
@@ -925,9 +928,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Trigger_MacroFilePlaceholder" xml:space="preserve">
     <value>No file selected</value>
   </data>
-  <data name="Trigger_MacroFileBrowse" xml:space="preserve">
-    <value>Browse</value>
-  </data>
   <data name="Trigger_OpenMacroDialogTitle" xml:space="preserve">
     <value>Select Macro File</value>
   </data>
@@ -963,9 +963,6 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   </data>
   <data name="Trigger_Never" xml:space="preserve">
     <value>Never</value>
-  </data>
-  <data name="Trigger_SaveAll" xml:space="preserve">
-    <value>Save All</value>
   </data>
   <data name="Trigger_NoSelected" xml:space="preserve">
     <value>No Trigger Selected</value>

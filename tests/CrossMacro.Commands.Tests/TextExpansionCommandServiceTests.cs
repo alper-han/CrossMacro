@@ -50,6 +50,62 @@ public sealed class TextExpansionCommandServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task MacroExpansion_WhenFileDisappears_ListAndTestStillReportItButEnableFails()
+    {
+        using var files = new TempDirectory();
+        var path = files.WriteFile("job.macro");
+        var entries = new List<TextExpansionEntry>();
+        _ = _storage.LoadAsync().Returns(entries);
+        var service = CreateService();
+        var token = TestContext.Current.CancellationToken;
+        var added = await service.AddAsync(":job", "", PasteMethod.CtrlV, TextInsertionMode.Paste,
+            DirectTypingMethod.FastBatch, null, token, path);
+        Assert.True(added.Success);
+        var entry = Assert.Single(entries);
+        Assert.Equal(path, entry.MacroFilePath);
+        Assert.Empty(entry.Replacement);
+        File.Delete(path);
+        Assert.True((await service.DisableAsync(":job", null, token)).Success);
+
+        var list = await service.ListAsync(null, token);
+        var test = await service.TestAsync(":JOB", null, token);
+        var enabled = await service.EnableAsync(":job", null, token);
+
+        Assert.Equal(path, Assert.Single(Assert.IsType<TextExpansionListData>(list.Data).Expansions).MacroFilePath);
+        Assert.Equal(path, Assert.IsType<TextExpansionTestData>(test.Data).Expansion?.MacroFilePath);
+        Assert.False(enabled.Success);
+        Assert.Equal(ExecutionOutcomeCode.FileError, enabled.Outcome);
+        Assert.False(Assert.Single(entries).IsEnabled);
+        await _storage.Received(2).SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>());
+    }
+
+    [Theory]
+    [InlineData("text", "job.macro", ExecutionOutcomeCode.InvalidArguments)]
+    [InlineData("", " ", ExecutionOutcomeCode.FileError)]
+    [InlineData("", "invalid\0.macro", ExecutionOutcomeCode.FileError)]
+    [InlineData("", "job.txt", ExecutionOutcomeCode.FileError)]
+    [InlineData("", "missing.macro", ExecutionOutcomeCode.FileError)]
+    public async Task AddAsync_WithInvalidMacro_DoesNotStoreAnExpansion(
+        string replacement, string path, ExecutionOutcomeCode expectedOutcome)
+    {
+        using var files = new TempDirectory();
+        var input = path switch
+        {
+            "job.macro" or "job.txt" => files.WriteFile(path),
+            "missing.macro" => files.Combine(path),
+            _ => path,
+        };
+        _ = _storage.LoadAsync().Returns(new List<TextExpansionEntry>());
+
+        var result = await CreateService().AddAsync(":job", replacement, PasteMethod.CtrlV, TextInsertionMode.Paste,
+            DirectTypingMethod.FastBatch, null, TestContext.Current.CancellationToken, input);
+
+        Assert.False(result.Success);
+        Assert.Equal(expectedOutcome, result.Outcome);
+        await _storage.DidNotReceive().SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>());
+    }
+
+    [Fact]
     public async Task ListAsync_WithOtherProfile_ReadsItsOwnStoreAndLeavesTheActiveStoreAlone()
     {
         _ = _profileStore.LoadAsync("/profiles/work", Arg.Any<CancellationToken>())

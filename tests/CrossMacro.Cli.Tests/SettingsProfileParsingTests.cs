@@ -138,6 +138,31 @@ public sealed class SettingsProfileParsingTests
         Assert.True(options.JsonOutput);
     }
 
+    [Theory]
+    [InlineData("--macro")]
+    [InlineData("--macro", " ")]
+    [InlineData("--macro", "first.macro", "--macro", "second.macro")]
+    [InlineData("replacement", "--macro", "job.macro")]
+    [InlineData("--macro", "job.macro", "")]
+    [InlineData("--method", "CtrlV", "--macro", "job.macro")]
+    [InlineData("--macro", "job.macro", "--insertion-mode", "Paste")]
+    [InlineData("--macro", "job.macro", "--direct-typing-method", "FastBatch")]
+    public void Parse_TextExpansionRejectsMissingOrConflictingMacroArguments(params string[] arguments)
+    {
+        var result = CliCommandRouter.Parse(["text-expansion", "add", ":job", .. arguments, "--json"]);
+
+        Assert.False(result.IsSuccess);
+        Assert.True(result.PrefersJsonOutput);
+    }
+
+    [Fact]
+    public void Parse_TextExpansionRejectsMacroOutsideAdd()
+    {
+        var result = CliCommandRouter.Parse(["text", "test", ":job", "--macro", "job.macro"]);
+
+        Assert.False(result.IsSuccess);
+    }
+
     [Fact]
     public void Parse_WhenSettingsGetHelp_ReturnsHelpWithTopic()
     {

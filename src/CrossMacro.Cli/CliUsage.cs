@@ -9,7 +9,7 @@ internal static class CliUsage
     private const string Common = "[--json] [--log-level <level>]";
     private const string DryRunCommon = "[--dry-run] " + Common;
     private const string ScheduleForm = "[--interval <duration>|--at <datetime>|--weekly <days> --time <HH:mm>] [--speed <value>] [--enabled <bool>] " + Common;
-    private const string ShortcutOptions = "[--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--press-release] [--release-macro <path>] [--normal] [--window-rule <field> <match-mode> <value>]";
+    private const string ShortcutOptions = "[--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--on-release] [--press-release] [--release-macro <path>] [--normal] [--window-rule <field> <match-mode> <value>]";
     private const string TriggerOptions = "[--profile <profile>] [--macro <path>] [--fire-mode <mode>] [--cooldown-ms <ms>] [--debounce-ms <ms>] [--enabled <bool>] " + Common;
     private const string RunOptions = "[--file <steps-file>] [--asset <name> <png-path>] [--speed <value>] [--countdown <sec>] [--timeout <sec>] [--dry-run] " + Common;
     private const string TextExpansionProfile = "[--profile <name-or-id>] " + Common;
@@ -38,6 +38,7 @@ internal static class CliUsage
 
     public const string TextExpansionList = "crossmacro text-expansion list " + TextExpansionProfile;
     public const string TextExpansionAdd = "crossmacro text-expansion add <trigger> <replacement> [--method CtrlV|CtrlShiftV|ShiftInsert] [--insertion-mode Paste|DirectTyping] [--direct-typing-method FastBatch|CompatibleKeyByKey] " + TextExpansionProfile;
+    public const string TextExpansionAddMacro = "crossmacro text-expansion add <trigger> --macro <path> " + TextExpansionProfile;
     public const string TextExpansionTrigger = "crossmacro text-expansion remove|enable|disable|test <trigger> " + TextExpansionProfile;
 
     public const string ScheduleList = "crossmacro schedule list " + Common;
@@ -167,6 +168,7 @@ internal static class CliUsage
     [
         TextExpansionList,
         TextExpansionAdd,
+        TextExpansionAddMacro,
         TextExpansionTrigger,
     ];
 

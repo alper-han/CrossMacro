@@ -5,7 +5,8 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
 {
     [ObservableProperty] private string macroFilePath = string.Empty;
     [ObservableProperty] private string releaseMacroFilePath = string.Empty;
-    [ObservableProperty] private bool runOnPressAndRelease;
+    [ObservableProperty] private bool runOnRelease;
+    [ObservableProperty] private bool runOnPress = true;
     [ObservableProperty] private ObservableCollection<string> hotkeys = [];
     [ObservableProperty] private double playbackSpeed = PlaybackOptions.DefaultSpeedMultiplier;
     [ObservableProperty] private bool isEnabled;
@@ -15,45 +16,22 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
     [ObservableProperty] private bool useRandomRepeatDelay;
     [ObservableProperty] private int repeatDelayMinMs;
     [ObservableProperty] private int repeatDelayMaxMs;
-    [ObservableProperty] private bool runWhileHeld;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsToggleLoop))] private bool runWhileHeld;
     [ObservableProperty] private ObservableCollection<ShortcutWindowRuleEditor> windowRules = [];
     [ObservableProperty] private DateTime? lastTriggeredTime;
     [ObservableProperty] private string? lastStatus;
 
-    public bool CanBeEnabled => !string.IsNullOrEmpty(MacroFilePath)
-        && (!RunOnPressAndRelease || !string.IsNullOrEmpty(ReleaseMacroFilePath))
+    public bool CanBeEnabled => (!RunOnPress || !string.IsNullOrWhiteSpace(MacroFilePath))
+        && (!RunOnRelease || !string.IsNullOrWhiteSpace(ReleaseMacroFilePath))
         && Hotkeys.Any(static hotkey => !string.IsNullOrWhiteSpace(hotkey))
         && WindowRules.All(rule => rule.IsValid);
-    public bool IsLoopEnabled
+
+    public bool IsToggleLoop
     {
-        get => !RunOnPressAndRelease && (LoopEnabled || RunWhileHeld);
+        get => !RunWhileHeld;
         set
         {
-            if (value == IsLoopEnabled)
-            {
-                return;
-            }
-
-            if (value) { RunOnPressAndRelease = false; }
-            LoopEnabled = value;
-            if (!value)
-            {
-                RunWhileHeld = false;
-            }
-
-            OnPropertyChanged();
-        }
-    }
-
-    public bool IsPressToStartStop
-    {
-        get => !RunWhileHeld && !RunOnPressAndRelease;
-        set
-        {
-            if (!value) { return; }
-            RunWhileHeld = false;
-            RunOnPressAndRelease = false;
-            OnPropertyChanged();
+            if (value) { RunWhileHeld = false; }
         }
     }
 
@@ -61,24 +39,25 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
     {
         Id = source.Id;
         Name = source.Name;
-        MacroFilePath = source.MacroFilePath;
-        ReleaseMacroFilePath = source.ReleaseMacroFilePath;
+        // A single action uses the primary path on disk, regardless of its edge.
+        RunOnPress = !source.RunOnRelease;
+        RunOnRelease = source.UsesReleaseTrigger;
+        MacroFilePath = RunOnPress ? source.MacroFilePath : string.Empty;
+        ReleaseMacroFilePath = source.RunOnRelease ? source.MacroFilePath : source.ReleaseMacroFilePath;
         ReplaceHotkeys(source.Hotkeys);
         PlaybackSpeed = source.PlaybackSpeed;
         IsEnabled = false;
-        LoopEnabled = source.LoopEnabled;
+        LoopEnabled = source.IsLoopEnabled;
         RepeatCount = source.RepeatCount;
         RepeatDelayMs = source.RepeatDelayMs;
         UseRandomRepeatDelay = source.UseRandomRepeatDelay;
         RepeatDelayMinMs = source.RepeatDelayMinMs;
         RepeatDelayMaxMs = source.RepeatDelayMaxMs;
-        RunWhileHeld = source.RunWhileHeld;
-        RunOnPressAndRelease = source.RunOnPressAndRelease;
+        RunWhileHeld = LoopEnabled && source.RunWhileHeld;
         ReplaceWindowRules(source.WindowRules);
         IsEnabled = source.IsEnabled;
         LastTriggeredTime = source.LastTriggeredTime;
         LastStatus = source.LastStatus;
-        NotifyConfigurationChanged();
     }
 
     public override ShortcutTask ToCore()
@@ -87,9 +66,10 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
         {
             Id = Id,
             Name = Name,
-            MacroFilePath = MacroFilePath,
-            ReleaseMacroFilePath = ReleaseMacroFilePath,
-            RunOnPressAndRelease = RunOnPressAndRelease,
+            MacroFilePath = RunOnPress ? MacroFilePath : ReleaseMacroFilePath,
+            ReleaseMacroFilePath = RunOnPress && RunOnRelease ? ReleaseMacroFilePath : string.Empty,
+            RunOnRelease = !RunOnPress,
+            RunOnPressAndRelease = RunOnPress && RunOnRelease,
         };
         foreach (var hotkey in Hotkeys)
         {
@@ -97,13 +77,13 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
         }
         target.PlaybackSpeed = PlaybackSpeed;
         target.IsEnabled = IsEnabled;
-        target.LoopEnabled = LoopEnabled;
+        target.LoopEnabled = LoopEnabled && !RunWhileHeld;
         target.RepeatCount = RepeatCount;
         target.RepeatDelayMs = RepeatDelayMs;
         target.UseRandomRepeatDelay = UseRandomRepeatDelay;
         target.RepeatDelayMinMs = RepeatDelayMinMs;
         target.RepeatDelayMaxMs = RepeatDelayMaxMs;
-        target.RunWhileHeld = RunWhileHeld;
+        target.RunWhileHeld = LoopEnabled && RunWhileHeld;
         foreach (var rule in WindowRules)
         {
             target.WindowRules.Add(rule.ToCore());
@@ -124,7 +104,7 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
     }
 
     protected override bool IsConfigurationProperty(string? propertyName) =>
-        propertyName is not (nameof(CanBeEnabled) or nameof(IsLoopEnabled) or nameof(IsPressToStartStop)
+        propertyName is not (nameof(CanBeEnabled) or nameof(IsToggleLoop)
             or nameof(LastTriggeredTime) or nameof(LastStatus));
 
     public bool AddHotkey(string hotkey)
@@ -180,13 +160,41 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
 
     partial void OnMacroFilePathChanged(string value) => NotifyCanBeEnabledChanged();
     partial void OnReleaseMacroFilePathChanged(string value) => NotifyCanBeEnabledChanged();
-    partial void OnRunOnPressAndReleaseChanged(bool value)
+
+    // Unchecking the only selected edge switches to the other one. Never replace
+    // a file the user already picked for that edge.
+    partial void OnRunOnPressChanged(bool value)
     {
-        if (value) { LoopEnabled = false; RunWhileHeld = false; }
+        if (!value && !RunOnRelease)
+        {
+            if (string.IsNullOrEmpty(ReleaseMacroFilePath))
+            {
+                ReleaseMacroFilePath = MacroFilePath;
+                MacroFilePath = string.Empty;
+            }
+            RunOnRelease = true;
+        }
         NotifyCanBeEnabledChanged();
-        OnPropertyChanged(nameof(IsLoopEnabled));
-        OnPropertyChanged(nameof(IsPressToStartStop));
     }
+
+    partial void OnRunOnReleaseChanged(bool value)
+    {
+        if (value)
+        {
+            LoopEnabled = false;
+        }
+        else if (!RunOnPress)
+        {
+            if (string.IsNullOrEmpty(MacroFilePath))
+            {
+                MacroFilePath = ReleaseMacroFilePath;
+                ReleaseMacroFilePath = string.Empty;
+            }
+            RunOnPress = true;
+        }
+        NotifyCanBeEnabledChanged();
+    }
+
     partial void OnIsEnabledChanged(bool value)
     {
         if (value && !CanBeEnabled) IsEnabled = false;
@@ -203,13 +211,7 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
     }
     partial void OnLoopEnabledChanged(bool value)
     {
-        if (value) { RunWhileHeld = false; RunOnPressAndRelease = false; }
-        NotifyLoopStateChanged();
-    }
-    partial void OnRunWhileHeldChanged(bool value)
-    {
-        if (value) { LoopEnabled = false; RunOnPressAndRelease = false; }
-        NotifyLoopStateChanged();
+        if (!value) { RunWhileHeld = false; }
     }
     partial void OnRepeatDelayMinMsChanged(int value) => NormalizeDelayRange();
     partial void OnRepeatDelayMaxMsChanged(int value) => NormalizeDelayRange();
@@ -262,12 +264,6 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
         }
     }
 
-    private void NotifyLoopStateChanged()
-    {
-        OnPropertyChanged(nameof(IsPressToStartStop));
-        OnPropertyChanged(nameof(IsLoopEnabled));
-    }
-
     private void NormalizeDelayRange()
     {
         var (min, max) = PlaybackOptions.NormalizeDelayRange(RepeatDelayMinMs, RepeatDelayMaxMs);
@@ -280,12 +276,5 @@ public sealed partial class ShortcutTaskEditor() : TaskEditorBase<ShortcutTask>(
         {
             RepeatDelayMaxMs = max;
         }
-    }
-
-    private void NotifyConfigurationChanged()
-    {
-        NotifyCanBeEnabledChanged();
-        OnPropertyChanged(nameof(IsLoopEnabled));
-        OnPropertyChanged(nameof(IsPressToStartStop));
     }
 }

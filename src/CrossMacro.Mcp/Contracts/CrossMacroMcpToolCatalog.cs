@@ -1,3 +1,5 @@
+using CrossMacro.Mcp.Contracts.Operations;
+
 namespace CrossMacro.Mcp.Contracts;
 
 /// <summary>
@@ -6,6 +8,15 @@ namespace CrossMacro.Mcp.Contracts;
 /// </summary>
 public static class CrossMacroMcpToolCatalog
 {
+    internal static IReadOnlyList<McpCapability> MacroExpansionCapabilities { get; } =
+        [McpCapability.TextExpansionWrite, McpCapability.InputAutomation, McpCapability.MacroRead];
+
+    private static readonly McpOperationCapabilityDefinition[] ExpansionActions =
+    [
+        new("text", [McpCapability.TextExpansionWrite]),
+        new("macro", MacroExpansionCapabilities),
+    ];
+
     private static readonly McpToolDefinition[] Definitions =
     [
         new("status.get", "Get CrossMacro status", "Gets CrossMacro runtime, desktop-session, and capability status.", McpToolAccess.ReadOnly, [McpCapability.StatusRead]),
@@ -23,9 +34,9 @@ public static class CrossMacroMcpToolCatalog
         new("profile.rename", "Rename a profile", "Renames a CrossMacro profile.", McpToolAccess.Effectful, [McpCapability.ProfileManage]),
         new("profile.delete", "Delete a profile", "Deletes a CrossMacro profile after explicit confirmation.", McpToolAccess.Effectful, [McpCapability.ProfileManage]),
         new("text_expansion.list", "List text expansions", "Lists text expansions for the active or selected profile.", McpToolAccess.ReadOnly, [McpCapability.TextExpansionRead]),
-        new("text_expansion.add", "Add a text expansion", "Adds a text expansion to the active or selected profile.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite]),
+        new("text_expansion.add", "Add a text expansion", "Adds a trigger with either replacement text or an allowed macroPath.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite], operationCapabilityDefinitions: ExpansionActions),
         new("text_expansion.remove", "Remove a text expansion", "Removes a text expansion from the active or selected profile.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite]),
-        new("text_expansion.enable", "Enable a text expansion", "Enables a text expansion in the active or selected profile.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite]),
+        new("text_expansion.enable", "Enable a text expansion", "Enables a text or macro expansion in the active or selected profile.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite], operationCapabilityDefinitions: ExpansionActions),
         new("text_expansion.disable", "Disable a text expansion", "Disables a text expansion in the active or selected profile.", McpToolAccess.Effectful, [McpCapability.TextExpansionWrite]),
         new("text_expansion.test", "Test a text expansion", "Resolves a text expansion without sending input.", McpToolAccess.ReadOnly, [McpCapability.TextExpansionRead]),
         new("schedule.list", "List schedules", "Lists configured schedule tasks.", McpToolAccess.ReadOnly, [McpCapability.TaskManage]),

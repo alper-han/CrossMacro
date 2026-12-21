@@ -1,7 +1,7 @@
 namespace CrossMacro.Core.Models.Automation.TextExpansion;
 
 /// <summary>
-/// Represents a text expansion entry - a trigger that expands to replacement text
+/// A typed trigger that inserts replacement text or starts a macro.
 /// </summary>
 public class TextExpansionEntry
 {
@@ -14,6 +14,13 @@ public class TextExpansionEntry
     /// The replacement text that will be inserted (e.g., "example@email.com")
     /// </summary>
     public string Replacement { get; set; } = string.Empty;
+
+    /// <summary>When set, play this macro instead of inserting text.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? MacroFilePath { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool RunsMacro => MacroFilePath is not null;
 
     /// <summary>
     /// Whether this expansion is currently enabled

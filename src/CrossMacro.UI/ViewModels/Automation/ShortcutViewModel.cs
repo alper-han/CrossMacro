@@ -34,8 +34,6 @@ public partial class ShortcutViewModel : AutomationTaskTabViewModel<ShortcutTask
             ? Localize("NoFileSelected")
             : Path.GetFileName(SelectedTask.MacroFilePath);
 
-    public string SelectedMacroLabel => Localize(SelectedTask?.RunOnPressAndRelease is true ? "PressMacroFile" : "MacroFile");
-
     public string? SelectedReleaseMacroFilePath
     {
         get => string.IsNullOrEmpty(SelectedTask?.ReleaseMacroFilePath) ? null : SelectedTask.ReleaseMacroFilePath;
@@ -97,7 +95,6 @@ public partial class ShortcutViewModel : AutomationTaskTabViewModel<ShortcutTask
         OnPropertyChanged(nameof(SelectedMacroFileName));
         OnPropertyChanged(nameof(SelectedReleaseMacroFilePath));
         OnPropertyChanged(nameof(SelectedReleaseMacroFileName));
-        OnPropertyChanged(nameof(SelectedMacroLabel));
         OnPropertyChanged(nameof(SelectedHotkey));
         OnSelectedTaskStatusChanged();
     }
@@ -107,10 +104,6 @@ public partial class ShortcutViewModel : AutomationTaskTabViewModel<ShortcutTask
         if (e.PropertyName is nameof(ShortcutTaskEditor.LastTriggeredTime) or nameof(ShortcutTaskEditor.LastStatus))
         {
             PostToUiThread(OnSelectedTaskStatusChanged);
-        }
-        if (string.Equals(e.PropertyName, nameof(ShortcutTaskEditor.RunOnPressAndRelease), StringComparison.Ordinal))
-        {
-            OnPropertyChanged(nameof(SelectedMacroLabel));
         }
         if (string.Equals(e.PropertyName, nameof(ShortcutTaskEditor.MacroFilePath), StringComparison.Ordinal))
         {
@@ -128,7 +121,6 @@ public partial class ShortcutViewModel : AutomationTaskTabViewModel<ShortcutTask
     {
         OnPropertyChanged(nameof(SelectedMacroFileName));
         OnPropertyChanged(nameof(SelectedReleaseMacroFileName));
-        OnPropertyChanged(nameof(SelectedMacroLabel));
         OnSelectedTaskStatusChanged();
         base.OnCultureChangedOnUiThread();
     }

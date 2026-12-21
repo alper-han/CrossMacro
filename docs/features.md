@@ -86,9 +86,12 @@ and screen commands.
 
 ## Hotkeys, schedules, triggers, and background automation
 
-- Bind macros to global keyboard or mouse shortcuts with toggle, repeat,
-  run-while-held, per-task playback speed, randomized delay, and focused-window
-  class/title/process rules using equals, contains, or regex matching.
+- Bind macros to global keyboard or mouse shortcuts. Select **On Press**,
+  **On Release**, or both. With both selected, the release macro waits for
+  the press macro to finish. For **On Press** alone, enable **Loop Playback**
+  and choose **Toggle** (press again to stop) or **While Held** (release to stop).
+  Configure playback speed, randomized delay, and focused-window class, title,
+  or process rules using equals, contains, or regex matching.
 - Schedule one-time, fixed/random interval, daily, weekday, weekend, or weekly
   execution with per-task playback speed plus last-run, next-run, and status
   tracking.
@@ -112,8 +115,8 @@ input injection or shell execution.
   where the platform adapter supports them.
 - Query, wait for, focus, close, move, resize, center, maximize, fullscreen, or
   float windows; inspect and change workspaces on supported backends.
-- Create text expansions with per-entry enable/disable, paste or direct typing,
-  and compatibility controls.
+- Choose **Insert Text** or **Run Macro** for each [text expansion](cli.md#text-expansion-command).
+  Enable or disable entries individually, and choose paste or direct typing for text.
 - Separate work, games, testing, and personal automation into named profiles.
 - Switch isolated automation environments that reload profile-specific settings,
   hotkeys, shortcuts, schedules, triggers, text expansions, and loaded macro

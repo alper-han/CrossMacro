@@ -212,7 +212,7 @@ At least one destination, \fB\-\-output\fR/\fB\-o\fR or \fB\-\-clipboard\fR, is 
 \fBprofile delete\fR requires \fB\-\-force\fR. Profile ids and display names are resolved case-insensitively.
 .TP
 .B text-expansion
-\fBadd\fR rejects duplicate triggers. \fBtest\fR only reports a matching expansion and never types or pastes into the desktop.
+\fBadd\fR accepts replacement text or \fB--macro\fR with an existing .macro file, and rejects duplicate triggers. Relative macro paths are stored as absolute paths. \fBlist\fR and \fBtest\fR report entries without sending input or running macros.
 .TP
 .B record
 \fB\-\-duration\fR must be >= 0, and at least one of \fB\-\-mouse\fR or \fB\-\-keyboard\fR must be true.
@@ -275,9 +275,11 @@ Text expansion syntax:
 .br
 \fBtext-expansion add <trigger> <replacement> [--method CtrlV|CtrlShiftV|ShiftInsert] [--insertion-mode Paste|DirectTyping] [--direct-typing-method FastBatch|CompatibleKeyByKey] [--profile <name-or-id>]\fR
 .br
+\fBtext-expansion add <trigger> --macro <path> [--profile <name-or-id>]\fR
+.br
 \fBtext-expansion remove|enable|disable|test <trigger> [--profile <name-or-id>]\fR
 .PP
-\fB--profile\fR temporarily loads that profile's text-expansion storage for the operation and restores the active profile storage afterward; it does not switch the active profile. \fBtext\fR is accepted as a short alias for \fBtext-expansion\fR.
+\fB--profile\fR selects a profile for this operation without switching the active profile. \fBtext\fR is accepted as a short alias for \fBtext-expansion\fR.
 .TP
 .B schedule
 Manage scheduled macro tasks in the active profile.
@@ -303,15 +305,22 @@ Shortcut syntax:
 .br
 \fBshortcut run <task-id>\fR
 .br
-\fBshortcut add --name <name> --macro <path> --hotkey <keys> [--hotkey <keys> ...] [--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--window-rule <field> <match-mode> <value>] [--enabled <bool>]\fR
+\fBshortcut add --name <name> --macro <path> --hotkey <keys> [--hotkey <keys> ...] [--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--on-release | --press-release --release-macro <path> | --normal] [--window-rule <field> <match-mode> <value>] [--enabled <bool>]\fR
 .br
-\fBshortcut edit <task-id> [--name <name>] [--macro <path>] [--hotkey <keys> ...] [--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--window-rule <field> <match-mode> <value>] [--clear-window-rules] [--enabled <bool>]\fR
+\fBshortcut edit <task-id> [--name <name>] [--macro <path>] [--hotkey <keys> ...] [--speed <value>] [--loop] [--repeat <n>] [--repeat-delay-ms <ms>] [--random-repeat-delay <min-ms> <max-ms>] [--run-while-held] [--on-release | --press-release | --normal] [--release-macro <path>] [--window-rule <field> <match-mode> <value>] [--clear-window-rules] [--enabled <bool>]\fR
 .br
 \fBshortcut remove|enable|disable <task-id>\fR
 .br
 \fBshortcut bind <task-id> --hotkey <keys> [--hotkey <keys> ...]\fR
 .PP
 Shortcut \fBadd\fR requires at least one \fB--hotkey\fR; repeat it to configure aliases on one task. \fBedit\fR preserves aliases when \fB--hotkey\fR is omitted and replaces them when supplied. \fBbind\fR requires repeated \fB--hotkey\fR options and replaces the complete alias list; it does not accept a positional hotkey. Chords are exact.
+.PP
+Use \fB--on-release\fR to run \fB--macro\fR once on release without running
+anything on press. With \fB--press-release\fR, the press runs \fB--macro\fR
+and the release runs \fB--release-macro\fR after the first macro finishes.
+Both files must exist. When editing a pair, \fB--release-macro\fR alone
+updates the second file. Neither release mode accepts held, loop, or repeat
+options. Use \fB--normal\fR to return to playback on press.
 .PP
 Repeat \fB--window-rule <field> <match-mode> <value>\fR to limit a hotkey to
 focused windows. Fields are \fBWindowClass\fR, \fBWindowTitle\fR, and

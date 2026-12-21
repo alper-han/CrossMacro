@@ -6,6 +6,7 @@ namespace CrossMacro.Platform.Abstractions.Input;
 /// </summary>
 public static class InputEventMarkers
 {
+    public const long PlaybackEvent = 0x434D5042;
     public const long TextExpansionKeyboardEvent = 0x4354584B;
 
     public static IntPtr ToIntPtr(long marker)

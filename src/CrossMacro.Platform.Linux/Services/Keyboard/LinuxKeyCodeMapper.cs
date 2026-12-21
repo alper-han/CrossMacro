@@ -11,18 +11,19 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
     private readonly IXkbStateManager? _xkbState = xkbState;
     private NameTable? _nameTable;
 
-    /// <summary>Key names of every key code for one keymap, so a lookup by name is one dictionary hit.</summary>
-    private sealed record NameTable(int Generation, bool XkbInitialized, Dictionary<string, int> CodesByName);
+    private sealed record NameTable(
+        int Generation, bool XkbInitialized, string[] NamesByCode, Dictionary<string, int> CodesByName);
 
-    public string GetKeyName(int keyCode)
-    {
-        return GetModifierName(keyCode)
+    public string GetKeyName(int keyCode) =>
+        GetFixedName(keyCode) ?? (keyCode is >= 0 and < KeyCodeCount
+            ? GetNameTable().NamesByCode[keyCode]
+            : GetPhysicalName(keyCode));
+
+    private static string? GetFixedName(int keyCode) =>
+        GetModifierName(keyCode)
             ?? GetSpecialName(keyCode)
             ?? GetFunctionName(keyCode)
-            ?? GetNumpadName(keyCode)
-            ?? GetXkbName(keyCode)
-            ?? GetFallbackName(keyCode);
-    }
+            ?? GetNumpadName(keyCode);
 
     private static string? GetModifierName(int keyCode) => keyCode switch
     {
@@ -36,11 +37,27 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
 
     private static string? GetSpecialName(int keyCode) => keyCode switch
     {
-        57 => "Space", 28 => "Enter", 15 => "Tab", 14 => "Backspace", 1 => "Escape",
-        111 => "Delete", 110 => "Insert", 102 => "Home", 107 => "End",
-        104 => "PageUp", 109 => "PageDown", 103 => "Up", 108 => "Down",
-        105 => "Left", 106 => "Right", 58 => "CapsLock", 69 => "NumLock",
-        70 => "ScrollLock", 99 => "PrintScreen", 119 => "Pause", 127 => "Menu",
+        57 => "Space",
+        28 => "Enter",
+        15 => "Tab",
+        14 => "Backspace",
+        1 => "Escape",
+        111 => "Delete",
+        110 => "Insert",
+        102 => "Home",
+        107 => "End",
+        104 => "PageUp",
+        109 => "PageDown",
+        103 => "Up",
+        108 => "Down",
+        105 => "Left",
+        106 => "Right",
+        58 => "CapsLock",
+        69 => "NumLock",
+        70 => "ScrollLock",
+        99 => "PrintScreen",
+        119 => "Pause",
+        127 => "Menu",
         _ => null,
     };
 
@@ -55,22 +72,32 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
 
     private static string? GetNumpadName(int keyCode) => keyCode switch
     {
-        71 => "Numpad7", 72 => "Numpad8", 73 => "Numpad9", 74 => "Numpad-",
-        75 => "Numpad4", 76 => "Numpad5", 77 => "Numpad6", 78 => "Numpad+",
-        79 => "Numpad1", 80 => "Numpad2", 81 => "Numpad3", 82 => "Numpad0",
-        83 => "Numpad.", 96 => "NumpadEnter", 98 => "Numpad/", 55 => "Numpad*", 117 => "Numpad=",
+        71 => "Numpad7",
+        72 => "Numpad8",
+        73 => "Numpad9",
+        74 => "Numpad-",
+        75 => "Numpad4",
+        76 => "Numpad5",
+        77 => "Numpad6",
+        78 => "Numpad+",
+        79 => "Numpad1",
+        80 => "Numpad2",
+        81 => "Numpad3",
+        82 => "Numpad0",
+        83 => "Numpad.",
+        96 => "NumpadEnter",
+        98 => "Numpad/",
+        55 => "Numpad*",
+        117 => "Numpad=",
         _ => null,
     };
 
-    private string? GetXkbName(int keyCode)
+    private static string? GetXkbName(IXkbStateManager state, int keyCode)
     {
-        if (_xkbState?.IsInitialized is not true)
-        {
-            return null;
-        }
-
-        var utf8 = _xkbState.GetUtf8String(X11InputCodes.ToX11Keycode(keyCode));
-        if (string.IsNullOrEmpty(utf8))
+        var utf8 = state.GetUtf8String(X11InputCodes.ToX11Keycode(keyCode));
+        if (string.IsNullOrEmpty(utf8) || !Rune.TryGetRuneAt(utf8, 0, out var rune) ||
+            rune.Utf16SequenceLength != utf8.Length || Rune.IsWhiteSpace(rune) ||
+            Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format)
         {
             return null;
         }
@@ -78,7 +105,7 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
         return utf8.Length is 1 ? utf8.ToUpper(CultureInfo.InvariantCulture) : utf8;
     }
 
-    private static string GetFallbackName(int keyCode)
+    private static string? GetFallbackName(int keyCode)
     {
         if (keyCode is InputEventCode.KEY_0)
         {
@@ -105,8 +132,11 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
             return "ZXCVBNM"[keyCode - InputEventCode.KEY_Z].ToString();
         }
 
-        return $"Key{keyCode.ToString(CultureInfo.InvariantCulture)}";
+        return null;
     }
+
+    private static string GetPhysicalName(int keyCode) =>
+        $"Key{keyCode.ToString(CultureInfo.InvariantCulture)}";
 
     public int GetKeyCode(string keyName)
     {
@@ -208,14 +238,29 @@ public class LinuxKeyCodeMapper(IXkbStateManager? xkbState = null) : ILinuxKeyCo
             return table;
         }
 
-        // The lowest key code wins when several keys share a name, as in a linear scan.
+        var namesByCode = new string[KeyCodeCount];
         var codesByName = new Dictionary<string, int>(KeyCodeCount, StringComparer.OrdinalIgnoreCase);
         for (var keyCode = 0; keyCode < KeyCodeCount; keyCode++)
         {
-            _ = codesByName.TryAdd(GetKeyName(keyCode), keyCode);
+            if (GetFixedName(keyCode) is { } fixedName)
+            {
+                // Left and right modifiers intentionally share their display name.
+                _ = codesByName.TryAdd(fixedName, keyCode);
+                continue;
+            }
+
+            // Keep saved physical names usable even when the new layout has a unique label.
+            var physicalName = GetPhysicalName(keyCode);
+            codesByName.Add(physicalName, keyCode);
+            var label = initialized ? GetXkbName(_xkbState!, keyCode) : GetFallbackName(keyCode);
+
+            // Old shortcuts resolve to the lowest code; only later duplicates need disambiguation.
+            namesByCode[keyCode] = label is not null && codesByName.TryAdd(label, keyCode)
+                ? label
+                : physicalName;
         }
 
-        table = new NameTable(generation, initialized, codesByName);
+        table = new NameTable(generation, initialized, namesByCode, codesByName);
         Volatile.Write(ref _nameTable, table);
         return table;
     }

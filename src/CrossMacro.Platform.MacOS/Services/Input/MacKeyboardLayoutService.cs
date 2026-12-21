@@ -4,12 +4,20 @@ namespace CrossMacro.Platform.MacOS.Services.Input;
 
 internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDisposable
 {
-    private Dictionary<char, (int KeyCode, bool Shift, bool AltGr)>? _charToInputCache;
-    private readonly Lock _lock = new();
+    private sealed class CharacterMap
+    {
+        public Dictionary<char, (int KeyCode, bool Shift, bool AltGr)> Inputs { get; } = [];
+        public Dictionary<char, int> ShortcutCodes { get; } = [];
+        public Dictionary<int, string> ShortcutNames { get; } = [];
+    }
+
+    private CharacterMap? _characterMap;
     private readonly Lock _layoutLock = new();
     private readonly Func<bool> _isMainThread;
     private readonly SynchronizationContext? _mainThreadContext;
     private readonly Func<(IntPtr LayoutData, IntPtr KeyboardLayout, byte KeyboardType)> _loadKeyboardLayoutData;
+    private readonly Func<IntPtr, ushort, uint, byte, char?> _translateKeyCode;
+    private readonly ushort[] _translationBuffer = new ushort[4];
 
     // Cache for keyboard layout pointer
     private IntPtr _cachedKeyboardLayout = IntPtr.Zero;
@@ -33,11 +41,13 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
         SynchronizationContext? mainThreadContext,
         Func<(IntPtr LayoutData, IntPtr KeyboardLayout, byte KeyboardType)> loadKeyboardLayoutData,
         bool warmOnConstruction,
-        Func<Action, IDisposable?>? subscribeToLayoutChanges = null)
+        Func<Action, IDisposable?>? subscribeToLayoutChanges = null,
+        Func<IntPtr, ushort, uint, byte, char?>? translateKeyCode = null)
     {
         _isMainThread = isMainThread ?? throw new ArgumentNullException(nameof(isMainThread));
         _mainThreadContext = mainThreadContext;
         _loadKeyboardLayoutData = loadKeyboardLayoutData ?? throw new ArgumentNullException(nameof(loadKeyboardLayoutData));
+        _translateKeyCode = translateKeyCode ?? TranslateNativeKeyCode;
         _layoutChanges = subscribeToLayoutChanges?.Invoke(() => Volatile.Write(ref _layoutStale, 1));
 
         if (warmOnConstruction && _isMainThread())
@@ -54,11 +64,10 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
             return semanticName;
         }
 
-        // Try to get character first via UCKeyTranslate
-        var c = GetCharFromKeyCode(keyCode, leftShift: false, rightShift: false, rightAlt: false, leftAlt: false, leftCtrl: false, capsLock: false);
-        if (c is not null && !char.IsControl(c.Value))
+        if (KeyMap.ToMacKey(keyCode) is not KeyMap.UnmappedKey &&
+            GetCharacterMap() is { } map && map.ShortcutNames.TryGetValue(keyCode, out var name))
         {
-            return c.Value.ToString().ToUpper(CultureInfo.InvariantCulture);
+            return name;
         }
 
         return $"Key{keyCode.ToString(CultureInfo.InvariantCulture)}";
@@ -84,14 +93,21 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
             return special;
         }
 
-        // Try to find by character
-        if (keyName.Length is 1)
+        if (keyName.StartsWith("Key", StringComparison.Ordinal))
         {
-            var input = GetInputForChar(keyName[0]);
-            if (input is not null)
+            return int.TryParse(keyName.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture, out var code)
+                && KeyMap.ToMacKey(code) is not KeyMap.UnmappedKey ? code : -1;
+        }
+
+        if (keyName.Length is 1 && GetCharacterMap() is { } map)
+        {
+            if (map.ShortcutCodes.TryGetValue(char.ToUpperInvariant(keyName[0]), out var code))
             {
-                return input.Value.KeyCode;
+                return code;
             }
+
+            // Older shortcuts can refer to a character produced only with Shift or Option.
+            return map.Inputs.TryGetValue(keyName[0], out var input) ? input.KeyCode : -1;
         }
 
         return -1;
@@ -133,40 +149,33 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
         }
 
         uint modifierState = BuildUCKeyModifierState(shift, option, capsLock, leftCtrl);
-        return TranslateKeyCode(macKeyCode, modifierState);
+        lock (_layoutLock)
+        {
+            return _cachedKeyboardLayout == IntPtr.Zero
+                ? null
+                : _translateKeyCode(_cachedKeyboardLayout, macKeyCode, modifierState, _cachedKeyboardType);
+        }
     }
 
     private static uint BuildUCKeyModifierState(bool shift, bool option, bool capsLock, bool leftCtrl)
         => MacKeyboardLayoutPolicy.BuildUCKeyModifierState(shift, option, capsLock, leftCtrl);
 
-    private char? TranslateKeyCode(ushort macKeyCode, uint modifierState)
+    private char? TranslateNativeKeyCode(IntPtr layout, ushort macKeyCode, uint modifierState, byte keyboardType)
     {
         uint deadKeyState = 0;
-        ushort[] output = new ushort[4];
-        nuint actualLength;
+        int result = CoreGraphics.UCKeyTranslate(
+            layout,
+            macKeyCode,
+            CoreGraphics.kUCKeyActionDown,
+            modifierState,
+            keyboardType,
+            CoreGraphics.kUCKeyTranslateNoDeadKeysMask,
+            ref deadKeyState,
+            (nuint)_translationBuffer.Length,
+            out nuint actualLength,
+            _translationBuffer);
 
-        int result;
-        lock (_layoutLock)
-        {
-            if (_disposed || _cachedKeyboardLayout == IntPtr.Zero)
-            {
-                return null;
-            }
-
-            result = CoreGraphics.UCKeyTranslate(
-                _cachedKeyboardLayout,
-                macKeyCode,
-                CoreGraphics.kUCKeyActionDown,
-                modifierState,
-                _cachedKeyboardType,
-                CoreGraphics.kUCKeyTranslateNoDeadKeysMask,
-                ref deadKeyState,
-                (nuint)output.Length,
-                out actualLength,
-                output);
-        }
-
-        char translated = (char)output[0];
+        char translated = (char)_translationBuffer[0];
         if (result is 0 && actualLength > 0 && !char.IsControl(translated))
         {
             return translated;
@@ -177,65 +186,82 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
 
     public (int KeyCode, bool Shift, bool AltGr)? GetInputForChar(char c)
     {
-        lock (_lock)
-        {
-            if (_charToInputCache is null && !BuildCharInputCache())
-            {
-                return null;
-            }
+        return GetCharacterMap() is { } map && map.Inputs.TryGetValue(c, out var input) ? input : null;
+    }
 
-            return _charToInputCache!.TryGetValue(c, out var input) ? input : null;
+    private CharacterMap? GetCharacterMap()
+    {
+        // Observe notifications even on a cache hit. Loading may dispatch to the main
+        // thread, so do it before taking the lock for the complete translation pass.
+        if (GetKeyboardLayoutData() == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        lock (_layoutLock)
+        {
+            return _cachedKeyboardLayout == IntPtr.Zero ? null : _characterMap ??= BuildCharacterMap();
         }
     }
 
-    private bool BuildCharInputCache()
+    private CharacterMap BuildCharacterMap()
     {
-        if (GetKeyboardLayoutData() == IntPtr.Zero)
-        {
-            return false;
-        }
-
-        var charToInputCache = new Dictionary<char, (int KeyCode, bool Shift, bool AltGr)>();
-
-        // Scan all key codes with different modifiers
+        var map = new CharacterMap();
         for (int code = 1; code < 128; code++)
         {
-            if (IsModifier(code))
+            var macKeyCode = KeyMap.ToMacKey(code);
+            if (macKeyCode is KeyMap.UnmappedKey || IsModifier(code))
             {
                 continue;
             }
 
-            // No modifiers
-            TryAddCharToCache(charToInputCache, code, shift: false, option: false);
-            // Shift
-            TryAddCharToCache(charToInputCache, code, shift: true, option: false);
-            // Option (AltGr equivalent on Mac)
-            TryAddCharToCache(charToInputCache, code, shift: false, option: true);
-            // Shift + Option
-            TryAddCharToCache(charToInputCache, code, shift: true, option: true);
+            AddCharacter(map, code, macKeyCode, shift: false, option: false);
+            AddCharacter(map, code, macKeyCode, shift: true, option: false);
+            AddCharacter(map, code, macKeyCode, shift: false, option: true);
+            AddCharacter(map, code, macKeyCode, shift: true, option: true);
         }
 
-        _charToInputCache = charToInputCache;
-        return true;
+        return map;
     }
 
-    private void TryAddCharToCache(Dictionary<char, (int KeyCode, bool Shift, bool AltGr)> charToInputCache, int code, bool shift, bool option)
+    private void AddCharacter(CharacterMap map, int code, ushort macKeyCode, bool shift, bool option)
     {
-        var c = GetCharFromKeyCode(code, shift, rightShift: false, option, leftAlt: false, leftCtrl: false, capsLock: false);
-        if (c is not null && !charToInputCache.ContainsKey(c.Value))
+        var state = BuildUCKeyModifierState(shift, option, capsLock: false, leftCtrl: false);
+        var character = code is InputEventCode.KEY_SPACE
+            ? ' '
+            : _translateKeyCode(_cachedKeyboardLayout, macKeyCode, state, _cachedKeyboardType);
+        if (character is not { } c)
         {
-            charToInputCache[c.Value] = (code, shift, option);
+            return;
+        }
+
+        // Text keeps the first exact translation, including its modifiers. Shortcut
+        // labels come only from unmodified keys without a dedicated semantic name.
+        _ = map.Inputs.TryAdd(c, (code, shift, option));
+        if (shift || option || char.IsWhiteSpace(c) || char.IsControl(c) || GetSemanticKeyName(code) is not null)
+        {
+            return;
+        }
+
+        var label = char.ToUpperInvariant(c);
+        if (map.ShortcutCodes.TryAdd(label, code))
+        {
+            map.ShortcutNames.Add(code, label.ToString());
         }
     }
 
     private IntPtr GetKeyboardLayoutData()
     {
-        DropStaleLayout();
         lock (_layoutLock)
         {
             if (_disposed)
             {
                 return IntPtr.Zero;
+            }
+
+            if (Interlocked.Exchange(ref _layoutStale, 0) is not 0)
+            {
+                ReleaseCachedLayout();
             }
 
             if (_cachedKeyboardLayout != IntPtr.Zero)
@@ -433,24 +459,6 @@ internal sealed class MacKeyboardLayoutService : IKeyboardLayoutService, IDispos
         _cachedLayoutData = IntPtr.Zero;
         _cachedKeyboardLayout = IntPtr.Zero;
         _cachedKeyboardType = 0;
-    }
-
-    /// <summary>Drops the cached layout and character map once the system reported a keyboard layout change.</summary>
-    private void DropStaleLayout()
-    {
-        if (Interlocked.Exchange(ref _layoutStale, 0) is 0)
-        {
-            return;
-        }
-
-        lock (_layoutLock)
-        {
-            ReleaseCachedLayout();
-        }
-
-        lock (_lock)
-        {
-            _charToInputCache = null;
-        }
+        _characterMap = null;
     }
 }

@@ -44,6 +44,34 @@ public sealed class MacKeyboardLayoutServiceTests : IDisposable
     }
 
     [Fact]
+    public void GetKeyCode_WhenLayoutUnavailable_ParsesFallbackForMappedKey()
+    {
+        using var service = new MacKeyboardLayoutService(
+            isMainThread: static () => false,
+            mainThreadContext: null,
+            loadKeyboardLayoutData: static () => default,
+            warmOnConstruction: false);
+
+        Assert.Equal("Key30", service.GetKeyName(InputEventCode.KEY_A));
+        Assert.Equal(InputEventCode.KEY_A, service.GetKeyCode("Key30"));
+    }
+
+    [Theory]
+    [InlineData("Key")]
+    [InlineData("Key-30")]
+    [InlineData("Key+30")]
+    [InlineData("Key 30")]
+    [InlineData("Key0")]
+    [InlineData("Key139")] // Menu
+    [InlineData("Key191")] // F21
+    [InlineData("Key9999")]
+    [InlineData("Key2147483648")]
+    public void GetKeyCode_WhenFallbackIsInvalidOrUnmapped_RejectsIt(string name)
+    {
+        Assert.Equal(-1, _service.GetKeyCode(name));
+    }
+
+    [Fact]
     public void GetKeyCode_WhenUsingUnknownName_ReturnsMinusOne()
     {
         var code = _service.GetKeyCode("UnknownKey");
@@ -265,6 +293,90 @@ public sealed class MacKeyboardLayoutServiceTests : IDisposable
         Assert.Null(result);
         Assert.Equal(2, loadCount);
     }
+
+    [Fact]
+    public void GetInputForChar_AfterLayoutChange_RefreshesTypingAndShortcutLookupsTogether()
+    {
+        Action? notifyLayoutChanged = null;
+        var layout = 1;
+        using var service = new MacKeyboardLayoutService(
+            isMainThread: static () => true,
+            mainThreadContext: null,
+            loadKeyboardLayoutData: () => (IntPtr.Zero, new IntPtr(layout), 0),
+            warmOnConstruction: true,
+            subscribeToLayoutChanges: onChanged =>
+            {
+                notifyLayoutChanged = onChanged;
+                return null;
+            },
+            translateKeyCode: static (pointer, key, modifiers, _) => (pointer.ToInt32(), key, modifiers) switch
+            {
+                (1, 0x00, 0) => 'a',
+                (2, 0x01, 0) => 'a',
+                (2, 0x00, 0) => 's',
+                _ => null,
+            });
+
+        Assert.Equal((InputEventCode.KEY_A, false, false), service.GetInputForChar('a'));
+        Assert.Equal("A", service.GetKeyName(InputEventCode.KEY_A));
+        layout = 2;
+        notifyLayoutChanged!();
+
+        Assert.Equal((InputEventCode.KEY_S, false, false), service.GetInputForChar('a'));
+        Assert.Equal("S", service.GetKeyName(InputEventCode.KEY_A));
+        Assert.Equal(InputEventCode.KEY_S, service.GetKeyCode("A"));
+    }
+
+    [Theory]
+    [InlineData(2, true, false)]
+    [InlineData(8, false, true)]
+    [InlineData(10, true, true)]
+    public void ShortcutName_PrefersUnmodifiedKeyWithoutChangingTextInput(uint state, bool shift, bool option)
+    {
+        using var service = CreateLayout((key, modifiers) => (key, modifiers) switch
+        {
+            (0x00, 0) => 'a',
+            (0x00, var value) when value == state => 'Ö',
+            (0x01, 0) => 'ö',
+            _ => null,
+        });
+
+        Assert.Equal("Ö", service.GetKeyName(InputEventCode.KEY_S));
+        Assert.Equal(InputEventCode.KEY_S, service.GetKeyCode("Ö"));
+        Assert.Equal((InputEventCode.KEY_A, shift, option), service.GetInputForChar('Ö'));
+        Assert.Equal((InputEventCode.KEY_S, false, false), service.GetInputForChar('ö'));
+    }
+
+    [Fact]
+    public void ShortcutName_DuplicatePrintableKeys_RetainsOriginalLabelForFirstKeyOnly()
+    {
+        using var service = CreateLayout(static (key, modifiers) =>
+            key is 0x00 or 0x01 && modifiers is 0 ? '\\' : null);
+
+        Assert.Equal("\\", service.GetKeyName(InputEventCode.KEY_A));
+        Assert.Equal(InputEventCode.KEY_A, service.GetKeyCode("\\"));
+        Assert.Equal("Key31", service.GetKeyName(InputEventCode.KEY_S));
+        Assert.Equal(InputEventCode.KEY_S, service.GetKeyCode("Key31"));
+    }
+
+    [Fact]
+    public void ShortcutName_WhenOnlyModifiedCharacterExists_StillRecognizesSavedName()
+    {
+        using var service = CreateLayout(static (key, modifiers) =>
+            key is 0x00 && modifiers is 8 ? '@' : null);
+
+        Assert.Equal(InputEventCode.KEY_A, service.GetKeyCode("@"));
+        Assert.Equal("Key30", service.GetKeyName(InputEventCode.KEY_A));
+        Assert.Equal(InputEventCode.KEY_A, service.GetKeyCode("Key30"));
+    }
+
+    private static MacKeyboardLayoutService CreateLayout(Func<ushort, uint, char?> translate)
+        => new(
+            isMainThread: static () => true,
+            mainThreadContext: null,
+            loadKeyboardLayoutData: static () => (IntPtr.Zero, new IntPtr(1), 0),
+            warmOnConstruction: true,
+            translateKeyCode: (_, key, modifiers, _) => translate(key, modifiers));
 
     [Fact]
     public void Dispose_DisposesLayoutChangeSubscription()

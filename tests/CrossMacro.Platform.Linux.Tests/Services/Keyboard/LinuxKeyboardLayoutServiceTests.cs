@@ -1,3 +1,6 @@
+using CrossMacro.Infrastructure.Services.Hotkeys;
+using CrossMacro.Platform.Abstractions.Input.Keyboard;
+using Microsoft.Extensions.Time.Testing;
 
 namespace CrossMacro.Platform.Linux.Tests.Services.Keyboard;
 
@@ -29,7 +32,7 @@ public sealed class LinuxKeyboardLayoutServiceTests : IDisposable
         Assert.Equal(29, _service.GetKeyCode("Ctrl"));
     }
 
-        [Theory]
+    [Theory]
     [InlineData(29, "Ctrl")]
     [InlineData(97, "Ctrl")]
     [InlineData(42, "Shift")]
@@ -89,6 +92,142 @@ public sealed class LinuxKeyboardLayoutServiceTests : IDisposable
     }
 
     public void Dispose() => _service.Dispose();
+
+    [Theory]
+    [InlineData("us")]
+    [InlineData("us+dvorak")]
+    [InlineData("tr")]
+    [InlineData("tr+f")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    [InlineData("ru")]
+    public void NativeLayout_CapturedChordsResolveToTheSamePhysicalKeys(string layout)
+    {
+        Assert.SkipUnless(NativeLibrary.TryLoad("libxkbcommon.so.0", out var library), "The native XKB library is required.");
+        NativeLibrary.Free(library);
+        var detector = Substitute.For<ILinuxLayoutDetector>();
+        _ = detector.DetectLayoutAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<string?>(layout));
+        var xkb = new XkbStateManager();
+        using var service = new LinuxKeyboardLayoutService(detector, new LinuxKeyCodeMapper(xkb), xkb);
+        Assert.True(xkb.IsInitialized);
+        var mapper = new KeyCodeMapper(service);
+        var builder = new HotkeyStringBuilder(mapper);
+        var normalizer = new ShortcutHotkeyNormalizer(mapper, builder);
+        var parser = new HotkeyParser(mapper);
+        var modifiers = new HashSet<int> { InputEventCode.KEY_LEFTCTRL };
+        foreach (var code in Enumerable.Range(InputEventCode.KEY_ESC, InputEventCode.KEY_KPDOT)
+            .Append(InputEventCode.KEY_102ND).Append(InputEventCode.KEY_KPENTER).Append(InputEventCode.KEY_KPSLASH))
+        {
+            if (InputEventCode.IsModifierKey(code))
+            {
+                continue;
+            }
+
+            var chord = builder.Build(code, modifiers);
+            Assert.True(normalizer.TryNormalize(chord, out var normalized, out var error), $"{layout}: {chord}: {error}");
+            Assert.Equal(chord, normalized);
+            Assert.Equal(code, parser.Parse(normalized!).MainKey);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FirstShortcutLookup_UsesPendingLayoutInsteadOfUsFallback(bool resolveName)
+    {
+        var detector = Substitute.For<ILinuxLayoutDetector>();
+        var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = detector.DetectLayoutAsync(Arg.Any<CancellationToken>()).Returns(pending.Task);
+        var xkb = Substitute.For<IXkbStateManager>();
+        var initialized = false;
+        xkb.When(state => state.Initialize("de")).Do(_ => initialized = true);
+        _ = xkb.IsInitialized.Returns(_ => initialized);
+        _ = xkb.GetUtf8String(InputEventCode.KEY_Y + X11InputCodes.KeycodeOffset).Returns("z");
+        _ = xkb.GetUtf8String(InputEventCode.KEY_Z + X11InputCodes.KeycodeOffset).Returns("y");
+        using var service = new LinuxKeyboardLayoutService(detector, new LinuxKeyCodeMapper(xkb), xkb);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lookup = Task.Run(() =>
+        {
+            started.SetResult();
+            if (resolveName)
+            {
+                Assert.Equal("Z", service.GetKeyName(InputEventCode.KEY_Y));
+            }
+            else
+            {
+                Assert.Equal(InputEventCode.KEY_Y, service.GetKeyCode("Z"));
+            }
+        }, TestContext.Current.CancellationToken);
+
+        await started.Task;
+        pending.SetResult("de");
+        await lookup;
+    }
+
+    [Fact]
+    public async Task LayoutChanges_RefreshBothDirectionsWithoutRebuildingUnchangedOrMissingLayouts()
+    {
+        var clock = new FakeTimeProvider();
+        var detector = Substitute.For<ILinuxLayoutDetector>();
+        _ = detector.DetectLayoutAsync(Arg.Any<CancellationToken>()).Returns(
+            Task.FromResult<string?>("us"), Task.FromResult<string?>("us"),
+            Task.FromResult<string?>(null), Task.FromResult<string?>("tr+f"));
+        var xkb = Substitute.For<IXkbStateManager>();
+        var generation = 0;
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        xkb.When(state => state.Initialize(Arg.Any<string>())).Do(call =>
+        {
+            generation++;
+            if (call.Arg<string>() is "tr+f")
+            {
+                changed.SetResult();
+            }
+        });
+        _ = xkb.IsInitialized.Returns(_ => true);
+        _ = xkb.Generation.Returns(_ => generation);
+        _ = xkb.GetUtf8String(16 + X11InputCodes.KeycodeOffset).Returns(_ => generation is 1 ? "q" : "f");
+        _ = xkb.GetUtf8String(33 + X11InputCodes.KeycodeOffset).Returns(_ => generation is 1 ? "f" : "a");
+        using var service = new LinuxKeyboardLayoutService(detector, new LinuxKeyCodeMapper(xkb), xkb, clock);
+        Assert.Equal(33, service.GetKeyCode("F"));
+        Assert.Equal("Q", service.GetKeyName(16));
+
+        for (var i = 0; i < 3; i++)
+        {
+            clock.Advance(LinuxKeyboardLayoutService.LayoutRefreshInterval);
+        }
+
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, TestContext.Current.CancellationToken);
+        Assert.Equal("F", service.GetKeyName(16));
+        Assert.Equal(16, service.GetKeyCode("F"));
+        Assert.Equal(2, generation);
+    }
+
+    [Fact]
+    public async Task Dispose_CancelsPendingRefreshAndIgnoresItsLateResult()
+    {
+        var clock = new FakeTimeProvider();
+        var detector = Substitute.For<ILinuxLayoutDetector>();
+        var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = detector.DetectLayoutAsync(Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromResult<string?>("us"),
+            call =>
+            {
+                started.SetResult(call.Arg<CancellationToken>());
+                return pending.Task;
+            });
+        var xkb = new DisposalAwareXkbStateManager();
+        var service = new LinuxKeyboardLayoutService(detector, new LinuxKeyCodeMapper(xkb), xkb, clock);
+        clock.Advance(LinuxKeyboardLayoutService.LayoutRefreshInterval);
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, TestContext.Current.CancellationToken);
+
+        service.Dispose();
+        pending.SetResult("de");
+        await service.MonitorTask.WaitAsync(TimeSpan.FromSeconds(2), TimeProvider.System, TestContext.Current.CancellationToken);
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(xkb.InitializeAfterDispose);
+    }
 
     [Fact]
     public async Task Dispose_WhenDetectorIgnoresCancellation_DoesNotWaitAndPreventsPostDisposalInitialization()

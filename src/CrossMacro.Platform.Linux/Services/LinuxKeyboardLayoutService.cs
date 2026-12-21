@@ -12,8 +12,12 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
     private readonly IXkbStateManager _xkbState;
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lifetimeGate = new();
-    private const int InitializationWaitTimeoutMs = 2000;
+    private static readonly TimeSpan InitializationTimeout = TimeSpan.FromSeconds(2);
+    private readonly long _startedAt = Stopwatch.GetTimestamp();
     internal Task InitializationTask { get; }
+    internal Task MonitorTask { get; }
+    internal static readonly TimeSpan LayoutRefreshInterval = TimeSpan.FromSeconds(5);
+    private string? _activeLayout;
     private bool _disposed;
     private bool _cancellationRequested;
     private bool _ctsDisposed;
@@ -22,13 +26,23 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
         ILinuxLayoutDetector layoutDetector,
         ILinuxKeyCodeMapper keyCodeMapper,
         IXkbStateManager xkbState)
+        : this(layoutDetector, keyCodeMapper, xkbState, TimeProvider.System)
+    {
+    }
+
+    internal LinuxKeyboardLayoutService(
+        ILinuxLayoutDetector layoutDetector,
+        ILinuxKeyCodeMapper keyCodeMapper,
+        IXkbStateManager xkbState,
+        TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(layoutDetector);
         _keyCodeMapper = keyCodeMapper;
         _xkbState = xkbState;
 
-        InitializationTask = InitializeAsync(layoutDetector, _cts.Token);
-        _ = InitializationTask.ContinueWith(
+        InitializationTask = DetectAndApplyAsync(layoutDetector, initial: true, _cts.Token);
+        MonitorTask = MonitorLayoutAsync(layoutDetector, clock, _cts.Token);
+        _ = MonitorTask.ContinueWith(
             static (task, state) => ((LinuxKeyboardLayoutService)state!).DisposeCancellationTokenSource(task),
             this,
             CancellationToken.None,
@@ -36,41 +50,75 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
             TaskScheduler.Default);
     }
 
-    private async Task InitializeAsync(ILinuxLayoutDetector layoutDetector, CancellationToken cancellationToken)
+    private async Task MonitorLayoutAsync(ILinuxLayoutDetector detector, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        await InitializationTask.ConfigureAwait(false);
+        try
+        {
+            // Desktop layout sources don't share a change notification. Never query them on the input thread.
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(LayoutRefreshInterval, clock, cancellationToken).ConfigureAwait(false);
+                await DetectAndApplyAsync(detector, initial: false, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Disposed while waiting for the next refresh.
+        }
+    }
+
+    private async Task DetectAndApplyAsync(ILinuxLayoutDetector layoutDetector, bool initial, CancellationToken cancellationToken)
     {
         try
         {
             var layout = await layoutDetector.DetectLayoutAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            InitializeXkb(layout);
+            if (!string.IsNullOrWhiteSpace(layout))
+            {
+                InitializeXkb(layout);
+            }
+            else if (initial)
+            {
+                InitializeXkb("us");
+            }
         }
         catch (OperationCanceledException)
         {
-            Log.Debug("[LinuxKeyboardLayoutService] Layout initialization canceled");
+            Log.Debug("[LinuxKeyboardLayoutService] Layout detection canceled");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Log.LogError(ex, "[LinuxKeyboardLayoutService] Failed to initialize XKB state");
-            InitializeXkb("us");
+            Log.LogError(ex, "[LinuxKeyboardLayoutService] Failed to detect keyboard layout");
+            if (initial)
+            {
+                InitializeXkb("us");
+            }
         }
     }
 
-    private void InitializeXkb(string? layout)
+    private void InitializeXkb(string layout)
     {
         lock (_lifetimeGate)
         {
-            if (_disposed)
+            if (_disposed || string.Equals(layout, _activeLayout, StringComparison.Ordinal))
             {
                 return;
             }
 
+            var generation = _xkbState.Generation;
             _xkbState.Initialize(layout);
+            if (_xkbState.IsInitialized && _xkbState.Generation != generation)
+            {
+                _activeLayout = layout;
+            }
         }
     }
 
     /// <inheritdoc />
     public string GetKeyName(int keyCode)
     {
+        EnsureXkbInitialized();
         lock (_lifetimeGate)
         {
             ThrowIfDisposed();
@@ -81,6 +129,7 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
     /// <inheritdoc />
     public int GetKeyCode(string keyName)
     {
+        EnsureXkbInitialized();
         lock (_lifetimeGate)
         {
             ThrowIfDisposed();
@@ -127,11 +176,16 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
 
         try
         {
-            _ = InitializationTask.Wait(InitializationWaitTimeoutMs, CancellationToken.None);
+            // Share one startup budget across lookups, even when loading many saved shortcuts.
+            var remaining = InitializationTimeout - Stopwatch.GetElapsedTime(_startedAt);
+            if (remaining > TimeSpan.Zero)
+            {
+                _ = InitializationTask.Wait(remaining, CancellationToken.None);
+            }
         }
         catch (AggregateException)
         {
-            // InitializeAsync logs and swallows its own failures.
+            // Detection logs its own failures.
         }
     }
 
@@ -154,7 +208,7 @@ public sealed class LinuxKeyboardLayoutService : IKeyboardLayoutService, IDispos
             _cancellationRequested = true;
             _xkbState.Dispose();
 
-            if (InitializationTask.IsCompleted)
+            if (MonitorTask.IsCompleted)
             {
                 DisposeCancellationTokenSourceUnderGate();
             }

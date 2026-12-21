@@ -81,6 +81,19 @@ internal static partial class X11Native
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int XCloseDisplay(IntPtr display);
 
+    public const uint XkbUseCoreKbd = 0x0100;
+
+    // XkbStateRec contains 18 bytes, with the effective (not just locked) group first.
+    [StructLayout(LayoutKind.Sequential, Size = 18)]
+    public struct XkbStateRec
+    {
+        public byte Group;
+    }
+
+    [LibraryImport(LibX11)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int XkbGetState(IntPtr display, uint deviceSpec, out XkbStateRec state);
+
     /// <summary>
     /// Returns drawable geometry including width, height, and depth.
     /// </summary>

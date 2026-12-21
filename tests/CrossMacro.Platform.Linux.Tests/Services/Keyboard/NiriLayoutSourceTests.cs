@@ -16,6 +16,17 @@ public sealed class NiriLayoutSourceTests
     }
 
     [Fact]
+    public void TryParseLayout_PreservesActiveVariant_WhenIpcProvidesLayoutCodes()
+    {
+        var resolver = new XkbLayoutNameResolver([]);
+        var layout = NiriLayoutSource.TryParseLayout(
+            """{ "names": ["us", "TR+f"], "current_idx": 1 }""",
+            resolver.TryResolveLayoutCode);
+
+        Assert.Equal("tr+f", layout);
+    }
+
+    [Fact]
     public void TryParseLayout_ReturnsActiveLayout_FromCliJsonResponse()
     {
         var layout = NiriLayoutSource.TryParseLayout(
@@ -31,6 +42,8 @@ public sealed class NiriLayoutSourceTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("not json")]
+    [InlineData("""{"names":["us"],"current_idx":"0"}""")]
+    [InlineData("""{"names":[false],"current_idx":0}""")]
     [InlineData("{ \"Ok\": { \"KeyboardLayouts\": { \"names\": [], \"current_idx\": 0 } } }")]
     [InlineData("{ \"Ok\": { \"KeyboardLayouts\": { \"names\": [\"English (US)\"], \"current_idx\": 1 } } }")]
     public void TryParseLayout_ReturnsNull_ForInvalidResponse(string? response)

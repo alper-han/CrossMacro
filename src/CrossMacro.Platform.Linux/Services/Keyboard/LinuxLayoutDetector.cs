@@ -5,7 +5,7 @@ namespace CrossMacro.Platform.Linux.Services.Keyboard;
 
 /// <summary>
 /// Detects keyboard layout across different Linux desktop environments.
-/// Priority: DE-specific (Hyprland/KDE/GNOME/Niri) > IBus > X11 > localectl
+/// Uses the live XKB group on X11; otherwise prefers desktop IPC, IBus, setxkbmap, then localectl.
 /// COSMIC does not expose a reliable native current-layout API yet; fallbacks cover it.
 /// Wayfire native layout IPC exists but is not wired here; generic fallbacks apply until added.
 /// </summary>
@@ -18,6 +18,8 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
     private readonly bool _isKde;
     private readonly bool _isGnome;
     private readonly bool _isNiri;
+    private readonly bool _hasDisplay;
+    private readonly bool _isX11;
 
     public LinuxLayoutDetector()
         : this(LinuxEnvironmentVariables.CaptureCurrentSnapshot(), new NiriLayoutSource()) { /* Empty */ }
@@ -31,6 +33,8 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
     internal LinuxLayoutDetector(LinuxEnvironmentSnapshot environment, NiriLayoutSource niriSource)
     {
         _niriSource = niriSource ?? throw new ArgumentNullException(nameof(niriSource));
+        _hasDisplay = !string.IsNullOrWhiteSpace(environment.Display);
+        _isX11 = _hasDisplay && LinuxDisplaySessionClassifier.Classify(environment) is LinuxSessionType.X11;
         _isHyprland = !string.IsNullOrEmpty(environment.HyprlandInstanceSignature);
         _isKde = LinuxDisplaySessionClassifier.IsKde(environment);
         _isGnome = LinuxDisplaySessionClassifier.IsGnome(environment) || LinuxDisplaySessionClassifier.HasDesktop(environment, "UNITY");
@@ -56,7 +60,7 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
         }
         else
         {
-            Log.Information("[LayoutDetector] Environment: Generic (IBus primary)");
+            Log.Information("[LayoutDetector] Environment: Generic");
         }
     }
 
@@ -64,6 +68,13 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var group = 0;
+            if (_isX11 && TryReadX11Layout(out group) is { } activeLayout)
+            {
+                return activeLayout;
+            }
+
             string? layout = await TryDetectLayoutByEnvironmentAsync(cancellationToken).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(layout))
             {
@@ -78,14 +89,18 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            var x11Layout = await DetectX11LayoutAsync(cancellationToken).ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(x11Layout))
+            if (_hasDisplay)
             {
-                return x11Layout;
+                var query = await ProcessHelper.ExecuteCommandAsync("setxkbmap", ["-query"], cancellationToken).ConfigureAwait(false);
+                if (TryParseLayoutQuery(query, group) is { } x11Layout)
+                {
+                    return x11Layout;
+                }
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            return await DetectLocalectlLayoutAsync(cancellationToken).ConfigureAwait(false);
+            var status = await ProcessHelper.ExecuteCommandAsync("localectl", ["status"], cancellationToken).ConfigureAwait(false);
+            return TryParseLayoutQuery(status, group: 0);
         }
         catch (OperationCanceledException)
         {
@@ -94,7 +109,7 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.LogError(ex, "[LayoutDetector] Error detecting layout");
-            return "us";
+            return null;
         }
     }
 
@@ -176,7 +191,15 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
 
             if (index < layouts.Length)
             {
-                return layouts[index].shortName;
+                var (layout, variant, displayName) = layouts[index];
+                if (string.IsNullOrWhiteSpace(variant) &&
+                    XkbLayoutNameResolver.Default.TryResolveLayoutCode(displayName) is { } resolved &&
+                    resolved.StartsWith(layout + "+", StringComparison.OrdinalIgnoreCase))
+                {
+                    return resolved;
+                }
+
+                return XkbLayoutNameResolver.NormalizeLayoutCode(layout, variant);
             }
         }
         catch (OperationCanceledException)
@@ -195,31 +218,17 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
     {
         try
         {
-            var currentOutput = (await ProcessHelper.ExecuteCommandAsync("gsettings", ["get", "org.gnome.desktop.input-sources", "current"], cancellationToken).ConfigureAwait(false)) ?? "";
-            var currentIndexStr = currentOutput.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
-            if (!uint.TryParse(currentIndexStr, out var index))
+            // GNOME Shell maintains mru-sources; the legacy current index can remain at zero.
+            var recent = await GetSourcesAsync("mru-sources", cancellationToken).ConfigureAwait(false);
+            if (recent?.Contains('(', StringComparison.Ordinal) is true && !recent.EndsWith("[]", StringComparison.Ordinal))
             {
-                index = 0;
+                return TryParseGnomeLayout(recent, index: 0);
             }
 
-            var sourcesOutput = (await ProcessHelper.ExecuteCommandAsync("gsettings", ["get", "org.gnome.desktop.input-sources", "sources"], cancellationToken).ConfigureAwait(false)) ?? "";
-            if (string.IsNullOrWhiteSpace(sourcesOutput) || string.Equals(sourcesOutput, "@as []", StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            var content = sourcesOutput.Trim('[', ']');
-            var tuples = content.Split(GnomeSourceTupleSeparators, StringSplitOptions.RemoveEmptyEntries);
-
-            if (index < (uint)tuples.Length)
-            {
-                var currentTuple = tuples[index].Trim('(', ')', ' ');
-                var parts = currentTuple.Split(',', StringSplitOptions.TrimEntries);
-                if (parts.Length > 1)
-                {
-                    return parts[1].Trim('\'', '\"', ' ');
-                }
-            }
+            var current = await GetSourcesAsync("current", cancellationToken).ConfigureAwait(false);
+            var index = int.TryParse(current?.Split(' ').LastOrDefault(), CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+            var sources = await GetSourcesAsync("sources", cancellationToken).ConfigureAwait(false);
+            return TryParseGnomeLayout(sources, index);
         }
         catch (OperationCanceledException)
         {
@@ -230,6 +239,37 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
             Log.Debug("[LayoutDetector] GNOME gsettings failed: {Message}", ex.Message);
         }
         return null;
+    }
+
+    private static Task<string?> GetSourcesAsync(string key, CancellationToken cancellationToken) =>
+        ProcessHelper.ExecuteCommandAsync("gsettings", ["get", "org.gnome.desktop.input-sources", key], cancellationToken);
+
+    internal static string? TryParseGnomeLayout(string? sources, int index)
+    {
+        if (string.IsNullOrWhiteSpace(sources) || index < 0)
+        {
+            return null;
+        }
+
+        var tuples = sources.Trim('[', ']').Split(GnomeSourceTupleSeparators, StringSplitOptions.RemoveEmptyEntries);
+        if (index >= tuples.Length)
+        {
+            return null;
+        }
+
+        var parts = tuples[index].Trim('(', ')', ' ').Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length is not 2)
+        {
+            return null;
+        }
+
+        var id = parts[1].Trim('\'', '"');
+        return parts[0].Trim('\'', '"') switch
+        {
+            "xkb" => XkbLayoutNameResolver.NormalizeLayoutCode(id),
+            "ibus" => IBusLayoutSource.ParseEngineOutput(id),
+            _ => null,
+        };
     }
 
     private static async Task<string?> DetectHyprlandLayoutAsync(CancellationToken cancellationToken)
@@ -262,70 +302,153 @@ public class LinuxLayoutDetector : ILinuxLayoutDetector
         return null;
     }
 
-    private static string? TryParseHyprlandLayout(string json)
+    internal static string? TryParseHyprlandLayout(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.TryGetProperty("keyboards", out var keyboards))
+        if (!doc.RootElement.TryGetProperty("keyboards", out var keyboards) || keyboards.ValueKind is not JsonValueKind.Array)
         {
-            foreach (var kb in keyboards.EnumerateArray())
+            return null;
+        }
+
+        string? fallback = null;
+        foreach (var keyboard in keyboards.EnumerateArray())
+        {
+            var main = keyboard.TryGetProperty("main", out var primary) && primary.ValueKind is JsonValueKind.True;
+            if (!main && fallback is not null)
             {
-                if (kb.TryGetProperty("active_layout_index", out _) &&
-                    kb.TryGetProperty("layout", out var layout) &&
-                    !string.IsNullOrWhiteSpace(layout.GetString()))
-                {
-                    return layout.GetString();
-                }
+                continue;
             }
 
-            foreach (var kb in keyboards.EnumerateArray())
+            var layouts = keyboard.TryGetProperty("layout", out var layout) ? layout.GetString() : null;
+            var variants = keyboard.TryGetProperty("variant", out var variant) ? variant.GetString() : null;
+            string? active;
+            if (keyboard.TryGetProperty("active_layout_index", out var index) &&
+                index.ValueKind is JsonValueKind.Number && index.TryGetInt32(out var group))
             {
-                if (kb.TryGetProperty("layout", out var layout) &&
-                    !string.IsNullOrWhiteSpace(layout.GetString()))
+                active = SelectGroup(layouts, variants, group);
+            }
+            else
+            {
+                active = keyboard.TryGetProperty("active_keymap", out var name) && name.GetString() is { } keymap
+                    ? XkbLayoutNameResolver.Default.TryResolveLayoutCode(keymap)
+                    : null;
+                if (active is not null && !string.IsNullOrEmpty(variants) && !active.Contains('+', StringComparison.Ordinal))
                 {
-                    return layout.GetString();
+                    // Older Hyprland versions may give only a base name in active_keymap.
+                    var values = layouts.AsSpan();
+                    var position = 0;
+                    foreach (var range in values.Split(','))
+                    {
+                        if (values[range].Trim().Equals(active, StringComparison.OrdinalIgnoreCase))
+                        {
+                            active = SelectGroup(layouts, variants, position);
+                            break;
+                        }
+                        position++;
+                    }
                 }
+                active ??= SelectGroup(layouts, variants, group: 0);
+            }
+
+            if (main && active is not null)
+            {
+                return active;
+            }
+            fallback ??= active;
+        }
+        return fallback;
+    }
+
+    private static string? TryReadX11Layout(out int group)
+    {
+        group = 0;
+        var display = IntPtr.Zero;
+        var data = IntPtr.Zero;
+        try
+        {
+            display = X11Native.XOpenDisplay(display: null);
+            if (display == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            if (X11Native.XkbGetState(display, X11Native.XkbUseCoreKbd, out var state) is not 0)
+            {
+                return null;
+            }
+            group = state.Group;
+
+            var atom = X11Native.XInternAtom(display, "_XKB_RULES_NAMES", only_if_exists: true);
+            if (atom is 0)
+            {
+                return null;
+            }
+
+            var root = (nuint)X11Native.XDefaultRootWindow(display);
+            var result = X11Native.XGetWindowProperty(display, root, atom, long_offset: 0, long_length: 1024,
+                delete: false, requested_type: 0, out _, out var format, out var count, out var remaining, out data);
+            return result is 0 && format is 8 && remaining is 0 && data != IntPtr.Zero
+                ? TryParseX11Rules(Marshal.PtrToStringUTF8(data, (int)count), group)
+                : null;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or TypeInitializationException)
+        {
+            Log.Debug(ex, "[LayoutDetector] X11 keyboard state unavailable");
+            return null;
+        }
+        finally
+        {
+            if (data != IntPtr.Zero)
+            {
+                _ = X11Native.XFree(data);
+            }
+            if (display != IntPtr.Zero)
+            {
+                _ = X11Native.XCloseDisplay(display);
             }
         }
-
-        return null;
     }
 
-    private static async Task<string?> DetectX11LayoutAsync(CancellationToken cancellationToken)
+    internal static string? TryParseX11Rules(string property, int group)
     {
-        var output = await ProcessHelper.ExecuteCommandAsync("setxkbmap", ["-query"], cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return null;
-        }
-
-        var layoutLine = output.Split('\n')
-            .FirstOrDefault(static line => line.StartsWith("layout:", StringComparison.OrdinalIgnoreCase));
-        if (layoutLine is null)
-        {
-            return null;
-        }
-
-        var parts = layoutLine.Split(':', StringSplitOptions.TrimEntries);
-        return parts.Length > 1 ? parts[1].Split(',')[0].Trim() : null;
+        // Xorg stores NUL-delimited rules, model, layouts, variants and options.
+        var fields = property.Split('\0');
+        return fields.Length >= 4 ? SelectGroup(fields[2], fields[3], group) : null;
     }
 
-    private static async Task<string?> DetectLocalectlLayoutAsync(CancellationToken cancellationToken)
+    internal static string? TryParseLayoutQuery(string? output, int group)
     {
-        var output = await ProcessHelper.ExecuteCommandAsync("localectl", ["status"], cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
+        string? layouts = null;
+        string? variants = null;
+        foreach (var line in output.AsSpan().EnumerateLines())
         {
-            return null;
+            var field = line.Trim();
+            if (field.StartsWith("X11 ", StringComparison.OrdinalIgnoreCase))
+            {
+                field = field[4..];
+            }
+            if (field.StartsWith("layout:", StringComparison.OrdinalIgnoreCase))
+            {
+                layouts = field[7..].Trim().ToString();
+            }
+            else if (field.StartsWith("variant:", StringComparison.OrdinalIgnoreCase))
+            {
+                variants = field[8..].Trim().ToString();
+            }
         }
-
-        var layoutLine = output.Split('\n')
-            .FirstOrDefault(static line => line.Trim().StartsWith("X11 Layout:", StringComparison.OrdinalIgnoreCase));
-        if (layoutLine is null)
-        {
-            return null;
-        }
-
-        var parts = layoutLine.Split(':', StringSplitOptions.TrimEntries);
-        return parts.Length > 1 ? parts[1].Split(',')[0].Trim() : null;
+        return SelectGroup(layouts, variants, group);
     }
 
+    private static string? SelectGroup(string? layouts, string? variants, int group)
+    {
+        if (string.IsNullOrWhiteSpace(layouts) || group < 0)
+        {
+            return null;
+        }
+
+        // Keep empty variant slots: "us,tr" and ",f" describe US and Turkish F.
+        var layout = layouts.Split(',').ElementAtOrDefault(group);
+        var variant = variants?.Split(',').ElementAtOrDefault(group);
+        return XkbLayoutNameResolver.NormalizeLayoutCode(layout, variant);
+    }
 }

@@ -10,7 +10,7 @@ internal sealed class NiriLayoutSource
     private readonly Func<string, string?> _resolveLayoutName;
 
     internal NiriLayoutSource()
-        : this(static () => new NiriIpcClient(), new XkbLayoutNameResolver().TryResolveLayoutCode) { /* Empty */ }
+        : this(static () => new NiriIpcClient(), XkbLayoutNameResolver.Default.TryResolveLayoutCode) { /* Empty */ }
 
     internal NiriLayoutSource(Func<INiriIpcClient> createIpcClient, Func<string, string?> resolveLayoutName)
     {
@@ -74,9 +74,11 @@ internal sealed class NiriLayoutSource
                 !keyboardLayouts.TryGetProperty("names", out var names) ||
                 names.ValueKind is not JsonValueKind.Array ||
                 !keyboardLayouts.TryGetProperty("current_idx", out var currentIndex) ||
+                currentIndex.ValueKind is not JsonValueKind.Number ||
                 !currentIndex.TryGetInt32(out var index) ||
                 index < 0 ||
-                index >= names.GetArrayLength())
+                index >= names.GetArrayLength() ||
+                names[index].ValueKind is not JsonValueKind.String)
             {
                 return null;
             }

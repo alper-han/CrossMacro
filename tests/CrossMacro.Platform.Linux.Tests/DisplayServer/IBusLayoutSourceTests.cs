@@ -19,12 +19,20 @@ public sealed class IBusLayoutSourceTests
         Assert.Equal("tr", layout);
     }
 
+    [Fact]
+    public void ParseEngineOutput_PreservesVariant_NotLanguageSuffix()
+    {
+        Assert.Equal("us+altgr-intl", IBusLayoutSource.ParseEngineOutput("xkb:us:altgr-intl:eng\n"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("simple")]
     [InlineData("xkb:")]
+    [InlineData("xkb:us,fr::eng")]
+    [InlineData("xkb:us:one+two:eng")]
     public void ParseEngineOutput_WhenOutputIsMissingOrMalformed_ReturnsNull(string? output)
     {
         Assert.Null(IBusLayoutSource.ParseEngineOutput(output));

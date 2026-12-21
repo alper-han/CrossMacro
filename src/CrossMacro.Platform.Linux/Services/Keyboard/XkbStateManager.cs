@@ -8,8 +8,6 @@ namespace CrossMacro.Platform.Linux.Services.Keyboard;
 /// </summary>
 public sealed class XkbStateManager : IXkbStateManager
 {
-    private IntPtr _xkbContext;
-    private IntPtr _xkbKeymap;
     private IntPtr _xkbState;
     private readonly Lock _lock = new();
     private bool _disposed;
@@ -45,7 +43,7 @@ public sealed class XkbStateManager : IXkbStateManager
 
     public void Initialize(string? layout)
     {
-        layout = string.IsNullOrWhiteSpace(layout) ? "us" : layout;
+        layout = string.IsNullOrWhiteSpace(layout) ? "us" : layout.Trim();
         lock (_lock)
         {
             if (_disposed)
@@ -53,43 +51,70 @@ public sealed class XkbStateManager : IXkbStateManager
                 return;
             }
 
+            var context = IntPtr.Zero;
+            var keymap = IntPtr.Zero;
+            var state = IntPtr.Zero;
             try
             {
                 Log.Information("[XkbStateManager] Initializing with layout: {Layout}", layout);
-                DisposeResourcesUnderLock();
-                _charToInputCache = null;
-                _generation++;
-
-                _xkbContext = XkbNative.xkb_context_new(XkbNative.XKB_CONTEXT_NO_FLAGS);
-                if (_xkbContext == IntPtr.Zero)
+                context = XkbNative.xkb_context_new(XkbNative.XKB_CONTEXT_NO_FLAGS);
+                if (context == IntPtr.Zero)
                 {
                     Log.LogError("[XkbStateManager] Failed to create xkb context");
                     return;
                 }
 
-                var rules = new XkbNative.xkb_rule_names { layout = layout };
-                _xkbKeymap = XkbNative.xkb_keymap_new_from_names(_xkbContext, ref rules, XkbNative.XKB_KEYMAP_COMPILE_NO_FLAGS);
-                if (_xkbKeymap == IntPtr.Zero)
+                var separator = layout.IndexOf('+', StringComparison.Ordinal);
+                var rules = new XkbNative.xkb_rule_names
+                {
+                    layout = separator < 0 ? layout : layout[..separator],
+                    variant = separator < 0 ? null : layout[(separator + 1)..],
+                };
+                keymap = XkbNative.xkb_keymap_new_from_names(context, ref rules, XkbNative.XKB_KEYMAP_COMPILE_NO_FLAGS);
+                if (keymap == IntPtr.Zero)
                 {
                     Log.LogError("[XkbStateManager] Failed to create xkb keymap");
-                    DisposeResourcesUnderLock();
                     return;
                 }
 
-                _xkbState = XkbNative.xkb_state_new(_xkbKeymap);
-                if (_xkbState == IntPtr.Zero)
+                state = XkbNative.xkb_state_new(keymap);
+                if (state == IntPtr.Zero)
                 {
                     Log.LogError("[XkbStateManager] Failed to create xkb state");
-                    DisposeResourcesUnderLock();
                     return;
                 }
 
-                UpdateModifierIndices();
+                var shift = GetModIndex(keymap, "Shift");
+                var capsLock = GetModIndex(keymap, "Lock", "Caps_Lock");
+                var altGr = GetModIndex(keymap, "ISO_Level3_Shift", "Mod5", "AltGr", "RAlt");
+
+                // Publish only a complete replacement; a failed refresh must leave the old map usable.
+                (_xkbState, state) = (state, _xkbState);
+                _modIndexShift = shift;
+                _modIndexLock = capsLock;
+                _modIndexAltGr = altGr;
+                _charToInputCache = null;
+                _generation++;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.LogError(ex, "[XkbStateManager] Error initializing XKB");
-                DisposeResourcesUnderLock();
+            }
+            finally
+            {
+                // XKB state retains the keymap, which in turn retains the context.
+                if (state != IntPtr.Zero)
+                {
+                    XkbNative.xkb_state_unref(state);
+                }
+                if (keymap != IntPtr.Zero)
+                {
+                    XkbNative.xkb_keymap_unref(keymap);
+                }
+                if (context != IntPtr.Zero)
+                {
+                    XkbNative.xkb_context_unref(context);
+                }
             }
         }
     }
@@ -171,25 +196,11 @@ public sealed class XkbStateManager : IXkbStateManager
         }
     }
 
-    private void UpdateModifierIndices()
-    {
-        if (_xkbKeymap == IntPtr.Zero)
-        {
-            return;
-        }
-
-        _charToInputCache = null;
-
-        _modIndexShift = GetModIndex("Shift");
-        _modIndexLock = GetModIndex("Lock", "Caps_Lock");
-        _modIndexAltGr = GetModIndex("ISO_Level3_Shift", "Mod5", "AltGr", "RAlt");
-    }
-
-    private uint GetModIndex(params string[] names)
+    private static uint GetModIndex(IntPtr keymap, params ReadOnlySpan<string> names)
     {
         foreach (var name in names)
         {
-            var idx = XkbNative.xkb_keymap_mod_get_index(_xkbKeymap, name);
+            var idx = XkbNative.xkb_keymap_mod_get_index(keymap, name);
             if (idx != XkbNative.XKB_MOD_INVALID)
             {
                 return idx;
@@ -228,39 +239,17 @@ public sealed class XkbStateManager : IXkbStateManager
 
     public void Dispose()
     {
-        DisposeResources();
-    }
-
-    private void DisposeResources()
-    {
         // Unref under _lock to avoid racing a background Initialize; _disposed makes later
         // Initialize calls no-ops.
         lock (_lock)
         {
             _disposed = true;
             _charToInputCache = null;
-            DisposeResourcesUnderLock();
-        }
-    }
-
-    private void DisposeResourcesUnderLock()
-    {
-        if (_xkbState != IntPtr.Zero)
-        {
-            XkbNative.xkb_state_unref(_xkbState);
-            _xkbState = IntPtr.Zero;
-        }
-
-        if (_xkbKeymap != IntPtr.Zero)
-        {
-            XkbNative.xkb_keymap_unref(_xkbKeymap);
-            _xkbKeymap = IntPtr.Zero;
-        }
-
-        if (_xkbContext != IntPtr.Zero)
-        {
-            XkbNative.xkb_context_unref(_xkbContext);
-            _xkbContext = IntPtr.Zero;
+            if (_xkbState != IntPtr.Zero)
+            {
+                XkbNative.xkb_state_unref(_xkbState);
+                _xkbState = IntPtr.Zero;
+            }
         }
     }
 }

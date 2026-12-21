@@ -1,4 +1,5 @@
 using CrossMacro.Platform.Linux.Helpers;
+using CrossMacro.Platform.Linux.Services.Keyboard;
 
 namespace CrossMacro.Platform.Linux.DisplayServer;
 
@@ -29,7 +30,7 @@ public static class IBusLayoutSource
     }
 
     /// <summary>
-    /// Parses the stable language component from an IBus engine identifier.
+    /// Parses the layout and variant from xkb:layout:variant:language.
     /// </summary>
     internal static string? ParseEngineOutput(string? output)
     {
@@ -40,8 +41,8 @@ public static class IBusLayoutSource
         }
 
         var parts = output.Split(':');
-        return parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1])
-            ? parts[1]
+        return parts.Length is 4
+            ? XkbLayoutNameResolver.NormalizeLayoutCode(parts[1], parts[2])
             : null;
     }
 }

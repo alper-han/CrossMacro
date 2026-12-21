@@ -24,7 +24,7 @@ public sealed class XkbLayoutNameResolverTests
     }
 
     [Fact]
-    public void TryResolveFromRulesFile_ReturnsLayoutCode_ForVariantDescription()
+    public void TryResolveLayoutCode_PreservesVariantFromRulesDescription()
     {
         var rulesPath = Path.Combine(Path.GetTempPath(), $"crossmacro-xkb-rules-{Guid.NewGuid():N}.xml");
         File.WriteAllText(
@@ -51,11 +51,10 @@ public sealed class XkbLayoutNameResolverTests
 
         try
         {
-            var layout = XkbLayoutNameResolver.TryResolveFromRulesFile(
-                "English (US, intl., with dead keys)",
-                rulesPath);
+            var resolver = new XkbLayoutNameResolver([rulesPath]);
+            var layout = resolver.TryResolveLayoutCode("English (US, intl., with dead keys)");
 
-            Assert.Equal("us", layout);
+            Assert.Equal("us+intl", layout);
         }
         finally
         {

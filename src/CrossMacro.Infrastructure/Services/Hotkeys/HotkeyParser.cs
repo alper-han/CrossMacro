@@ -8,6 +8,17 @@ public sealed class HotkeyParser(IKeyCodeMapper keyCodeMapper)
 {
     private readonly IKeyCodeMapper _keyCodeMapper = keyCodeMapper;
 
+    internal static string[] SplitChord(string chord)
+    {
+        chord = chord.Trim();
+        // Older layouts emitted "Numpad+" or a localized label such as "Num +".
+        // Keep that final '+' in the key name, but don't swallow empty modifier tokens.
+        var count = chord.EndsWith("Numpad+", StringComparison.OrdinalIgnoreCase) || chord.EndsWith(" +", StringComparison.Ordinal)
+            ? chord.AsSpan().Count('+')
+            : int.MaxValue;
+        return chord.Split('+', count, StringSplitOptions.TrimEntries);
+    }
+
     public HotkeyMapping Parse(string hotkeyString)
     {
         var mapping = new HotkeyMapping();
@@ -17,8 +28,13 @@ public sealed class HotkeyParser(IKeyCodeMapper keyCodeMapper)
             return mapping;
         }
 
-        foreach (var part in hotkeyString.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in SplitChord(hotkeyString))
         {
+            if (part.Length is 0)
+            {
+                continue;
+            }
+
             var keyCode = _keyCodeMapper.GetKeyCode(part);
             if (keyCode == -1)
             {

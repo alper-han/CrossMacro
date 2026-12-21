@@ -31,6 +31,16 @@ public sealed class HotkeyStringBuilderTests
     }
 
     [Fact]
+    public void Build_NumpadPlusLabelDoesNotIntroduceEmptyChordTokens()
+    {
+        _ = _keyCodeMapper.GetKeyName(InputEventCode.KEY_KPPLUS).Returns("Numpad+");
+
+        var chord = _builder.Build(InputEventCode.KEY_KPPLUS, new HashSet<int> { LeftShift });
+
+        Assert.Equal("Shift+NumpadPlus", chord);
+    }
+
+    [Fact]
     public void Build_ShouldIncludeCtrl_WhenCtrlPressed()
     {
         _ = _keyCodeMapper.GetKeyName(KeyA).Returns("A");

@@ -38,7 +38,7 @@ public class KeyCodeMapper(IKeyboardLayoutService layoutService) : IKeyCodeMappe
         }
 
         // Try layout service first
-        var code = _layoutService.GetKeyCode(keyName);
+        var code = _layoutService.GetKeyCode(keyName.Equals("Plus", StringComparison.OrdinalIgnoreCase) ? "+" : keyName);
         if (code != -1)
         {
             return code;
@@ -51,7 +51,7 @@ public class KeyCodeMapper(IKeyboardLayoutService layoutService) : IKeyCodeMappe
         }
 
         // Digit keys
-        if (keyName.Length is 1 && char.IsDigit(keyName[0]))
+        if (keyName.Length is 1 && char.IsAsciiDigit(keyName[0]))
         {
             var digit = keyName[0] - '0';
             return digit is 0 ? 11 : 2 + digit - 1;

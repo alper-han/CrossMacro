@@ -27,6 +27,8 @@ public sealed class ShortcutHotkeyNormalizerTests
     [Theory]
     [InlineData("")]
     [InlineData("Ctrl+")]
+    [InlineData("Ctrl++Space")]
+    [InlineData("Ctrl+Space+")]
     [InlineData("Unknown+Space")]
     [InlineData("Ctrl+Shift")]
     [InlineData("Space+F1")]

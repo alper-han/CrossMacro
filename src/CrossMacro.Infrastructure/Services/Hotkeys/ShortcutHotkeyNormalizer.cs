@@ -25,9 +25,8 @@ public sealed class ShortcutHotkeyNormalizer(
         var modifierFamilies = new HashSet<string>(StringComparer.Ordinal);
         var mainKeyCode = -1;
         var mainKeyIsMouse = false;
-        foreach (var rawToken in hotkey.Split('+', StringSplitOptions.None))
+        foreach (var token in HotkeyParser.SplitChord(hotkey))
         {
-            var token = rawToken.Trim();
             if (token.Length is 0)
             {
                 validationMessage = "Shortcut chords cannot contain empty key tokens.";

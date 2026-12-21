@@ -56,6 +56,16 @@ public sealed class KeyCodeMapperTests
     }
 
     [Theory]
+    [InlineData("١")]
+    [InlineData("９")]
+    public void GetKeyCode_UnmappedNonAsciiDigitDoesNotProduceUnrelatedKeyCode(string name)
+    {
+        _ = _layoutService.GetKeyCode(name).Returns(-1);
+
+        Assert.Equal(-1, _mapper.GetKeyCode(name));
+    }
+
+    [Theory]
     [InlineData("F21")]
     [InlineData("F22")]
     [InlineData("F23")]

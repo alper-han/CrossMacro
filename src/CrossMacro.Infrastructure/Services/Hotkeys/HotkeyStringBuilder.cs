@@ -12,7 +12,13 @@ public sealed class HotkeyStringBuilder(IKeyCodeMapper keyCodeMapper)
     {
         ArgumentNullException.ThrowIfNull(modifiers);
         var parts = BuildModifierParts(modifiers);
-        parts.Add(_keyCodeMapper.GetKeyName(keyCode));
+        // '+' separates chord tokens, including on layouts where it is an unshifted key.
+        parts.Add(_keyCodeMapper.GetKeyName(keyCode) switch
+        {
+            "+" => "Plus",
+            "Numpad+" => "NumpadPlus",
+            var name => name,
+        });
         return string.Join('+', parts);
     }
 

@@ -44,7 +44,7 @@ public abstract class AutomationTabViewModelBase(
         string.Format(LocalizationService.CurrentCulture, Localize(keySuffix), arguments);
 
     protected string FormatItemCount(int count) =>
-        string.Format(LocalizationService.CurrentCulture, LocalizationService[count == 1 ? "Automation_Item" : "Automation_Items"], count);
+        string.Format(LocalizationService.CurrentCulture, LocalizationService[count is 1 ? "Automation_Item" : "Automation_Items"], count);
 
     protected void ReportStatus(string message) => PostToUiThread(() => StatusChanged?.Invoke(this, message));
 

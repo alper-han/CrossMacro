@@ -19,7 +19,7 @@ public sealed class TextExpansionTabViewTests
                 MacroFilePath = directory.Combine("missing.macro"),
             };
             var store = Substitute.For<ITextExpansionStore>();
-            _ = store.IsLoaded.Returns(true);
+            _ = store.IsLoaded.Returns(returnThis: true);
             _ = store.GetCurrent().Returns(_ => new List<TextExpansionEntry> { cached });
             using var vm = new TextExpansionViewModel(UiAutomationTestComposition.Create(store), Substitute.For<IDialogService>(),
                 Substitute.For<IEnvironmentInfoProvider>(), TestLocalization.Bracketed(), ImmediateUiDispatcher.Instance);
@@ -35,7 +35,7 @@ public sealed class TextExpansionTabViewTests
                 window.UpdateLayout();
                 var toggle = Assert.Single(view.GetVisualDescendants().OfType<CheckBox>());
                 Assert.False(toggle.IsChecked);
-                toggle.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+                toggle.SetCurrentValue(CheckBox.IsCheckedProperty, value: true);
                 Assert.False(cached.IsEnabled);
                 await Assert.IsAssignableFrom<IAsyncRelayCommand>(toggle.Command).ExecuteAsync(toggle.CommandParameter);
                 window.UpdateLayout();
@@ -87,7 +87,7 @@ public sealed class TextExpansionTabViewTests
                 replacement.SetCurrentValue(TextBox.TextProperty, "old text");
                 Assert.True(add.IsEffectivelyEnabled);
 
-                run.SetCurrentValue(RadioButton.IsCheckedProperty, true);
+                run.SetCurrentValue(RadioButton.IsCheckedProperty, value: true);
                 Assert.False(insert.IsChecked);
                 Assert.False(replacement.IsEffectivelyVisible);
                 Assert.False(insertion.IsVisible);
@@ -118,8 +118,8 @@ public sealed class TextExpansionTabViewTests
                 var row = Assert.IsAssignableFrom<Control>(list.ContainerFromIndex(0));
                 var visibleText = row.GetVisualDescendants().OfType<TextBlock>()
                     .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
-                Assert.Contains(":open", visibleText);
-                Assert.Contains(path, visibleText);
+                Assert.Contains(":open", visibleText, StringComparer.Ordinal);
+                Assert.Contains(path, visibleText, StringComparer.Ordinal);
             }
             finally
             {

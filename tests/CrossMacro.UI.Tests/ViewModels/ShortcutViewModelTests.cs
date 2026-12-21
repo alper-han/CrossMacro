@@ -107,9 +107,9 @@ public sealed class ShortcutViewModelTests : IDisposable
             uiDispatcher: ImmediateUiDispatcher.Instance);
         await vm.InitializeAsync();
         Assert.Equal("0 items", vm.TaskCountText);
-        await vm.AddTaskCommand.ExecuteAsync(null);
+        await vm.AddTaskCommand.ExecuteAsync(parameter: null);
         Assert.Equal("1 item", vm.TaskCountText);
-        await vm.AddTaskCommand.ExecuteAsync(null);
+        await vm.AddTaskCommand.ExecuteAsync(parameter: null);
         Assert.Equal("2 items", vm.TaskCountText);
     }
 

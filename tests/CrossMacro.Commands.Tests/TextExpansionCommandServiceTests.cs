@@ -59,17 +59,17 @@ public sealed class TextExpansionCommandServiceTests : IDisposable
         var service = CreateService();
         var token = TestContext.Current.CancellationToken;
         var added = await service.AddAsync(":job", "", PasteMethod.CtrlV, TextInsertionMode.Paste,
-            DirectTypingMethod.FastBatch, null, token, path);
+            DirectTypingMethod.FastBatch, profileIdentifier: null, token, path);
         Assert.True(added.Success);
         var entry = Assert.Single(entries);
         Assert.Equal(path, entry.MacroFilePath);
         Assert.Empty(entry.Replacement);
         File.Delete(path);
-        Assert.True((await service.DisableAsync(":job", null, token)).Success);
+        Assert.True((await service.DisableAsync(":job", profileIdentifier: null, token)).Success);
 
-        var list = await service.ListAsync(null, token);
-        var test = await service.TestAsync(":JOB", null, token);
-        var enabled = await service.EnableAsync(":job", null, token);
+        var list = await service.ListAsync(profileIdentifier: null, token);
+        var test = await service.TestAsync(":JOB", profileIdentifier: null, token);
+        var enabled = await service.EnableAsync(":job", profileIdentifier: null, token);
 
         Assert.Equal(path, Assert.Single(Assert.IsType<TextExpansionListData>(list.Data).Expansions).MacroFilePath);
         Assert.Equal(path, Assert.IsType<TextExpansionTestData>(test.Data).Expansion?.MacroFilePath);
@@ -98,7 +98,7 @@ public sealed class TextExpansionCommandServiceTests : IDisposable
         _ = _storage.LoadAsync().Returns(new List<TextExpansionEntry>());
 
         var result = await CreateService().AddAsync(":job", replacement, PasteMethod.CtrlV, TextInsertionMode.Paste,
-            DirectTypingMethod.FastBatch, null, TestContext.Current.CancellationToken, input);
+            DirectTypingMethod.FastBatch, profileIdentifier: null, TestContext.Current.CancellationToken, input);
 
         Assert.False(result.Success);
         Assert.Equal(expectedOutcome, result.Outcome);

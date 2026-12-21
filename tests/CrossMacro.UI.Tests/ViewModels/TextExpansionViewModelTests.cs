@@ -155,17 +155,17 @@ public sealed class TextExpansionViewModelTests : IDisposable
 
         Assert.False(_viewModel.IsDirectTypingMethodSelectorVisible);
         Assert.Empty(_viewModel.ReplacementInput);
-        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
         _ = _dialogService.ShowOpenFileDialogAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
             .Returns(Path.GetFullPath("discarded.macro"));
-        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
-        Assert.True(_viewModel.AddExpansionCommand.CanExecute(null));
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(parameter: null);
+        Assert.True(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
 
         _viewModel.IsInsertText = true;
         Assert.Null(_viewModel.SelectedMacroFilePath);
-        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
         _viewModel.ReplacementInput = "new text";
-        await _viewModel.AddExpansionCommand.ExecuteAsync(null);
+        await _viewModel.AddExpansionCommand.ExecuteAsync(parameter: null);
 
         var saved = Assert.Single(_viewModel.Expansions);
         Assert.Equal(":switch", saved.Trigger);
@@ -185,18 +185,18 @@ public sealed class TextExpansionViewModelTests : IDisposable
             .Returns(Task.FromResult<string?>(Path.GetFullPath("wrong.txt")), Task.FromResult<string?>(macro), Task.FromResult<string?>(null));
         _viewModel.IsRunMacro = true;
         _viewModel.TriggerInput = ":test";
-        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
-        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(parameter: null);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
         Assert.Null(_viewModel.SelectedMacroFilePath);
 
         _viewModel.TriggerInput = "  ";
-        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
-        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(parameter: null);
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
         _viewModel.TriggerInput = ":test";
-        await _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        await _viewModel.BrowseMacroCommand.ExecuteAsync(parameter: null);
         Assert.Equal(macro, _viewModel.SelectedMacroFilePath);
-        Assert.True(_viewModel.AddExpansionCommand.CanExecute(null));
-        await _viewModel.AddExpansionCommand.ExecuteAsync(null);
+        Assert.True(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
+        await _viewModel.AddExpansionCommand.ExecuteAsync(parameter: null);
 
         await _storageService.Received(1).SaveAsync(Arg.Is<IEnumerable<TextExpansionEntry>>(entries =>
             entries.Single().MacroFilePath == macro && entries.Single().Replacement == string.Empty));
@@ -211,7 +211,7 @@ public sealed class TextExpansionViewModelTests : IDisposable
         _ = _dialogService.ShowOpenFileDialogAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FileDialogFilter>>())
             .Returns(selection.Task);
         _viewModel.IsRunMacro = true;
-        var browse = _viewModel.BrowseMacroCommand.ExecuteAsync(null);
+        var browse = _viewModel.BrowseMacroCommand.ExecuteAsync(parameter: null);
 
         await _viewModel.RefreshProfileDataAsync();
         _viewModel.IsRunMacro = true;
@@ -220,7 +220,7 @@ public sealed class TextExpansionViewModelTests : IDisposable
         await browse;
 
         Assert.Null(_viewModel.SelectedMacroFilePath);
-        Assert.False(_viewModel.AddExpansionCommand.CanExecute(null));
+        Assert.False(_viewModel.AddExpansionCommand.CanExecute(parameter: null));
     }
 
     [Fact]

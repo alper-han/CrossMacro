@@ -42,13 +42,14 @@ public sealed class TextExpansionMacroTests
         var capture = Substitute.For<IInputCapture>();
         await using var executor = new TextExpansionExecutor(clipboard, layout, CreateSimulator, new PacedTimeProvider(),
             files, () => new MacroPlayer(new PlaybackValidator(mapper, provider: null),
-                MacroPlayerTestFactory.CreateDependencies(null, mapper, CreateSimulator)));
+                MacroPlayerTestFactory.CreateDependencies(positionProvider: null, mapper, CreateSimulator)));
         var clock = new FakeTimeProvider();
         using var service = new TextExpansionService(settings, storage, () => capture, new InputProcessor(layout), new TextBufferState(), executor, clock);
         service.Start();
         foreach (var (code, character) in new[] { (51, ','), (35, 'h'), (23, 'i') })
         {
-            _ = layout.GetCharFromKeyCode(code, false, false, false, false, false, false).Returns(character);
+            _ = layout.GetCharFromKeyCode(code, leftShift: false, rightShift: false, rightAlt: false,
+                leftAlt: false, leftCtrl: false, capsLock: false).Returns(character);
             foreach (var value in new[] { 1, 0 })
             {
                 capture.InputReceived += Raise.Event<EventHandler<CapturedInputEventArgs>>(this,

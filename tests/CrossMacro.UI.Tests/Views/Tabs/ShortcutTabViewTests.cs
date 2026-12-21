@@ -93,16 +93,16 @@ public sealed class ShortcutTabViewTests
                 await HeadlessTestRunner.WaitUntilAsync(() => loop.IsChecked is true, token);
 
                 Assert.True(toggle.IsChecked);
-                held.SetCurrentValue(RadioButton.IsCheckedProperty, true);
+                held.SetCurrentValue(RadioButton.IsCheckedProperty, value: true);
                 Assert.True(editor.ToCore().RunWhileHeld);
                 Assert.False(editor.ToCore().LoopEnabled);
                 Assert.False(count.IsVisible);
-                toggle.SetCurrentValue(RadioButton.IsCheckedProperty, true);
+                toggle.SetCurrentValue(RadioButton.IsCheckedProperty, value: true);
                 Assert.True(count.IsVisible);
                 Assert.True(editor.ToCore().LoopEnabled);
                 Assert.False(editor.ToCore().RunWhileHeld);
 
-                release.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+                release.SetCurrentValue(CheckBox.IsCheckedProperty, value: true);
                 Assert.True(press.IsChecked);
                 Assert.False(loop.IsVisible);
                 Assert.False(loopControls.IsVisible);
@@ -111,13 +111,13 @@ public sealed class ShortcutTabViewTests
                 Assert.Equal("single.macro", view.FindControl<TextBlock>("PressMacroFileName")!.Text);
 
                 editor.ReleaseMacroFilePath = "up.macro";
-                press.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+                press.SetCurrentValue(CheckBox.IsCheckedProperty, value: false);
                 Assert.False(firstPicker.IsVisible);
                 Assert.True(secondPicker.IsVisible);
                 Assert.Equal("up.macro", view.FindControl<TextBlock>("ReleaseMacroFileName")!.Text);
                 Assert.Equal("up.macro", editor.ToCore().MacroFilePath);
 
-                release.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+                release.SetCurrentValue(CheckBox.IsCheckedProperty, value: false);
                 Assert.True(press.IsChecked);
                 Assert.True(firstPicker.IsVisible);
                 Assert.False(secondPicker.IsVisible);

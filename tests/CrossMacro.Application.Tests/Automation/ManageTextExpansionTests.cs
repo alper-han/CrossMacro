@@ -138,7 +138,7 @@ public sealed class ManageTextExpansionTests : IDisposable
     [Fact]
     public async Task SetEnabled_OnlyChangesTheRequestedEntryAndPreservesInsertionOptions()
     {
-        var entry = new TextExpansionEntry(":a", "1", true, PasteMethod.ShiftInsert,
+        var entry = new TextExpansionEntry(":a", "1", isEnabled: true, PasteMethod.ShiftInsert,
             TextInsertionMode.DirectTyping, DirectTypingMethod.CompatibleKeyByKey);
         _ = _store.LoadAsync().Returns(new List<TextExpansionEntry> { new(":other", "2"), entry });
 
@@ -161,7 +161,7 @@ public sealed class ManageTextExpansionTests : IDisposable
         using var directory = new TempDirectory();
         var path = directory.WriteFile("job.macro");
         var cached = new TextExpansionEntry(":job", "", isEnabled: false) { MacroFilePath = path };
-        _ = _store.IsLoaded.Returns(true);
+        _ = _store.IsLoaded.Returns(returnThis: true);
         _ = _store.GetCurrent().Returns(_ => new List<TextExpansionEntry> { cached });
         _ = _store.SaveAsync(Arg.Any<IEnumerable<TextExpansionEntry>>()).Returns(Task.FromException(new IOException("write failed")));
 
@@ -193,7 +193,7 @@ public sealed class ManageTextExpansionTests : IDisposable
             throw new UnauthorizedAccessException();
         }, () => add
             ? manage.AddAsync(entry, "work", token)
-            : manage.SetEnabledAsync(":JOB", true, "work", token)));
+            : manage.SetEnabledAsync(":JOB", enabled: true, "work", token)));
 
         if (add)
         {

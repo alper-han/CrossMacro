@@ -45,7 +45,7 @@ public sealed class ShortcutPressReleaseTests
             MacroFilePath = "single.macro",
             Hotkeys = { "F9" },
             RunWhileHeld = true,
-            IsEnabled = true
+            IsEnabled = true,
         });
         Assert.True(editor.LoopEnabled);
         Assert.True(editor.RunWhileHeld);
@@ -97,7 +97,7 @@ public sealed class ShortcutPressReleaseTests
                 MacroFilePath = "press.macro",
                 ReleaseMacroFilePath = "previous-release.macro",
                 RunOnPressAndRelease = true,
-                Hotkeys = { "F9" }
+                Hotkeys = { "F9" },
             };
             runtime.Tasks.Returns(new ObservableCollection<ShortcutTask> { source });
             var dialogs = Substitute.For<IDialogService>();

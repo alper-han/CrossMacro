@@ -86,7 +86,7 @@ public sealed class CliJsonPayloadContractTests
         },
         {
             "text-expansion-macro",
-            new TextExpansionTestData(true, new TextExpansionData(":job", "", true, "CtrlV", "Paste", "FastBatch", "/job.macro")),
+            new TextExpansionTestData(Found: true, new TextExpansionData(":job", "", IsEnabled: true, "CtrlV", "Paste", "FastBatch", "/job.macro")),
             """{"found":true,"expansion":{"trigger":":job","replacement":"","isEnabled":true,"method":"CtrlV","insertionMode":"Paste","directTypingMethod":"FastBatch","macroFilePath":"/job.macro"}}"""
         },
         { "text-expansion-test", new TextExpansionTestData(Found: false, Expansion: null), """{"found":false,"expansion":null}""" },

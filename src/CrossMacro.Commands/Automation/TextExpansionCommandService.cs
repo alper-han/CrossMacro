@@ -38,8 +38,8 @@ public sealed class TextExpansionCommandService(IManageTextExpansion manageTextE
 
         if (macroFilePath is not null)
         {
-            if (!string.IsNullOrEmpty(replacement) || method != PasteMethod.CtrlV
-                || insertionMode != TextInsertionMode.Paste || directTypingMethod != DirectTypingMethod.FastBatch)
+            if (!string.IsNullOrEmpty(replacement) || method is not PasteMethod.CtrlV
+                || insertionMode is not TextInsertionMode.Paste || directTypingMethod is not DirectTypingMethod.FastBatch)
             {
                 return OperationResult.Fail(ExecutionOutcomeCode.InvalidArguments, "A macro expansion cannot include replacement text or insertion options.");
             }

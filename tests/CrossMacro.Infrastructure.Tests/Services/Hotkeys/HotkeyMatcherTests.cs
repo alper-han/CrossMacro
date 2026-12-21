@@ -25,6 +25,33 @@ public sealed class HotkeyMatcherTests
         _ = result.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(InputEventCode.KEY_LEFTCTRL, InputEventCode.KEY_RIGHTCTRL, true)]
+    [InlineData(InputEventCode.KEY_LEFTSHIFT, InputEventCode.KEY_RIGHTSHIFT, true)]
+    [InlineData(InputEventCode.KEY_LEFTMETA, InputEventCode.KEY_RIGHTMETA, true)]
+    [InlineData(InputEventCode.KEY_LEFTALT, InputEventCode.KEY_RIGHTALT, false)]
+    [InlineData(InputEventCode.KEY_RIGHTALT, InputEventCode.KEY_LEFTALT, false)]
+    [InlineData(InputEventCode.KEY_LEFTCTRL, InputEventCode.KEY_RIGHTSHIFT, false)]
+    public void TryMatch_UsesCapturedModifierFamilies(int required, int pressed, bool expected)
+    {
+        var mapping = new HotkeyMapping { MainKey = InputEventCode.KEY_ENTER, RequiredModifiers = { required } };
+
+        Assert.Equal(expected, _matcher.TryMatch(mapping.MainKey, new HashSet<int> { pressed }, mapping, "action"));
+    }
+
+    [Fact]
+    public void TryMatch_BothCtrlKeysCannotReplaceMissingShift()
+    {
+        var mapping = new HotkeyMapping
+        {
+            MainKey = InputEventCode.KEY_ENTER,
+            RequiredModifiers = { InputEventCode.KEY_LEFTCTRL, InputEventCode.KEY_LEFTSHIFT },
+        };
+        var pressed = new HashSet<int> { InputEventCode.KEY_LEFTCTRL, InputEventCode.KEY_RIGHTCTRL };
+
+        Assert.False(_matcher.TryMatch(mapping.MainKey, pressed, mapping, "action"));
+    }
+
     [Fact]
     public void TryMatch_ReturnsFalse_WhenKeyDoesNotMatch()
     {

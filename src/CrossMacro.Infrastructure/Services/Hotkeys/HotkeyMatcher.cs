@@ -20,9 +20,7 @@ public sealed class HotkeyMatcher(TimeProvider? timeProvider = null)
         ArgumentNullException.ThrowIfNull(mapping);
         ArgumentNullException.ThrowIfNull(actionName);
 
-        if (mapping.MainKey != keyCode
-            || modifiers.Count != mapping.RequiredModifiers.Count
-            || !mapping.RequiredModifiers.All(modifiers.Contains))
+        if (mapping.MainKey != keyCode || !ModifiersMatch(modifiers, mapping.RequiredModifiers))
         {
             return false;
         }
@@ -37,6 +35,37 @@ public sealed class HotkeyMatcher(TimeProvider? timeProvider = null)
             }
 
             _lastPressTimestamps[actionName] = now;
+        }
+
+        return true;
+    }
+
+    private static bool ModifiersMatch(IReadOnlySet<int> pressed, ISet<int> required)
+    {
+        if (pressed.Count != required.Count)
+        {
+            return false;
+        }
+
+        foreach (var code in required)
+        {
+            if (pressed.Contains(code))
+            {
+                continue;
+            }
+
+            // Ctrl, Shift and Super are captured without a side. Alt and AltGr are distinct.
+            var right = code switch
+            {
+                InputEventCode.KEY_LEFTCTRL => InputEventCode.KEY_RIGHTCTRL,
+                InputEventCode.KEY_LEFTSHIFT => InputEventCode.KEY_RIGHTSHIFT,
+                InputEventCode.KEY_LEFTMETA => InputEventCode.KEY_RIGHTMETA,
+                _ => -1,
+            };
+            if (right is -1 || required.Contains(right) || !pressed.Contains(right))
+            {
+                return false;
+            }
         }
 
         return true;

@@ -32,7 +32,7 @@ public sealed class SettingsTabViewTests
                 foreach (var code in (string[])["tr", "zh", "en"])
                 {
                     token.ThrowIfCancellationRequested();
-                    language.SelectedItem = viewModel.AvailableLanguages.Single(option => option.Code == code);
+                    language.SelectedItem = viewModel.AvailableLanguages.Single(option => string.Equals(option.Code, code, StringComparison.Ordinal));
                     window.UpdateLayout();
 
                     Assert.Same(viewModel.LogLevels.Single(option => option.Value is "Information"), logLevel.SelectedItem);

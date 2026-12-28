@@ -336,6 +336,21 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>PARAR A REPRODUÇÃO</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>Estas configurações se aplicam a todas as macros reproduzidas nesta aba.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Macro a reproduzir</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Ciclo sequencial ({0}), começando por</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Reproduzindo agora</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>Nenhuma macro selecionada. Grave uma ou carregue-a em Arquivos.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>Dica: um número de loops igual a 0 significa loop infinito</value>
   </data>

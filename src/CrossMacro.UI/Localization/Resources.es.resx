@@ -336,6 +336,21 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>DETENER LA REPRODUCCIÓN</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>Estos ajustes se aplican a todas las macros reproducidas desde esta pestaña.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Macro que se reproducirá</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Ciclo secuencial ({0}), empezando por</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Reproduciendo ahora</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>Ninguna macro seleccionada. Grabe una o cárguela desde Archivos.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>Consejo: un número de bucles igual a 0 significa un bucle infinito</value>
   </data>

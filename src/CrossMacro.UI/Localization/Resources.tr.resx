@@ -352,6 +352,21 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>OYNATMAYI DURDUR</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>Bu ayarlar bu sekmeden oynatılan tüm makrolara uygulanır.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Oynatılacak makro</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Ardışık oynatma ({0}), ilk makro</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Şu an oynatılan</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>Seçili makro yok. Kaydedin veya Dosyalar'dan yükleyin.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>İpucu: Döngü Sayısı 0 ise sonsuz döngü anlamına gelir</value>
   </data>

@@ -336,6 +336,21 @@
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>إيقاف التشغيل</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>تنطبق هذه الإعدادات على كل ماكرو يتم تشغيله من علامة التبويب هذه.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>الماكرو المراد تشغيله</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>دورة متسلسلة ({0})، بدءًا من</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>قيد التشغيل الآن</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>لم يتم تحديد ماكرو. سجّل واحدًا أو حمّله من الملفات.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>نصيحة: عدد الحلقات 0 يعني حلقة لا نهائية</value>
   </data>

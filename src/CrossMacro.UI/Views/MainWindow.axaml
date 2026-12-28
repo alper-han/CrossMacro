@@ -186,98 +186,99 @@
                                VerticalAlignment="Center"/>
                 </Grid>
                 
-                <!-- Update Notification (Overlay) -->
-                <Border Grid.Row="2"
-                        Background="{DynamicResource SurfaceBrush}"
-                        BorderBrush="{DynamicResource TextSecondaryBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="12"
-                        Margin="0,0,20,20"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Bottom"
-                        IsVisible="{Binding IsUpdateNotificationVisible}"
-                        BoxShadow="{DynamicResource ShadowOverlayCard}">
-                    <Border.Transitions>
-                        <Transitions>
-                            <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
-                            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/>
-                        </Transitions>
-                    </Border.Transitions>
-                    
-                    <StackPanel Spacing="8" Width="240">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{localization:Loc MainWindow_UpdateAvailableTitle}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding UpdateAvailableVersionText}"
-                                          Classes="field-label"/>
+                <!-- Notifications (Overlay): top right, clear of controls pinned to the bottom of a page -->
+                <StackPanel Grid.Row="2"
+                            Spacing="8"
+                            Margin="0,8,20,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top">
+                    <!-- App Notification -->
+                    <Border Classes="notice-card floating"
+                            Classes.success="{Binding IsAppNotificationSuccess}"
+                            Classes.warning="{Binding IsAppNotificationWarning}"
+                            Classes.error="{Binding IsAppNotificationError}"
+                            Padding="12"
+                            HorizontalAlignment="Right"
+                            MaxWidth="360"
+                            IsVisible="{Binding IsAppNotificationVisible}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <icons:EmojiAppIcon Grid.Column="0"
+                                                Icon="{Binding AppNotificationIcon}"
+                                                Width="18"
+                                                Height="18"
+                                                VerticalAlignment="Top"/>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="{Binding AppNotificationTitle}"
+                                           Classes="notice-title"/>
+                                <TextBlock Text="{Binding AppNotificationMessage}"
+                                           Classes="notice-message"
+                                           TextWrapping="Wrap"/>
                             </StackPanel>
-
-                             <Button Grid.Column="1"
-                                     Command="{Binding DismissUpdateNotificationCommand}"
-                                     Background="Transparent"
-                                     Padding="4"
-                                     VerticalAlignment="Top"
-                                     Margin="8,-4,-4,0">
+                            <Button Grid.Column="2"
+                                    Classes="flat titlebar-button"
+                                    Padding="4"
+                                    VerticalAlignment="Top"
+                                    Click="OnDismissAppNotification"
+                                    ToolTip.Tip="{localization:Loc MainWindow_DismissTooltip}">
                                 <PathIcon Data="{icons:AppIcon Close}"
                                           Width="11"
                                           Height="11"
                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Button>
                         </Grid>
-                        
-                        <Button Command="{Binding OpenUpdateUrlCommand}"
-                                HorizontalAlignment="Stretch"
-                                Background="{DynamicResource PrimaryBrush}"
-                                Foreground="{DynamicResource TextOnPrimaryBrush}"
-                                CornerRadius="4"
-                                Padding="6">
-                            <TextBlock Text="{localization:Loc MainWindow_ViewOnGitHub}" 
-                                      HorizontalAlignment="Center" 
-                                      FontSize="12"
-                                      FontWeight="SemiBold"/>
-                        </Button>
-                    </StackPanel>
-                </Border>
+                    </Border>
 
-                <!-- App Notification (Overlay) -->
-                <Border Grid.Row="2"
-                        Classes="notice-card floating"
-                        Classes.success="{Binding IsAppNotificationSuccess}"
-                        Classes.warning="{Binding IsAppNotificationWarning}"
-                        Classes.error="{Binding IsAppNotificationError}"
-                        Padding="12"
-                        Margin="0,8,20,0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        MaxWidth="360"
-                        IsVisible="{Binding IsAppNotificationVisible}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                        <icons:EmojiAppIcon Grid.Column="0"
-                                            Icon="{Binding AppNotificationIcon}"
-                                            Width="18"
-                                            Height="18"
-                                            VerticalAlignment="Top"/>
-                        <StackPanel Grid.Column="1" Spacing="3">
-                            <TextBlock Text="{Binding AppNotificationTitle}"
-                                       Classes="notice-title"/>
-                            <TextBlock Text="{Binding AppNotificationMessage}"
-                                       Classes="notice-message"
-                                       TextWrapping="Wrap"/>
+                    <!-- Update Notification -->
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource TextSecondaryBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12"
+                            HorizontalAlignment="Right"
+                            IsVisible="{Binding IsUpdateNotificationVisible}"
+                            BoxShadow="{DynamicResource ShadowOverlayCard}">
+                        <Border.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+                                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/>
+                            </Transitions>
+                        </Border.Transitions>
+
+                        <StackPanel Spacing="8" Width="240">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{localization:Loc MainWindow_UpdateAvailableTitle}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding UpdateAvailableVersionText}"
+                                              Classes="field-label"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Command="{Binding DismissUpdateNotificationCommand}"
+                                        Background="Transparent"
+                                        Padding="4"
+                                        VerticalAlignment="Top"
+                                        Margin="8,-4,-4,0">
+                                    <PathIcon Data="{icons:AppIcon Close}"
+                                              Width="11"
+                                              Height="11"
+                                              Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Button>
+                            </Grid>
+
+                            <Button Command="{Binding OpenUpdateUrlCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    Background="{DynamicResource PrimaryBrush}"
+                                    Foreground="{DynamicResource TextOnPrimaryBrush}"
+                                    CornerRadius="4"
+                                    Padding="6">
+                                <TextBlock Text="{localization:Loc MainWindow_ViewOnGitHub}"
+                                          HorizontalAlignment="Center"
+                                          FontSize="12"
+                                          FontWeight="SemiBold"/>
+                            </Button>
                         </StackPanel>
-                        <Button Grid.Column="2"
-                                Classes="flat titlebar-button"
-                                Padding="4"
-                                VerticalAlignment="Top"
-                                Click="OnDismissAppNotification"
-                                ToolTip.Tip="{localization:Loc MainWindow_DismissTooltip}">
-                            <PathIcon Data="{icons:AppIcon Close}"
-                                      Width="11"
-                                      Height="11"
-                                      Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </Button>
-                    </Grid>
-                </Border>
+                    </Border>
+                </StackPanel>
 
             </Grid>
         </SplitView.Content>

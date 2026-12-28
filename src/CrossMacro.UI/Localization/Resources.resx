@@ -355,6 +355,21 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>STOP PLAYBACK</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>These settings apply to every macro played from this tab.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Macro to play</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Sequential cycle ({0}), starting with</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Now playing</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>No macro selected. Record one or load it from Files.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>Tip: Loop Count 0 means infinite loop</value>
   </data>

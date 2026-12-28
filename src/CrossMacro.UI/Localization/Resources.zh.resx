@@ -336,6 +336,21 @@
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>停止播放</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>这些设置适用于从此选项卡播放的所有宏。</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>要播放的宏</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>顺序循环（{0}），起始宏</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>正在播放</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>未选择宏。请录制一个宏或从“文件”中加载。</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>提示：循环次数为 0 表示无限循环</value>
   </data>

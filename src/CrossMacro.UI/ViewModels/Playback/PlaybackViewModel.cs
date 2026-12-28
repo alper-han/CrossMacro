@@ -69,13 +69,12 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
             _loadedMacroSession,
             _sequence,
             () => StopRequested,
+            item => TargetMacro = item,
             ApplyPlaybackStatus,
             BuildSequenceMacroPlaybackOptions,
             ResolveSequenceCycleDelayMs);
 
-        _loadedMacroSession.SelectedMacroChanged += OnLoadedMacroSelectionChanged;
-        _loadedMacroSession.SelectedMacroUpdated += OnLoadedMacroUpdated;
-        _loadedMacroSession.PlaybackModeChanged += OnLoadedMacroPlaybackModeChanged;
+        _loadedMacroSession.SessionStateChanged += OnLoadedMacroSessionChanged;
         LocalizationService.CultureChanged += OnCultureChanged;
 
         _player.StateChanged += OnPlayerStateChanged;
@@ -124,6 +123,8 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
     {
         PostToUiThread(() =>
         {
+            OnPropertyChanged(nameof(TargetMacroCaption));
+
             if (IsPlaying && !IsPaused && !StopRequested)
             {
                 ApplyPlaybackStatus();
@@ -155,8 +156,10 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
             if (field != value)
             {
                 field = value;
+                if (!value) { TargetMacro = null; }
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanPlayMacro));
+                OnPropertyChanged(nameof(TargetMacroCaption));
                 PlaybackStateChanged?.Invoke(this, value);
             }
         }
@@ -191,6 +194,43 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         PlaybackExecutionPlanner.GetPreviewMacro(_loadedMacroSession));
 
     public bool CanPlayMacro => HasMacro && !IsPlaying && CanPlayMacroExternal;
+
+    /// <summary>
+    /// The macro being played, or, when none was set, the one the play button would start with.
+    /// A macro added during playback moves the selection but not the running macro.
+    /// </summary>
+    public LoadedMacroListItem? TargetMacro
+    {
+        get => field ?? PlaybackExecutionPlanner.GetPreviewItem(_loadedMacroSession);
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string TargetMacroCaption
+    {
+        get
+        {
+            if (TargetMacro is null)
+            {
+                return LocalizationService["Playback_NoMacroSelected"];
+            }
+
+            if (IsPlaying)
+            {
+                return LocalizationService["Playback_NowPlaying"];
+            }
+
+            return _loadedMacroSession.PlaybackMode is LoadedMacroPlaybackMode.SequentialCycle
+                ? string.Format(
+                    LocalizationService.CurrentCulture,
+                    LocalizationService["Playback_SequenceStartMacro"],
+                    _loadedMacroSession.Count)
+                : LocalizationService["Playback_MacroToPlay"];
+        }
+    }
 
     public async Task PlayMacroAsync()
     {
@@ -240,6 +280,7 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
 
     private async Task PlayMacroCoreAsync(PlaybackSession session)
     {
+        var startMacro = TargetMacro;
         var executionPlan = PlaybackExecutionPlanner.CreatePlan(_loadedMacroSession);
         if (executionPlan.MacroWithoutEventsName is { } macroWithoutEventsName)
         {
@@ -273,7 +314,7 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
 
         try
         {
-            await MarkPlaybackStartedAsync(session).ConfigureAwait(false);
+            await MarkPlaybackStartedAsync(session, startMacro).ConfigureAwait(false);
 
             await WaitForCountdownAsync(session.Token).ConfigureAwait(false);
             if (StopRequested)
@@ -317,7 +358,7 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         }
     }
 
-    private Task MarkPlaybackStartedAsync(PlaybackSession session)
+    private Task MarkPlaybackStartedAsync(PlaybackSession session, LoadedMacroListItem? startMacro)
     {
         return UiDispatcher.InvokeAsync(() =>
         {
@@ -326,6 +367,7 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
                 session.Token.ThrowIfCancellationRequested();
                 if (_disposed || !CanPlayMacroExternal) { session.RequestStop(_player); return Task.CompletedTask; }
                 _sequence.Reset();
+                TargetMacro = startMacro;
                 IsPlaying = true;
                 IsPaused = false;
             }
@@ -456,9 +498,7 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         _player.StateChanged -= OnPlayerStateChanged;
 
         LocalizationService.CultureChanged -= OnCultureChanged;
-        _loadedMacroSession.SelectedMacroChanged -= OnLoadedMacroSelectionChanged;
-        _loadedMacroSession.SelectedMacroUpdated -= OnLoadedMacroUpdated;
-        _loadedMacroSession.PlaybackModeChanged -= OnLoadedMacroPlaybackModeChanged;
+        _loadedMacroSession.SessionStateChanged -= OnLoadedMacroSessionChanged;
     }
 
     private async Task WaitForCountdownAsync(CancellationToken cancellationToken)
@@ -519,25 +559,15 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
         return min == max ? min : _randomInclusive(min, max);
     }
 
-    private void OnLoadedMacroSelectionChanged(object? sender, EventArgs e)
+    private void OnLoadedMacroSessionChanged(object? sender, EventArgs e)
     {
-        PostToUiThread(NotifyPlaybackAvailabilityChanged);
-    }
-
-    private void OnLoadedMacroUpdated(object? sender, EventArgs e)
-    {
-        PostToUiThread(NotifyPlaybackAvailabilityChanged);
-    }
-
-    private void OnLoadedMacroPlaybackModeChanged(object? sender, EventArgs e)
-    {
-        PostToUiThread(NotifyPlaybackAvailabilityChanged);
-    }
-
-    private void NotifyPlaybackAvailabilityChanged()
-    {
-        OnPropertyChanged(nameof(HasMacro));
-        OnPropertyChanged(nameof(CanPlayMacro));
+        PostToUiThread(() =>
+        {
+            OnPropertyChanged(nameof(HasMacro));
+            OnPropertyChanged(nameof(CanPlayMacro));
+            OnPropertyChanged(nameof(TargetMacro));
+            OnPropertyChanged(nameof(TargetMacroCaption));
+        });
     }
 
     private Task UpdatePlaybackStatusAsync()

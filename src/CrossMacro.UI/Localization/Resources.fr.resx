@@ -336,6 +336,21 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>ARRÊTER LA LECTURE</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>Ces réglages s'appliquent à toutes les macros lues depuis cet onglet.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Macro à lire</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Cycle séquentiel ({0}), en commençant par</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Lecture en cours</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>Aucune macro sélectionnée. Enregistrez-en une ou chargez-la depuis Fichiers.</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>Astuce : un nombre de boucles à 0 signifie une boucle infinie</value>
   </data>

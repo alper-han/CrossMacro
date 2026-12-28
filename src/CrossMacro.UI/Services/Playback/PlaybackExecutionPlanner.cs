@@ -36,23 +36,18 @@ internal static class PlaybackExecutionPlanner
         return new PlaybackExecutionPlan(mode, sequenceSnapshot[0].Macro, sequenceSnapshot, MacroWithoutEventsName: null);
     }
 
-    public static MacroSequence? GetPreviewMacro(LoadedMacroSession loadedMacroSession)
+    public static MacroSequence? GetPreviewMacro(LoadedMacroSession loadedMacroSession) =>
+        GetPreviewItem(loadedMacroSession)?.Macro;
+
+    /// <summary>The list item playback starts with: the selection, or the first loaded macro in a sequential cycle.</summary>
+    public static LoadedMacroListItem? GetPreviewItem(LoadedMacroSession loadedMacroSession)
     {
         ArgumentNullException.ThrowIfNull(loadedMacroSession);
 
-        if (GetEffectivePlaybackMode(loadedMacroSession) is not LoadedMacroPlaybackMode.SequentialCycle)
-        {
-            return loadedMacroSession.SelectedMacro;
-        }
-
-        if (loadedMacroSession.SelectedMacro is not null)
-        {
-            return loadedMacroSession.SelectedMacro;
-        }
-
-        return loadedMacroSession.Count > 0
-            ? loadedMacroSession.LoadedMacros[0].Macro
-            : null;
+        return loadedMacroSession.SelectedMacroItem
+            ?? (GetEffectivePlaybackMode(loadedMacroSession) is LoadedMacroPlaybackMode.SequentialCycle
+                ? loadedMacroSession.LoadedMacros[0]
+                : null);
     }
 
     public static bool HasPlayableEvents(MacroSequence? macro)

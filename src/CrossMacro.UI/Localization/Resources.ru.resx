@@ -336,6 +336,21 @@
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>ОСТАНОВИТЬ ВОСПРОИЗВЕДЕНИЕ</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>Эти настройки применяются ко всем макросам, запускаемым с этой вкладки.</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>Макрос для воспроизведения</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>Последовательный цикл ({0}), начиная с</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>Сейчас воспроизводится</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>Макрос не выбран. Запишите его или загрузите на вкладке «Файлы».</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>Совет: при количестве циклов 0 воспроизведение бесконечно</value>
   </data>

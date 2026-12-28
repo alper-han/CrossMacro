@@ -336,6 +336,21 @@
   <data name="Playback_StopPlayback" xml:space="preserve">
     <value>再生を停止する</value>
   </data>
+  <data name="Playback_SettingsScope" xml:space="preserve">
+    <value>これらの設定は、このタブで再生するすべてのマクロに適用されます。</value>
+  </data>
+  <data name="Playback_MacroToPlay" xml:space="preserve">
+    <value>再生するマクロ</value>
+  </data>
+  <data name="Playback_SequenceStartMacro" xml:space="preserve">
+    <value>シーケンシャルサイクル ({0})、開始マクロ</value>
+  </data>
+  <data name="Playback_NowPlaying" xml:space="preserve">
+    <value>再生中</value>
+  </data>
+  <data name="Playback_NoMacroSelected" xml:space="preserve">
+    <value>マクロが選択されていません。記録するか、ファイルから読み込んでください。</value>
+  </data>
   <data name="Playback_LoopTip" xml:space="preserve">
     <value>ヒント: ループ数 0 は無限ループを意味します</value>
   </data>

@@ -7,6 +7,7 @@ internal sealed class PlaybackSequenceRunner(
     LoadedMacroSession loadedMacroSession,
     SequencePlaybackProgress progress,
     Func<bool> isStopRequested,
+    Action<LoadedMacroListItem> setActiveMacro,
     Action applyStatus,
     Func<LoadedMacroListItem, PlaybackOptions> createOptions,
     Func<int> resolveCycleDelayMs)
@@ -53,6 +54,7 @@ internal sealed class PlaybackSequenceRunner(
                 await dispatcher.InvokeAsync(() =>
                 {
                     SelectLiveMacroBySessionId(startItemSessionId);
+                    setActiveMacro(sequenceSnapshot[0]);
                     return Task.CompletedTask;
                 }).ConfigureAwait(false);
                 await WaitBetweenCyclesAsync(cancellationToken).ConfigureAwait(false);
@@ -87,6 +89,7 @@ internal sealed class PlaybackSequenceRunner(
                 progress.MacroName = item.Name;
                 progress.MacroRepeatCount = item.SequenceRepeatCount;
                 SelectLiveMacroBySessionId(item.SessionId);
+                setActiveMacro(item);
                 applyStatus();
                 return Task.CompletedTask;
             }).ConfigureAwait(false);

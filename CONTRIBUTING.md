@@ -273,7 +273,7 @@ Development publication uses `alperhan/crossmacro-git`: **COPR Git Publish**
 (`copr-git.yml`) runs automatically after successful push CI on `dev`, like AUR.
 It verifies the current commit's CI Quality Gate, builds its dev SRPM without
 credentials, and waits for native COPR builds. Both channels read
-`scripts/packaging/rpm/copr-chroots.txt`: Fedora 43/44/45/Rawhide/ELN,
+`scripts/packaging/rpm/copr-chroots.txt`: Fedora 43/44/45/Rawhide,
 CentOS Stream 9/10 (including EPEL Next 9), RHEL 9/10 and AlmaLinux 9
 (with/without EPEL), on x86_64 and aarch64.
 All listed targets must be available; development distributions are included.

@@ -76,7 +76,7 @@ for manual group membership, service activation, and non-systemd constraints.
 For normal use, enable `alperhan/crossmacro`. The
 `alperhan/crossmacro-git` project is only for development/testing and follows
 successful `dev` CI snapshots. Both projects install the `crossmacro` package;
-do not keep both repositories enabled. Targets are Fedora 43/44/45/Rawhide/ELN,
+do not keep both repositories enabled. Targets are Fedora 43/44/45/Rawhide,
 CentOS Stream 9/10 (including EPEL Next 9), RHEL 9/10 and AlmaLinux 9
 (with/without EPEL), on x86_64 and aarch64. Some are development distributions.
 

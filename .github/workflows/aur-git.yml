@@ -56,7 +56,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             git \
             openssh \
-            dotnet-sdk \
+            dotnet-sdk-10.0 \
             clang \
             zlib \
             fontconfig \
@@ -84,6 +84,7 @@ jobs:
       - name: Prepare AUR package files
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$(pwd)"
           source_revision="${SOURCE_SHA}"
           pkgver="$(
             (

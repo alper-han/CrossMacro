@@ -3,6 +3,5 @@
 #:property PublishAot=false
 #:property SelfContained=false
 #:property PackAsTool=false
-#:include CrossMacroCI/*.cs
 
 return CrossMacro.CI.CICommandLine.Run(args);

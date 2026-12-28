@@ -149,18 +149,11 @@
                                 </StackPanel>
 
                                 <!-- Help Tooltip -->
-                                <Border Grid.Column="1" 
-                                        Margin="0,0,12,0" 
-                                        Background="{DynamicResource SurfaceHoverBrush}" 
-                                        CornerRadius="10" 
-                                        Width="20" Height="20"
-                                        VerticalAlignment="Center"
+                                <Border Grid.Column="1"
+                                        Classes="help-badge"
+                                        Margin="0,0,12,0"
                                         ToolTip.Tip="{localization:Loc Recording_ForceRelativeCoordinatesHelp}">
-                                    <TextBlock Text="?" 
-                                               HorizontalAlignment="Center" 
-                                               VerticalAlignment="Center" 
-                                               Classes="field-label" 
-                                               FontWeight="Bold"/>
+                                    <TextBlock Text="?"/>
                                 </Border>
 
                                 <ToggleSwitch Grid.Column="2" 
@@ -186,17 +179,10 @@
                                 </StackPanel>
 
                                 <Border Grid.Column="1"
+                                        Classes="help-badge"
                                         Margin="0,0,12,0"
-                                        Background="{DynamicResource SurfaceHoverBrush}"
-                                        CornerRadius="10"
-                                        Width="20" Height="20"
-                                        VerticalAlignment="Center"
                                         ToolTip.Tip="{localization:Loc Recording_LogicalRelativeCoordinatesHelp}">
-                                    <TextBlock Text="?"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Classes="field-label"
-                                               FontWeight="Bold"/>
+                                    <TextBlock Text="?"/>
                                 </Border>
 
                                 <ToggleSwitch Grid.Column="2"

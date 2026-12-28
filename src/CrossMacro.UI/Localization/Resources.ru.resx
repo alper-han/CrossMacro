@@ -295,13 +295,22 @@
     <value>Строгая скорость</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Лимит отчётов</value>
+    <value>Макс. обновлений мыши в секунду</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>Для наиболее плавной траектории фактическая скорость может быть снижена.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>Сохраняет заданную длительность; плотные траектории могут быть упрощены.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>Сколько раз в секунду может обновляться положение мыши при воспроизведении. Низкое значение может замедлить воспроизведение при плотном движении.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>Сколько раз в секунду может обновляться положение мыши при воспроизведении. Низкое значение может упростить траекторию.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>На сколько пикселей упрощённая траектория может отклоняться от записанной. Если лимит обновлений слишком низкий, отклонение может быть больше.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Допуск траектории</value>

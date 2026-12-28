@@ -78,11 +78,17 @@
                         <StackPanel Grid.Row="1"
                                     Spacing="4"
                                     IsVisible="{Binding ShowPrecisionMotionRate}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <TextBlock Classes="label"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap"
                                            Text="{localization:Loc Playback_StrictSpeedMotionRate}"/>
-                                <TextBlock Classes="caption" Text="/ s"/>
-                            </StackPanel>
+                                <Border Grid.Column="1"
+                                        Classes="help-badge"
+                                        ToolTip.Tip="{localization:Loc Playback_PrecisionMotionRateHelp}">
+                                    <TextBlock Text="?"/>
+                                </Border>
+                            </Grid>
                             <NumericUpDown
                                 Value="{Binding PrecisionMotionEventsPerSecond, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}"
                                 Minimum="60"
@@ -94,39 +100,52 @@
                         </StackPanel>
 
                         <Grid Grid.Row="1"
-                              ColumnDefinitions="*,8,*"
+                              ColumnDefinitions="*,*"
+                              RowDefinitions="Auto,Auto"
+                              ColumnSpacing="16"
+                              RowSpacing="4"
                               IsVisible="{Binding ShowStrictSpeedMotionRate}">
-                            <StackPanel Grid.Column="0" Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Classes="label"
-                                               Text="{localization:Loc Playback_StrictSpeedMotionRate}"/>
-                                    <TextBlock Classes="caption" Text="/ s"/>
-                                </StackPanel>
-                                <NumericUpDown
-                                               Value="{Binding StrictSpeedMotionEventsPerSecond, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}"
-                                               Minimum="60"
-                                               Maximum="10000"
-                                               Increment="100"
-                                               FormatString="0"
-                                               HorizontalAlignment="Stretch"
-                                               IsEnabled="{Binding !IsPlaying}"/>
-                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="label"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Text="{localization:Loc Playback_StrictSpeedMotionRate}"/>
+                                <Border Grid.Column="1"
+                                        Classes="help-badge"
+                                        ToolTip.Tip="{localization:Loc Playback_StrictSpeedMotionRateHelp}">
+                                    <TextBlock Text="?"/>
+                                </Border>
+                            </Grid>
+                            <NumericUpDown Grid.Row="1"
+                                           Value="{Binding StrictSpeedMotionEventsPerSecond, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}"
+                                           Minimum="60"
+                                           Maximum="10000"
+                                           Increment="100"
+                                           FormatString="0"
+                                           HorizontalAlignment="Stretch"
+                                           IsEnabled="{Binding !IsPlaying}"/>
 
-                            <StackPanel Grid.Column="2" Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Classes="label"
-                                               Text="{localization:Loc Playback_MaximumMotionPathError}"/>
-                                    <TextBlock Classes="caption" Text="(px)"/>
-                                </StackPanel>
-                                <NumericUpDown
-                                               Value="{Binding MaximumMotionErrorPixels, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}"
-                                               Minimum="0.25"
-                                               Maximum="500"
-                                               Increment="0.25"
-                                               FormatString="0.##"
-                                               HorizontalAlignment="Stretch"
-                                               IsEnabled="{Binding !IsPlaying}"/>
-                            </StackPanel>
+                            <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="label"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap">
+                                    <Run Text="{localization:Loc Playback_MaximumMotionPathError}"/>
+                                    <Run Text="(px)"/>
+                                </TextBlock>
+                                <Border Grid.Column="1"
+                                        Classes="help-badge"
+                                        ToolTip.Tip="{localization:Loc Playback_MaximumMotionPathErrorHelp}">
+                                    <TextBlock Text="?"/>
+                                </Border>
+                            </Grid>
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Value="{Binding MaximumMotionErrorPixels, Converter={x:Static converters:NumericUpDownValueConverter.Instance}}"
+                                           Minimum="0.25"
+                                           Maximum="500"
+                                           Increment="0.25"
+                                           FormatString="0.##"
+                                           HorizontalAlignment="Stretch"
+                                           IsEnabled="{Binding !IsPlaying}"/>
                         </Grid>
                     </Grid>
                 </StackPanel>

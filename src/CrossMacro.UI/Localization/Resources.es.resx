@@ -295,13 +295,22 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
     <value>Velocidad estricta</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Límite de informes</value>
+    <value>Máx. de actualizaciones del ratón por segundo</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>Trayectoria más suave; la velocidad efectiva puede reducirse.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>Mantiene la duración solicitada; las rutas densas pueden simplificarse.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>Cuántas veces por segundo se puede actualizar la posición del ratón durante la reproducción. Un valor bajo puede ralentizar la reproducción si el movimiento es denso.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>Cuántas veces por segundo se puede actualizar la posición del ratón durante la reproducción. Un valor bajo puede simplificar la trayectoria.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>Cuántos píxeles puede desviarse la trayectoria simplificada de la grabada. Si el límite de actualizaciones es demasiado bajo, la desviación puede ser mayor.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Tolerancia de trayectoria</value>

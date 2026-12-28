@@ -295,13 +295,22 @@
     <value>速度優先</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>レポート上限</value>
+    <value>1秒あたりの最大マウス更新回数</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>最も滑らかな軌跡を優先し、実効速度を下げる場合があります。</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>指定時間を維持し、密な軌跡は簡略化される場合があります。</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>再生中にマウス位置を1秒間に更新できる最大回数です。値が低いと、密な動きで再生が遅くなることがあります。</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>再生中にマウス位置を1秒間に更新できる最大回数です。値が低いと、軌跡が簡略化されることがあります。</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>簡略化された軌跡が記録された軌跡からずれてよい最大ピクセル数です。更新回数の上限が低すぎると、ずれがさらに大きくなることがあります。</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>パス許容誤差</value>

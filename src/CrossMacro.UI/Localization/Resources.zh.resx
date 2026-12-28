@@ -295,13 +295,22 @@
     <value>严格速度</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>报告上限</value>
+    <value>每秒鼠标更新上限</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>优先保持最平滑的路径；实际速度可能降低。</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>保持请求的时长；密集路径可能被简化。</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>播放期间每秒最多更新鼠标位置的次数。数值较低时，密集移动的播放速度可能会变慢。</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>播放期间每秒最多更新鼠标位置的次数。数值较低时，移动路径可能会被简化。</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>简化后的路径与录制路径之间允许的最大偏差（像素）。如果更新上限过低，偏差可能会更大。</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>路径容差</value>

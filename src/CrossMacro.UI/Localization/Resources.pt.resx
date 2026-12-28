@@ -295,13 +295,22 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
     <value>Velocidade estrita</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Limite de relatórios</value>
+    <value>Máx. de atualizações do mouse por segundo</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>Trajeto mais suave; a velocidade efetiva pode ser reduzida.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>Mantém a duração solicitada; trajetos densos podem ser simplificados.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>Quantas vezes por segundo a posição do mouse pode ser atualizada durante a reprodução. Um valor baixo pode deixar a reprodução mais lenta quando o movimento é denso.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>Quantas vezes por segundo a posição do mouse pode ser atualizada durante a reprodução. Um valor baixo pode simplificar o trajeto.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>Quantos pixels o trajeto simplificado pode se desviar do gravado. Se o limite de atualizações for baixo demais, o desvio pode ser maior.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Tolerância de trajeto</value>

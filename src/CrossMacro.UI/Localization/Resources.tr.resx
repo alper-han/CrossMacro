@@ -311,13 +311,22 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
     <value>Katı hız</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Rapor sınırı</value>
+    <value>Saniyedeki en fazla fare güncellemesi</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>En düzgün yol için etkin hız düşürülebilir.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>İstenen süreyi korur; yoğun yollar sadeleştirilebilir.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>Oynatma sırasında fare konumunun saniyede en fazla kaç kez güncelleneceği. Düşük bir değer, yoğun hareketlerde oynatmayı yavaşlatabilir.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>Oynatma sırasında fare konumunun saniyede en fazla kaç kez güncelleneceği. Düşük bir değer, hareket yolunu sadeleştirebilir.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>Sadeleştirilen yolun kaydedilen yoldan en fazla kaç piksel sapabileceği. Güncelleme sınırı buna yetmeyecek kadar düşükse sapma daha büyük olabilir.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Yol toleransı</value>

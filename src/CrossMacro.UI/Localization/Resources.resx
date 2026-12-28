@@ -314,13 +314,22 @@ On records logical desktop-pixel deltas. This option requires access to the glob
     <value>Strict speed</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Report limit</value>
+    <value>Max mouse updates per second</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>Smoothest route; effective speed may be reduced.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>Keeps requested duration; dense paths may be simplified.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>How many times per second the mouse position can be updated during playback. A low value can slow playback down when the movement is dense.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>How many times per second the mouse position can be updated during playback. A low value can simplify the movement path.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>How far, in pixels, the simplified path may stray from the recorded one. If the update limit is too low to allow this, the path can stray further.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Path tolerance</value>

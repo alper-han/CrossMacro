@@ -295,13 +295,22 @@
     <value>سرعة صارمة</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>حد التقارير</value>
+    <value>أقصى عدد لتحديثات الماوس في الثانية</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>أكثر مسار سلاسة؛ قد تنخفض السرعة الفعلية.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>يحافظ على المدة المطلوبة؛ قد تُبسَّط المسارات الكثيفة.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>أقصى عدد لمرات تحديث موضع الماوس في الثانية أثناء التشغيل. قد تؤدي القيمة المنخفضة إلى إبطاء التشغيل عندما تكون الحركة كثيفة.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>أقصى عدد لمرات تحديث موضع الماوس في الثانية أثناء التشغيل. قد تؤدي القيمة المنخفضة إلى تبسيط مسار الحركة.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>أقصى مسافة بالبكسل يمكن أن ينحرف بها المسار المبسّط عن المسار المسجّل. إذا كان حد التحديثات منخفضًا جدًا، فقد يزداد الانحراف.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>سماحية المسار</value>

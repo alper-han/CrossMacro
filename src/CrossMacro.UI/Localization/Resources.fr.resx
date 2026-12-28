@@ -295,13 +295,22 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
     <value>Vitesse stricte</value>
   </data>
   <data name="Playback_StrictSpeedMotionRate" xml:space="preserve">
-    <value>Limite de rapports</value>
+    <value>Mises à jour max. de la souris par seconde</value>
   </data>
   <data name="Playback_PrecisionMotionRateHint" xml:space="preserve">
     <value>Trajet le plus fluide ; la vitesse effective peut être réduite.</value>
   </data>
   <data name="Playback_StrictSpeedMotionRateHint" xml:space="preserve">
     <value>Conserve la durée demandée ; les trajectoires denses peuvent être simplifiées.</value>
+  </data>
+  <data name="Playback_PrecisionMotionRateHelp" xml:space="preserve">
+    <value>Nombre maximal de mises à jour de la position de la souris par seconde pendant la lecture. Une valeur basse peut ralentir la lecture si le mouvement est dense.</value>
+  </data>
+  <data name="Playback_StrictSpeedMotionRateHelp" xml:space="preserve">
+    <value>Nombre maximal de mises à jour de la position de la souris par seconde pendant la lecture. Une valeur basse peut simplifier la trajectoire.</value>
+  </data>
+  <data name="Playback_MaximumMotionPathErrorHelp" xml:space="preserve">
+    <value>Écart maximal, en pixels, entre la trajectoire simplifiée et la trajectoire enregistrée. Si la limite de mises à jour est trop basse, l'écart peut être plus grand.</value>
   </data>
   <data name="Playback_MaximumMotionPathError" xml:space="preserve">
     <value>Tolérance de trajectoire</value>

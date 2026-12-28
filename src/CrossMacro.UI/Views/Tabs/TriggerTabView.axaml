@@ -19,6 +19,26 @@
     <ScrollViewer Padding="10">
         <StackPanel Spacing="16" Margin="0,0,0,50">
 
+            <!-- Unsupported Desktop Notice -->
+            <Border Classes="notice-card warning"
+                    IsVisible="{Binding AreTriggersUnsupported}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <icons:EmojiAppIcon Grid.Column="0"
+                                        Icon="Warning"
+                                        Width="18"
+                                        Height="18"
+                                        Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{localization:Loc Trigger_UnsupportedTitle}"
+                                   Classes="notice-title"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{localization:Loc Trigger_UnsupportedMessage}"
+                                   Classes="notice-message"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- Trigger List Section -->
             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="16"
                     x:Name="TriggerListBorder">

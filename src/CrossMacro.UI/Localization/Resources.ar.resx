@@ -978,6 +978,12 @@
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>أضف أو اختر محفّزًا للتهيئة</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>لا تعمل المحفّزات على سطح المكتب هذا</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>لا يستطيع CrossMacro قراءة النافذة النشطة هنا. على Linux، تعمل المحفّزات على Hyprland وSway وNiri وKDE Plasma وGNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>تحرير</value>
   </data>

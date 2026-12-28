@@ -978,6 +978,12 @@
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Добавьте или выберите триггер для настройки</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Триггеры не работают в этой среде рабочего стола</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro не может определить здесь активное окно. В Linux триггеры работают в Hyprland, Sway, Niri, KDE Plasma и GNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Изменить</value>
   </data>

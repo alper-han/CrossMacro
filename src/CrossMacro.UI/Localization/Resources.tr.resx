@@ -994,6 +994,12 @@ Açıkken mantıksal masaüstü piksel farkları kaydedilir. Bu seçenek global 
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Yapılandırmak için bir tetikleyici ekleyin veya seçin</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Tetikleyiciler bu masaüstünde çalışmaz</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro burada etkin pencereyi okuyamıyor. Linux'ta tetikleyiciler Hyprland, Sway, Niri, KDE Plasma ve GNOME'da çalışır.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Düzenle</value>
   </data>

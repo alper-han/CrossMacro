@@ -994,6 +994,12 @@ On records logical desktop-pixel deltas. This option requires access to the glob
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Add or select a trigger to configure</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Triggers do not run on this desktop</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro cannot read the active window here. On Linux, triggers work on Hyprland, Sway, Niri, KDE Plasma, and GNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Edit</value>
   </data>

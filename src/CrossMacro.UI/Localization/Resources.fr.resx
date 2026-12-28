@@ -978,6 +978,12 @@ Activé enregistre les deltas de pixels logiques du bureau. Cette option nécess
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Ajoutez ou sélectionnez un déclencheur à configurer</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Les déclencheurs ne fonctionnent pas sur ce bureau</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro ne peut pas lire la fenêtre active ici. Sous Linux, les déclencheurs fonctionnent avec Hyprland, Sway, Niri, KDE Plasma et GNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Modifier</value>
   </data>

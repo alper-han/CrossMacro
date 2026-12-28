@@ -58,6 +58,9 @@ public partial class TriggerViewModel : AutomationTaskTabViewModel<TriggerTask, 
 
     public bool IsMonitoring => _triggerService.IsMonitoring;
 
+    /// <summary>True when this desktop does not let CrossMacro read the active window, so no trigger can fire.</summary>
+    public bool AreTriggersUnsupported => _windowManager?.IsSupported is not true;
+
     /// <summary>
     /// Bridge between the XAML ComboBox (binds <see cref="ProfileInfo"/> objects)
     /// and the persisted <see cref="TriggerTask.TargetProfileId"/> string.

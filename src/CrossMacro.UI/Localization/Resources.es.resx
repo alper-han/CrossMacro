@@ -978,6 +978,12 @@ Activado registra deltas de píxeles lógicos del escritorio. Esta opción requi
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Añade o selecciona un disparador para configurar</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Los disparadores no funcionan en este escritorio</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro no puede leer la ventana activa aquí. En Linux, los disparadores funcionan en Hyprland, Sway, Niri, KDE Plasma y GNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Editar</value>
   </data>

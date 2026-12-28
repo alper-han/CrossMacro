@@ -515,6 +515,8 @@ out and back in; CrossMacro shows a notice until then.
 
 Window commands require a registered window-manager backend. They never fall
 back to another desktop; unsupported sessions return an environment error.
+[Triggers](features.md#hotkeys-schedules-triggers-and-background-automation) need
+the same backend: without one they never fire, and the Triggers page says so.
 
 | Desktop | Current backend requirement |
 | --- | --- |

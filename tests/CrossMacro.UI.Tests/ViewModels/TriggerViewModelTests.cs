@@ -1,7 +1,24 @@
+using CrossMacro.Platform.Abstractions.WindowManagement;
+
 namespace CrossMacro.UI.Tests.ViewModels;
 
 public sealed class TriggerViewModelTests
 {
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AreTriggersUnsupported_FollowsTheWindowManager(bool windowManagerSupported, bool expected)
+    {
+        var triggerService = Substitute.For<ITriggerService>();
+        _ = triggerService.Tasks.Returns(new ObservableCollection<TriggerTask>());
+        var windowManager = Substitute.For<IWindowManager>();
+        _ = windowManager.IsSupported.Returns(windowManagerSupported);
+        using var viewModel = new TriggerViewModel(UiAutomationTestComposition.Create(triggerService), triggerService, profileManager: null,
+            Substitute.For<IDialogService>(), Substitute.For<ILocalizationService>(), windowManager, ImmediateUiDispatcher.Instance);
+
+        _ = viewModel.AreTriggersUnsupported.Should().Be(expected);
+    }
+
     [Fact]
     public async Task ManagedAddTask_CommitsEditorAndSelectionOnlyAfterServiceCompletes()
     {

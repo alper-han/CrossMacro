@@ -978,6 +978,12 @@
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>設定するトリガーを追加または選択してください</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>このデスクトップではトリガーは動作しません</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro はここではアクティブウィンドウを読み取れません。Linux では、トリガーは Hyprland、Sway、Niri、KDE Plasma、GNOME で動作します。</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>編集</value>
   </data>

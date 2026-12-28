@@ -978,6 +978,12 @@
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>添加或选择触发器进行配置</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>触发器无法在此桌面环境中运行</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>CrossMacro 无法在此读取活动窗口。在 Linux 上，触发器支持 Hyprland、Sway、Niri、KDE Plasma 和 GNOME。</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>编辑</value>
   </data>

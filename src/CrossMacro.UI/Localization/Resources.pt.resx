@@ -978,6 +978,12 @@ Ativado grava deltas de pixels lógicos da área de trabalho. Esta opção reque
   <data name="Trigger_SelectHint" xml:space="preserve">
     <value>Adicione ou selecione um gatilho para configurar</value>
   </data>
+  <data name="Trigger_UnsupportedTitle" xml:space="preserve">
+    <value>Os gatilhos não funcionam neste ambiente de trabalho</value>
+  </data>
+  <data name="Trigger_UnsupportedMessage" xml:space="preserve">
+    <value>O CrossMacro não consegue ler a janela ativa aqui. No Linux, os gatilhos funcionam no Hyprland, Sway, Niri, KDE Plasma e GNOME.</value>
+  </data>
   <data name="Trigger_EditTooltip" xml:space="preserve">
     <value>Editar</value>
   </data>

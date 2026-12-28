@@ -127,24 +127,24 @@
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.linux-arm64/10.0.14/microsoft.aspnetcore.app.runtime.linux-arm64.10.0.14.nupkg",
-        "sha512": "3ad38b1300df78858936c17710f50e131e985ab37f6d28cfbc1d666335ebbe3058d70e22a128653367feed6ce693ea535880aacabec1e58cf987635ac0c088ee",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.linux-arm64/10.0.16/microsoft.aspnetcore.app.runtime.linux-arm64.10.0.16.nupkg",
+        "sha512": "b19ec05ddf0c9aa7b68ddd5360946b57b1300a47c973d6544846f47038683e3381d2e518a7e583c24d96726b9744409da8b08270e613682c83b4f2d0d0cda41d",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.aspnetcore.app.runtime.linux-arm64.10.0.14.nupkg"
+        "dest-filename": "microsoft.aspnetcore.app.runtime.linux-arm64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.linux-x64/10.0.14/microsoft.aspnetcore.app.runtime.linux-x64.10.0.14.nupkg",
-        "sha512": "0a9fb45c78d8f95ec07366e80242b298a1c002f9a98adc36df5b63e0bb9f4ae4a529378c4d1050be390a5d1d5a86463fc7e782250bb74c32063663a0125914d0",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.runtime.linux-x64/10.0.16/microsoft.aspnetcore.app.runtime.linux-x64.10.0.16.nupkg",
+        "sha512": "69842046694fb565f8bb2633844a95acf1d8020eea4c032985e7eb46d7c1f3b702d927a4ca44a1e0b63f82a8971e2ff2512933162294c5b83371347a9bc3945c",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.aspnetcore.app.runtime.linux-x64.10.0.14.nupkg"
+        "dest-filename": "microsoft.aspnetcore.app.runtime.linux-x64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.dotnet.ilcompiler/10.0.14/microsoft.dotnet.ilcompiler.10.0.14.nupkg",
-        "sha512": "a1b9ff1c0613f0ae1ee5a0583f6e6bda195b153752e7c40cb147301449f10c8c2644949e15aa3468519d9956edad4d502334ac8520579aa07ee3adb9c3b736f0",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.dotnet.ilcompiler/10.0.16/microsoft.dotnet.ilcompiler.10.0.16.nupkg",
+        "sha512": "f483a2b39f4fd8ea55dda33e61bd8e2349c24322a97eda5a4d6ad0dbac9c6653a843b99e2c60646b8b1260256f916a3bf5aad6e261f59181791fcef4e90b208a",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.dotnet.ilcompiler.10.0.14.nupkg"
+        "dest-filename": "microsoft.dotnet.ilcompiler.10.0.16.nupkg"
     },
     {
         "type": "file",
@@ -232,52 +232,45 @@
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.net.illink.tasks/10.0.14/microsoft.net.illink.tasks.10.0.14.nupkg",
-        "sha512": "6203bf1a4c7b11b6ffd0522342835176a9f67b522ecc265a893dcaccf90821b4ef435ed04467d83460420f091c30eb71d893b35a7d0ac2a9ee87a49d6d27d9ab",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.net.illink.tasks/10.0.16/microsoft.net.illink.tasks.10.0.16.nupkg",
+        "sha512": "b2023cadc3f15cb00e3884aa214f9d91ea67a0871b95733c273b630c47976aecc1614e426b7a0ac4f39ecd9a9a77f4261ab8c5852e430b8dab3626ac8ce07caa",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.net.illink.tasks.10.0.14.nupkg"
+        "dest-filename": "microsoft.net.illink.tasks.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-arm64/10.0.14/microsoft.netcore.app.host.linux-arm64.10.0.14.nupkg",
-        "sha512": "314d825a7921a6897cb095f367d22ac5540b8c7cbd72a1d06a1948f75047f666c2a15eae46937aab4323e6924b37da93f8bc8086b321a5aae2db6f43f101b985",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-arm64/10.0.16/microsoft.netcore.app.host.linux-arm64.10.0.16.nupkg",
+        "sha512": "d0d18320423e0001e52a5c36e38a759d4708eab58b6856e095567daaa70ac6ff22e0695bcf1f59b6899b63497940e76393ad8a73d17c6449060afe7982b8dc43",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.host.linux-arm64.10.0.14.nupkg"
+        "dest-filename": "microsoft.netcore.app.host.linux-arm64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-x64/10.0.14/microsoft.netcore.app.host.linux-x64.10.0.14.nupkg",
-        "sha512": "2eac82bc45a432c87219e799d72d4aada43a73332c2122e6301e552834f869d76c672b318e5302ed66c2af256891d00eee3b92f21b41399dfe29a0d8e4543a14",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.linux-arm64/10.0.16/microsoft.netcore.app.runtime.linux-arm64.10.0.16.nupkg",
+        "sha512": "720899c79ef1007b7f90e37fa3ea0c91303712668e336614485684e0e37c4d22ed6528e050f863e963876310d5c880b058dbfa7bee0e839ae7ab0be7f07262fb",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.host.linux-x64.10.0.14.nupkg"
+        "dest-filename": "microsoft.netcore.app.runtime.linux-arm64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.linux-arm64/10.0.14/microsoft.netcore.app.runtime.linux-arm64.10.0.14.nupkg",
-        "sha512": "5d570e9d2821e049eec925ed7273519407abec2e8bb57bf24fad5d7aace01c7b787e7d279e9830882db368b9216fbbe5d4b4f570779ba0673f1468c1e851b9a6",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.linux-x64/10.0.16/microsoft.netcore.app.runtime.linux-x64.10.0.16.nupkg",
+        "sha512": "b4581ec53b743884f3505b4fd80cb8b3a00cc50e41536e4ce29ee23f965577778fa3ba91c7921b3824857962a1dfb890696b259950401bffb160ea7d7aa7d130",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.runtime.linux-arm64.10.0.14.nupkg"
+        "dest-filename": "microsoft.netcore.app.runtime.linux-x64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.linux-x64/10.0.14/microsoft.netcore.app.runtime.linux-x64.10.0.14.nupkg",
-        "sha512": "21f0f040a13781c2bdbbb894ec2fdb39aa8b35fa117facef5f318b1ec2406ec0bb4a1c27e73b510915a30f598a464e5752b3cef555920b5faaf288a65d10e5b2",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.nativeaot.linux-arm64/10.0.16/microsoft.netcore.app.runtime.nativeaot.linux-arm64.10.0.16.nupkg",
+        "sha512": "6362c9845a21da67515bcb8a7bfd6866d748499a46df4aeb4fafa5e90062cce84206e651a52d225f5b31fcfcb3e8c039091a0cca6a9616088d788dcb55ae9b46",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.runtime.linux-x64.10.0.14.nupkg"
+        "dest-filename": "microsoft.netcore.app.runtime.nativeaot.linux-arm64.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.nativeaot.linux-arm64/10.0.14/microsoft.netcore.app.runtime.nativeaot.linux-arm64.10.0.14.nupkg",
-        "sha512": "924b7e8ea6ebf0e16802ec0b679994284167242e74e10c2a860b63db9f76f3c90aada00f340ae1e6eb001c74b2a14017f2f9deb489cf1deedc7077c6f7290b9d",
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.nativeaot.linux-x64/10.0.16/microsoft.netcore.app.runtime.nativeaot.linux-x64.10.0.16.nupkg",
+        "sha512": "b357e49d9c985312c2e6c878196cecf8578110fcfcbe2908e2acb0ea104f74a006bb34c3ce5d3a72d17a4c6030bb3aaf0118bd07a454e44286973344d4474fc0",
         "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.runtime.nativeaot.linux-arm64.10.0.14.nupkg"
-    },
-    {
-        "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.nativeaot.linux-x64/10.0.14/microsoft.netcore.app.runtime.nativeaot.linux-x64.10.0.14.nupkg",
-        "sha512": "2088f7416d0c64f448ecd38a3b8e0ca4d08c7202e8f7ecfdfc2a96566b5e8d5ef7e406a9dbf721790ef21994b6f07f77fb2bb82c4296cb548170b8b9638f831d",
-        "dest": "nuget-sources",
-        "dest-filename": "microsoft.netcore.app.runtime.nativeaot.linux-x64.10.0.14.nupkg"
+        "dest-filename": "microsoft.netcore.app.runtime.nativeaot.linux-x64.10.0.16.nupkg"
     },
     {
         "type": "file",
@@ -302,17 +295,17 @@
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/runtime.linux-arm64.microsoft.dotnet.ilcompiler/10.0.14/runtime.linux-arm64.microsoft.dotnet.ilcompiler.10.0.14.nupkg",
-        "sha512": "51ca6644297603e45f42e1c7b3a0b1684aed389139de17aa0012522117b3cba3dae30ac28b985e122f790cc61ea67debf102fccf3e42a6d8b0478080e373eb47",
+        "url": "https://api.nuget.org/v3-flatcontainer/runtime.linux-arm64.microsoft.dotnet.ilcompiler/10.0.16/runtime.linux-arm64.microsoft.dotnet.ilcompiler.10.0.16.nupkg",
+        "sha512": "51b808f1ab819d4153d192e5e77dd6e2e129ed38fea9babc8e34db9bbbbaee62c9f08a6031de5462bd3d5d4dc15e6a433c7fa93db52c466bbfda863ddff977a0",
         "dest": "nuget-sources",
-        "dest-filename": "runtime.linux-arm64.microsoft.dotnet.ilcompiler.10.0.14.nupkg"
+        "dest-filename": "runtime.linux-arm64.microsoft.dotnet.ilcompiler.10.0.16.nupkg"
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/runtime.linux-x64.microsoft.dotnet.ilcompiler/10.0.14/runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.14.nupkg",
-        "sha512": "9bf89e2bab3945b1b608f96323e9ba1dd0e4160ef61ff65295a9d1111e1bb4dba59e552f845fbf289b9564e2ccfcae48c9227e4621ba691f089f4ba23a85aa8a",
+        "url": "https://api.nuget.org/v3-flatcontainer/runtime.linux-x64.microsoft.dotnet.ilcompiler/10.0.16/runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.16.nupkg",
+        "sha512": "803eed4775fe42171f78d4067e3b53ae16ffa99953bb58630019fc03a0d6d0bf1030471a1fe18ad3fd68d24c6f37657a6455046996537d3566f95f455ed73849",
         "dest": "nuget-sources",
-        "dest-filename": "runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.14.nupkg"
+        "dest-filename": "runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.16.nupkg"
     },
     {
         "type": "file",

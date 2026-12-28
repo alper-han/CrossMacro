@@ -130,6 +130,36 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.6.0" date="2026-12-28">
+      <description>
+        <p>CrossMacro 1.6.0 adds release-only shortcuts and text-triggered macros, fixes shortcuts on non-English keyboards, and tightens security for shell steps, MCP, and the Linux input service.</p>
+        <p>Before you upgrade:</p>
+        <ul>
+          <li>Macros with shell steps now run only on the computer that saved them. Existing macros stay trusted; open and save a downloaded or copied one in the editor to allow it.</li>
+          <li>MCP shell and command execution, file and settings writes, text expansion writes, and task management are now off by default. Settings you have already saved keep their values, but file access also needs an allowed folder.</li>
+          <li>CLI --json output now uses camelCase property names and text values instead of numeric enums. Update scripts that read it.</li>
+        </ul>
+        <p>What's new:</p>
+        <ul>
+          <li>Run a macro when a shortcut is released, without needing a press macro.</li>
+          <li>Run a macro instead of inserting text when you type a text expansion trigger.</li>
+          <li>See the active hotkeys on the recording and playback buttons, and the macro that Play will start.</li>
+          <li>Use complete translations in all supported languages, with a right-to-left layout for Arabic.</li>
+          <li>See a notice when window triggers cannot run on the current Linux desktop.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>Fix Enter, numpad, and other shortcut keys on non-English keyboard layouts, and follow layout changes while running.</li>
+          <li>Keep the recorded pace during playback on Windows, and start recording sooner in direct device mode on Linux.</li>
+          <li>Keep settings, task, and text expansion files that fail to load instead of overwriting them.</li>
+          <li>Keep the theme and log level visible after changing the language.</li>
+          <li>Limit the Linux input service to the active login session and authorize every connection.</li>
+          <li>Improve screen capture and window control on Wayland desktops.</li>
+          <li>Support ICU 78 in the DEB package and current Arch packages.</li>
+          <li>Update Avalonia to 12.2.2 and refresh the .NET dependencies.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.5.3" date="2026-11-10">
       <description>
         <p>CrossMacro 1.5.3 fixes Windows startup, improves Linux tray and single-instance reliability, and adds system theme following with new palettes.</p>

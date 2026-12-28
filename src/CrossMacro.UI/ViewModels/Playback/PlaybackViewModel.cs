@@ -165,6 +165,13 @@ public partial class PlaybackViewModel : PlaybackSettingsViewModel, IDisposable
     [ObservableProperty]
     public partial bool IsPaused { get; private set; }
 
+    /// <summary>
+    /// The hotkey that toggles playback, shown on the play and stop buttons.
+    /// Kept in sync with the settings by <see cref="MainWindowViewModelLinks"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial string PlaybackHotkey { get; internal set; } = string.Empty;
+
     // Kept manual: StatusChanged must fire after the PropertyChanged notification, a generated OnChanged hook would fire before it.
     public string PlaybackStatus
     {

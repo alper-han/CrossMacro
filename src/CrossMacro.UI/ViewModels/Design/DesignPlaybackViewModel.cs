@@ -8,6 +8,7 @@ public sealed class DesignPlaybackViewModel : PlaybackViewModel
     internal DesignPlaybackViewModel(DesignPreviewContext context)
         : base(context.MacroPlayer, context.SettingsService, context.LoadedMacroSession, context.LocalizationService, context.DialogService, context.SettingsChanges, uiDispatcher: DesignUiDispatcher.Instance)
     {
+        PlaybackHotkey = context.HotkeySettings.PlaybackHotkey;
         context.LoadedMacroSession.PlaybackMode = LoadedMacroPlaybackMode.SequentialCycle;
 
         var first = context.LoadedMacroSession.AddMacro(DesignPreviewSamples.CreateMacro("Refresh Dashboard Loop"));

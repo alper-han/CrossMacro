@@ -141,7 +141,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         IsCloseButtonVisible = !environmentInfo.WindowManagerHandlesCloseButton;
 
         // Wire up cross-ViewModel communication
-        _links = new MainWindowViewModelLinks(Recording, Playback, Files, TextExpansion, Schedule, Shortcuts, Triggers, Editor, _localizationService, SetGlobalStatusThreadSafe);
+        _links = new MainWindowViewModelLinks(Recording, Playback, Files, TextExpansion, Schedule, Shortcuts, Triggers, Settings, Editor, _localizationService, SetGlobalStatusThreadSafe);
 
         // Subscribe to hotkey events
         _hotkeyService.ToggleRecordingRequested += OnToggleRecordingRequested;

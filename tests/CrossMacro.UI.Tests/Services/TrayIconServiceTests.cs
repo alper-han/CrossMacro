@@ -369,6 +369,51 @@ public sealed class TrayIconServiceTests
             Assert.Equal(ShutdownMode.OnLastWindowClose, fixture.Desktop.ShutdownMode);
         });
 
+    [Fact]
+    public Task StopLabel_ShowsTheCurrentHotkeyThatStopsTheActiveRun() =>
+        HeadlessTestRunner.RunAsync(async token =>
+        {
+            await using var fixture = new TrayWindowFixture(nativeTray: true, hostAvailable: true);
+            var settings = fixture.ViewModel.Settings;
+            await fixture.Tray.InitializeAsync(token);
+            Assert.Equal($"Tray_Stop {settings.PlaybackHotkey}", fixture.StopLabel);
+
+            settings.PlaybackHotkey = "Ctrl+Alt+P";
+            await FlushDispatcherAsync();
+            Assert.Equal("Tray_Stop Ctrl+Alt+P", fixture.StopLabel);
+
+            await fixture.ViewModel.Recording.StartRecordingAsync().WaitAsync(token);
+            await FlushDispatcherAsync();
+            Assert.Equal($"Tray_Stop {settings.RecordingHotkey}", fixture.StopLabel);
+
+            settings.RecordingHotkey = "Ctrl+Alt+R";
+            await FlushDispatcherAsync();
+            Assert.Equal("Tray_Stop Ctrl+Alt+R", fixture.StopLabel);
+
+            settings.PlaybackHotkey = "F7";
+            await FlushDispatcherAsync();
+            Assert.Equal("Tray_Stop Ctrl+Alt+R", fixture.StopLabel);
+
+            fixture.ViewModel.Recording.StopRecording();
+            await FlushDispatcherAsync();
+            Assert.Equal("Tray_Stop F7", fixture.StopLabel);
+        });
+
+    [Fact]
+    public Task StopLabel_WhenTrayInitializesDuringRecording_ShowsTheRecordingHotkey() =>
+        HeadlessTestRunner.RunAsync(async token =>
+        {
+            await using var fixture = new TrayWindowFixture(nativeTray: true, hostAvailable: true);
+            await fixture.ViewModel.Recording.StartRecordingAsync().WaitAsync(token);
+
+            await fixture.Tray.InitializeAsync(token);
+
+            Assert.Equal($"Tray_Stop {fixture.ViewModel.Settings.RecordingHotkey}", fixture.StopLabel);
+        });
+
+    private static async Task FlushDispatcherAsync() =>
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+
     private static DesktopStartupPreferences MinimizedPreferences => new(
         ShouldStartMinimized: true, PersistTrayEnabled: true, UseStartupTrayOnly: false);
 
@@ -395,9 +440,12 @@ public sealed class TrayIconServiceTests
             _context.SetMainWindow(Window);
             Monitor = new FakeTrayHostMonitor(hostAvailable, hostStartTask);
             var localization = Substitute.For<ILocalizationService>();
-            localization[Arg.Any<string>()].Returns(call => call.Arg<string>());
+            localization[Arg.Any<string>()].Returns(call => call.Arg<string>() + " {0}");
             Tray = new TrayIconService(_context, ViewModel, localization, Monitor, _trayBackend, AvaloniaUiDispatcher.Instance);
         }
+
+        public string? StopLabel => _trayBackend.CreatedMenu!.Items.OfType<NativeMenuItem>()
+            .Single(item => item.Header?.StartsWith("Tray_Stop", StringComparison.Ordinal) is true).Header;
 
         public void ClickNativeTray() =>
             (_trayBackend.CreatedTray
@@ -426,8 +474,10 @@ public sealed class TrayIconServiceTests
     private sealed class FakeTrayIconBackend(bool nativeTray) : ITrayIconBackend
     {
         public FakeTrayIconHandle? CreatedTray { get; private set; }
+        public NativeMenu? CreatedMenu { get; private set; }
         public ITrayIconHandle Create(WindowIcon icon, NativeMenu menu, string toolTipText)
         {
+            CreatedMenu = menu;
             CreatedTray = nativeTray ? new FakeTrayIconHandle() : null;
             return CreatedTray is null ? new FakeUnavailableTrayIconHandle() : CreatedTray;
         }

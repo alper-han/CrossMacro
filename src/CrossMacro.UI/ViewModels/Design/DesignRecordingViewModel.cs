@@ -8,6 +8,7 @@ public sealed class DesignRecordingViewModel : RecordingViewModel
     internal DesignRecordingViewModel(DesignPreviewContext context)
         : base(context.MacroRecorder, context.HotkeyService, context.SettingsService, context.LocalizationService, context.SettingsChanges, uiDispatcher: DesignUiDispatcher.Instance)
     {
+        RecordingHotkey = context.HotkeySettings.RecordingHotkey;
         SetMacro(DesignPreviewSamples.CreateMacro("Invoice Form Fill"));
     }
 }

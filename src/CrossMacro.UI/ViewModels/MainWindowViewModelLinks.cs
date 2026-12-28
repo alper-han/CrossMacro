@@ -2,8 +2,8 @@
 namespace CrossMacro.UI.ViewModels;
 
 /// <summary>
-/// Cross-ViewModel communication of the main window: keeps the recording, playback, files and editor
-/// view models consistent with each other and forwards their status messages to the global status line.
+/// Cross-ViewModel communication of the main window: keeps the recording, playback, files, settings and
+/// editor view models consistent with each other and forwards their status messages to the global status line.
 /// </summary>
 internal sealed class MainWindowViewModelLinks : IDisposable
 {
@@ -25,6 +25,7 @@ internal sealed class MainWindowViewModelLinks : IDisposable
         ScheduleViewModel schedule,
         ShortcutViewModel shortcuts,
         TriggerViewModel triggers,
+        SettingsViewModel settings,
         EditorWorkspaceViewModel editor,
         ILocalizationService localizationService,
         Action<string> setGlobalStatus)
@@ -37,6 +38,7 @@ internal sealed class MainWindowViewModelLinks : IDisposable
         _setGlobalStatus = setGlobalStatus;
 
         LinkRecording();
+        LinkHotkeys(settings);
         LinkFiles();
         LinkEditor();
         LinkStatus(textExpansion, schedule, shortcuts, triggers);
@@ -104,6 +106,27 @@ internal sealed class MainWindowViewModelLinks : IDisposable
         }
         _recording.PropertyChanged += onRecordingPropertyChanged;
         _subscriptions.Add(() => _recording.PropertyChanged -= onRecordingPropertyChanged);
+    }
+
+    private void LinkHotkeys(SettingsViewModel settings)
+    {
+        // The settings publish hotkey edits and profile switches alike.
+        void onSettingsPropertyChanged(object? s, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(settings.RecordingHotkey):
+                    _recording.RecordingHotkey = settings.RecordingHotkey;
+                    break;
+                case nameof(settings.PlaybackHotkey):
+                    _playback.PlaybackHotkey = settings.PlaybackHotkey;
+                    break;
+            }
+        }
+        settings.PropertyChanged += onSettingsPropertyChanged;
+        _subscriptions.Add(() => settings.PropertyChanged -= onSettingsPropertyChanged);
+        _recording.RecordingHotkey = settings.RecordingHotkey;
+        _playback.PlaybackHotkey = settings.PlaybackHotkey;
     }
 
     private void LinkFiles()

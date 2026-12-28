@@ -175,6 +175,13 @@ public partial class RecordingViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial int KeyboardEventCount { get; private set; }
 
+    /// <summary>
+    /// The hotkey that toggles recording, shown on the toggle button.
+    /// Kept in sync with the settings by <see cref="MainWindowViewModelLinks"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial string RecordingHotkey { get; internal set; } = string.Empty;
+
     partial void OnIsMouseRecordingEnabledChanged(bool oldValue, bool newValue)
     {
         if (_isRefreshingPresentation) { return; }

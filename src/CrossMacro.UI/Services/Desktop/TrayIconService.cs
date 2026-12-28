@@ -137,7 +137,7 @@ internal sealed class TrayIconService(
             _startPlaybackItem.Click += OnStartPlaybackClicked;
             menu.Add(_startPlaybackItem);
 
-            _stopItem = new NativeMenuItem { Header = string.Format(_localizationService.CurrentCulture, _localizationService["Tray_Stop"], _viewModel.Settings.PauseHotkey) };
+            _stopItem = new NativeMenuItem { Header = BuildStopHeader() };
             _stopItem.Click += OnStopClicked;
             menu.Add(_stopItem);
 
@@ -222,6 +222,8 @@ internal sealed class TrayIconService(
 
     private void OnRecordingStateChanged(object? sender, bool isRecording)
     {
+        RefreshMenuLabels(nameof(_viewModel.Recording.IsRecording));
+
         if (isRecording)
         {
             if (_viewModel.Settings.HideToTrayOnRecording && IsAvailable)
@@ -309,11 +311,13 @@ internal sealed class TrayIconService(
         {
             case nameof(_viewModel.Settings.RecordingHotkey):
                 UpdateRecordingHeader();
+                UpdateStopHeader();
                 break;
             case nameof(_viewModel.Settings.PlaybackHotkey):
                 UpdatePlaybackHeader();
+                UpdateStopHeader();
                 break;
-            case nameof(_viewModel.Settings.PauseHotkey):
+            case nameof(_viewModel.Recording.IsRecording):
                 UpdateStopHeader();
                 break;
             default:
@@ -340,7 +344,16 @@ internal sealed class TrayIconService(
 
     private void UpdateStopHeader()
     {
-        _ = _stopItem?.Header = string.Format(_localizationService.CurrentCulture, _localizationService["Tray_Stop"], _viewModel.Settings.PauseHotkey);
+        _ = _stopItem?.Header = BuildStopHeader();
+    }
+
+    private string BuildStopHeader()
+    {
+        // Stop ends whichever run is active; the pause hotkey never does.
+        var hotkey = _viewModel.Recording.IsRecording
+            ? _viewModel.Settings.RecordingHotkey
+            : _viewModel.Settings.PlaybackHotkey;
+        return string.Format(_localizationService.CurrentCulture, _localizationService["Tray_Stop"], hotkey);
     }
 
     private void OnShutdownRequested(object? sender, ShutdownRequestedEventArgs e)

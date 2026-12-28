@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <a href="screenshots/recording-tab.png"><img src="screenshots/recording-tab.png" alt="CrossMacro recording screen with mouse and keyboard capture options and the Start Recording button" width="700"></a><br>
+  <a href="screenshots/crossmacro-tour.webp"><img src="screenshots/crossmacro-tour.webp" alt="Screen recording of CrossMacro: renaming one file is recorded and replayed for six more, then the editor, text expansion, shortcuts, triggers, schedules, and themes are shown" width="840"></a><br>
   <sub>Start with a recording. Refine and automate it when you need more.</sub>
 </p>
 

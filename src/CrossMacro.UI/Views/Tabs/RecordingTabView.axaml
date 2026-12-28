@@ -139,14 +139,15 @@
                                 CornerRadius="6" 
                                 Padding="12,8">
                             <Grid ColumnDefinitions="*,Auto,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                                     <icons:EmojiAppIcon Icon="Location" Classes="emoji-sm"/>
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{localization:Loc Recording_ForceRelativeCoordinates}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{localization:Loc Recording_ForceRelativeCoordinatesDescription}" 
-                                                  Classes="field-note"/>
+                                    <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,8,0">
+                                        <TextBlock Text="{localization:Loc Recording_ForceRelativeCoordinates}" FontWeight="Medium" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{localization:Loc Recording_ForceRelativeCoordinatesDescription}"
+                                                  Classes="field-note"
+                                                  TextWrapping="Wrap"/>
                                     </StackPanel>
-                                </StackPanel>
+                                </Grid>
 
                                 <!-- Help Tooltip -->
                                 <Border Grid.Column="1"
@@ -169,14 +170,15 @@
                                 Margin="24,0,0,0"
                                 IsVisible="{Binding ShowLogicalRelativeCoordinatesOption}">
                             <Grid ColumnDefinitions="*,Auto,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                                     <icons:EmojiAppIcon Icon="Location" Classes="emoji-sm"/>
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{localization:Loc Recording_LogicalRelativeCoordinates}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,8,0">
+                                        <TextBlock Text="{localization:Loc Recording_LogicalRelativeCoordinates}" FontWeight="Medium" TextWrapping="Wrap"/>
                                         <TextBlock Text="{localization:Loc Recording_LogicalRelativeCoordinatesDescription}"
-                                                   Classes="field-note"/>
+                                                   Classes="field-note"
+                                                   TextWrapping="Wrap"/>
                                     </StackPanel>
-                                </StackPanel>
+                                </Grid>
 
                                 <Border Grid.Column="1"
                                         Classes="help-badge"
@@ -200,14 +202,15 @@
                                 Margin="24,0,0,0"
                                 IsVisible="{Binding ShowSkipZeroZeroOption}">
                             <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
                                     <icons:EmojiAppIcon Icon="ArrowNorthEast" Classes="emoji-sm"/>
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{localization:Loc Recording_SkipInitialZeroZero}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{localization:Loc Recording_SkipInitialZeroZeroDescription}" 
-                                                  Classes="field-note"/>
+                                    <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,8,0">
+                                        <TextBlock Text="{localization:Loc Recording_SkipInitialZeroZero}" FontWeight="Medium" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{localization:Loc Recording_SkipInitialZeroZeroDescription}"
+                                                  Classes="field-note"
+                                                  TextWrapping="Wrap"/>
                                     </StackPanel>
-                                </StackPanel>
+                                </Grid>
                                 <ToggleSwitch Grid.Column="1" 
                                              IsChecked="{Binding SkipInitialZeroZero}"
                                              VerticalAlignment="Center"/>
@@ -243,10 +246,10 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" HorizontalAlignment="Center">
                 <icons:EmojiAppIcon Icon="Tip" Width="14" Height="14" Opacity="0.9"/>
-                <TextBlock Text="{localization:Loc Recording_Tip}" Classes="caption"/>
-            </StackPanel>
+                <TextBlock Grid.Column="1" Text="{localization:Loc Recording_Tip}" Classes="caption" TextWrapping="Wrap"/>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 

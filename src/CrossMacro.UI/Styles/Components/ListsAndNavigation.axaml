@@ -72,7 +72,7 @@
     </Style>
 
     <Style Selector="ListBox.nav-list ListBoxItem">
-        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="Padding" Value="16,12,2,12"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Margin" Value="0,2,0,2"/>
         <Setter Property="Cursor" Value="Hand"/>

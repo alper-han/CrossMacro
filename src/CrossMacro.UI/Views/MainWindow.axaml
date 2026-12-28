@@ -31,20 +31,21 @@
 
     <Window.Resources>
         <DataTemplate x:Key="NavigationItemTemplate" x:DataType="models:NavigationItem">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center"
-                        ToolTip.Tip="{Binding Label}"
-                        ToolTip.ShowDelay="400">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center"
+                  ToolTip.Tip="{Binding Label}"
+                  ToolTip.ShowDelay="400">
                 <Border Width="32" Height="32" Background="Transparent">
                     <icons:EmojiAppIcon Icon="{Binding Icon}"
                                         Classes="nav-colored-icon"/>
                 </Border>
-                <TextBlock Text="{Binding Label}"
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Label}"
                            VerticalAlignment="Center"
                            FontWeight="SemiBold"
                            FontSize="14"
                            TextTrimming="CharacterEllipsis"
                            IsVisible="{Binding $parent[SplitView].IsPaneOpen}"/>
-            </StackPanel>
+            </Grid>
         </DataTemplate>
     </Window.Resources>
 
@@ -92,6 +93,7 @@
                          SelectionMode="Single"
                          VerticalAlignment="Top"
                          Margin="0,0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemTemplate="{StaticResource NavigationItemTemplate}"/>
 
                 <!-- Navigation List (Bottom/Settings) -->
@@ -104,6 +106,7 @@
                          SelectionMode="Single"
                          VerticalAlignment="Bottom"
                          Margin="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ItemTemplate="{StaticResource NavigationItemTemplate}"/>
             </Grid>
         </SplitView.Pane>

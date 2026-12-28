@@ -206,10 +206,10 @@
                             Increment="1" FormatString="0" IsEnabled="{Binding !IsPlaying}"/>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" HorizontalAlignment="Center">
                     <icons:EmojiAppIcon Icon="Tip" Classes="caption-colored-icon"/>
-                    <TextBlock Text="{localization:Loc Playback_LoopTip}" Classes="caption"/>
-                </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{localization:Loc Playback_LoopTip}" Classes="caption" TextWrapping="Wrap"/>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
 

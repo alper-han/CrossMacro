@@ -428,10 +428,24 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     private void OnCultureChanged(object? sender, EventArgs args)
     {
+        // Emptied first for the same reason as in ReplaceThemeOptions.
+        LogLevels = [];
         LogLevels = CreateLogLevelOptions();
+        ReplaceThemeOptions(_selectedTheme);
+    }
+
+    /// <summary>
+    /// Rebuilds the theme options and selects the entry for <paramref name="themeName"/>. The selection is cleared before
+    /// the list changes: a ComboBox drops a selection that left its list, and its binding would then take the new entry for
+    /// already shown and leave the box empty.
+    /// </summary>
+    private void ReplaceThemeOptions(string themeName)
+    {
+        _selectedThemeSelection = null;
+        OnPropertyChanged(nameof(SelectedThemeSelection));
         _themeSelectionOptions = SettingsThemeOptions.Create(_themeService, LocalizationService);
-        _selectedThemeSelection = SettingsThemeOptions.Find(_themeSelectionOptions, _selectedThemeMode, _selectedTheme);
         OnPropertyChanged(nameof(ThemeSelectionOptions));
+        _selectedThemeSelection = SettingsThemeOptions.Find(_themeSelectionOptions, _selectedThemeMode, themeName) ?? _themeSelectionOptions[0];
         OnPropertyChanged(nameof(SelectedThemeSelection));
     }
 
@@ -458,11 +472,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             }
 
             refreshedTheme = _themeService.CurrentTheme;
-            _themeSelectionOptions = SettingsThemeOptions.Create(_themeService, LocalizationService);
-            _selectedThemeSelection = SettingsThemeOptions.Find(_themeSelectionOptions, _selectedThemeMode, refreshedTheme) ?? _themeSelectionOptions[0];
             OnPropertyChanged(nameof(AvailableThemes));
-            OnPropertyChanged(nameof(ThemeSelectionOptions));
-            OnPropertyChanged(nameof(SelectedThemeSelection));
+            ReplaceThemeOptions(refreshedTheme);
             if (string.Equals(_selectedTheme, refreshedTheme, StringComparison.Ordinal))
             {
                 OnPropertyChanged(nameof(SelectedTheme));

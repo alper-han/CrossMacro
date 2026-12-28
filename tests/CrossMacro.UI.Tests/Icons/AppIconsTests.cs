@@ -3,6 +3,7 @@ using CrossMacro.UI.Icons;
 
 namespace CrossMacro.UI.Tests.Icons;
 
+[Collection(TestCollections.HeadlessStartup)]
 public sealed class AppIconsTests
 {
     private static readonly AppIcon[] EmojiIcons =
@@ -54,4 +55,16 @@ public sealed class AppIconsTests
         _ = act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Fact]
+    public Task Get_AfterAnotherThreadLoadedTheIcon_ReturnsGeometryUsableOnThisThread() =>
+        HeadlessTestRunner.RunAsync(async token =>
+        {
+            _ = await Task.Factory.StartNew(
+                () => AppIcons.Get(AppIcon.Add), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+            var geometry = AppIcons.Get(AppIcon.Add);
+
+            _ = geometry.CheckAccess().Should().BeTrue();
+            _ = AppIcons.Get(AppIcon.Add).Should().BeSameAs(geometry);
+        });
 }

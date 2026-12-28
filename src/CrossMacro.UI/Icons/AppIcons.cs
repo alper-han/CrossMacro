@@ -1,19 +1,22 @@
+using System.Runtime.CompilerServices;
 
 namespace CrossMacro.UI.Icons;
 
 public static class AppIcons
 {
-    private static readonly Dictionary<AppIcon, Lazy<Geometry>> Geometries = Enum.GetValues<AppIcon>()
-        .ToDictionary(icon => icon, icon => new Lazy<Geometry>(() => StreamGeometry.Parse(GetPath(icon))));
+    // Geometry belongs to its creating dispatcher; don't retain a dispatcher after it shuts down.
+    private static readonly ConditionalWeakTable<Dispatcher, Dictionary<AppIcon, Geometry>> Geometries = new();
 
     public static Geometry Get(AppIcon icon)
     {
-        if (!Geometries.TryGetValue(icon, out var geometry))
+        var cache = Geometries.GetOrCreateValue(Dispatcher.CurrentDispatcher);
+        if (!cache.TryGetValue(icon, out var geometry))
         {
-            throw new ArgumentOutOfRangeException(nameof(icon), icon, "Unknown application icon.");
+            geometry = StreamGeometry.Parse(GetPath(icon));
+            cache.Add(icon, geometry);
         }
 
-        return geometry.Value;
+        return geometry;
     }
 
     public static string GetPath(AppIcon icon)

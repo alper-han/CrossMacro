@@ -565,7 +565,7 @@ jobs:
             git \
             openssh \
             wget \
-            dotnet-sdk \
+            dotnet-sdk-10.0 \
             clang \
             zlib \
             fontconfig \

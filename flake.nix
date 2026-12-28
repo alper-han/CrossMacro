@@ -226,6 +226,7 @@
               ++ runtimeLibs;
 
             LD_LIBRARY_PATH = "${lib.makeLibraryPath runtimeLibs}";
+            AVALONIA_TELEMETRY_OPTOUT = "1";
 
             shellHook = ''
               echo "CrossMacro Development Environment"

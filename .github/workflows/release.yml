@@ -469,7 +469,7 @@ jobs:
       - name: Upload to Release
         # Pinned from softprops/action-gh-release@v3.0.3 on 2026-09-08.
         # Update by checking the current v3 tag, reviewing upstream changes, then replacing this SHA.
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
         with:
           name: ${{ steps.release_meta.outputs.release_name }}
           tag_name: ${{ steps.release_meta.outputs.tag }}
